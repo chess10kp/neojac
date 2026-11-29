@@ -40,7 +40,7 @@ def main():
             raise RuntimeError("RUNE_PROBE_XKB_LIB_DIR must contain neojac-built libxkbcommon.a")
         version = run("version", [neojac, "version"]).strip()
         report["compiler"] = version
-        if "0.5.3" not in version or "4da9bcccf875" not in version:
+        if "0.5.4" not in version or "146df902079a" not in version:
             raise RuntimeError(f"Unexpected compiler: {version}; update pairing evidence explicitly")
         rust = run("rust-reference", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml"])
         executable = artifacts / "jac-rune-baseline"

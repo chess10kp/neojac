@@ -1,7 +1,7 @@
 # Native Rune linking baseline (#90)
 
 This is the first implementation slice of [#90](https://github.com/jaseci-labs/neojac/issues/90),
-under epic #89. It builds real Rune and rune-kit with neojac 0.5.3, compares a Rust
+under epic #89. It builds real Rune and rune-kit with neojac 0.5.4, compares a Rust
 reference against a Jac caller, and checks a captured Jac callback during real Rune input.
 The Jac build uses neojac's native Rust-module linker; it does not load the historical probe library.
 The development build may emit companion shared libraries beside the executable; keep them together.
@@ -13,7 +13,7 @@ context lives until `rune_check` returns. No later callback may use it.
 
 ## Build
 
-Use Linux x86_64, neojac 0.5.3 (build `4da9bcccf875`), Meson, Ninja, Bison,
+Use Linux x86_64, neojac 0.5.4 (build `146df902079a`), Meson, Ninja, Bison,
 pkg-config and a Vulkan implementation for snapshots. `inputs.json` records pins.
 The eight Cargo patches are required by Rune, including platform-specific patches.
 

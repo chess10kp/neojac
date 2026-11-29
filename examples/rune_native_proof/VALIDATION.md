@@ -1,3 +1,6 @@
+> This is the record of the 0.5.3 attempt. What stands on 0.5.4 is in
+> `WIP.md`; the Rust reference below still reproduces exactly.
+
 # Verification record
 
 Verified on Linux x86_64 on 2026-11-26 with neojac 0.5.3

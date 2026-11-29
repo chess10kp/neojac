@@ -1,9 +1,9 @@
 {
-  "public_revision": "3f8a290d7f71df41f117aae9a7b9ce948b41318b",
+  "public_revision": "4dc2575",
   "compiler": {
-    "version": "0.5.3",
-    "build": "4da9bcccf875",
-    "linux_x86_64_gzip_sha256": "4cf6f4f40cf4d0f949db2f1e4994d5605f8d6100e3644862ce238509acd7c511"
+    "version": "0.5.4",
+    "build": "146df902079a",
+    "linux_x86_64_sha256": "1f621fa92120d3131ca01e75e7a338e83a40c846a0c45776a7e1f4e8e7ef7ce1"
   },
   "rune": {
     "repository": "https://github.com/anomalyco/rune",
@@ -21,19 +21,23 @@
       "accesskit_windows",
       "accesskit_atspi_common",
       "accesskit_macos"
-    ]
+    ],
+    "patches_kind": "path, into the pinned checkout (a git-source patch does not resolve)",
+    "patches_dir": "/data/sources/rune-work/vendor"
   },
   "xkb": {
     "version": "1.7.0",
     "url": "https://xkbcommon.org/download/libxkbcommon-1.7.0.tar.xz",
     "sha256": "65782f0a10a4b455af9c6baab7040e2f537520caa2ec2092805cdfd36863b247",
-    "static": true
+    "static": true,
+    "built_for": "0.5.4 (146df902079a)"
   },
   "cargo_jobs": 2,
   "target": "x86_64-unknown-linux-gnu",
   "gates": {
-    "general_typed_bindings": "blocked: reproduced compiler gaps",
-    "foreign_entry_protocol": "blocked: no documented foreign-wait lock release API",
+    "typed_bindings": "passed: reexports, dependency types, argument-typed generics, kept closures, wait flow (examples/native_gates)",
+    "jac_built_tree": "blocked: four Rust-module failures, see WIP.md and plans/issues",
+    "foreign_entry_protocol": "passed in the small: wait flow releases the lock (5000 ms wait returned in 201 ms)",
     "component_runtime": "out of scope"
   }
 }
