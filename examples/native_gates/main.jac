@@ -34,6 +34,11 @@ with entry {
     gate = Gate.new();
     started = monotonic();
     opening = flow opener(gate);
-    print("waits:", wait flow gate.pass(u64(5000)), wait opening,
-          int((monotonic() - started) * 1000), "ms");
+    print(
+        "waits:",
+        wait flow gate.pass(u64(5000)),
+        wait opening,
+        int((monotonic() - started) * 1000),
+        "ms",
+    );
 }
