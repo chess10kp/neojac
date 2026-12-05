@@ -1,4 +1,4 @@
-# The bindings #90 was blocked on, on neojac 0.5.4
+# The bindings #90 was blocked on, on neojac 0.5.4 and 0.6.1
 
 [#90](https://github.com/jaseci-labs/neojac/issues/90) was blocked on four compiler
 gaps recorded in the 0.5.3 baseline: a crate's reexports, a type a dependency
@@ -14,6 +14,7 @@ depend on them.
 | | |
 | --- | --- |
 | neojac | 0.5.4, build `146df902079a`, `linux-x86_64` |
+| rerun | 0.6.1, build `1cf52dd988a8`, same output (`waits: … 200 ms`) |
 | repository revision | `4dc2575` (`feat/90-rune-native-proof-0.5.4`) |
 | fix commit | `f6bf905` (in `v0.5.4`, not in `v0.5.3`) |
 
@@ -43,7 +44,7 @@ waits: True True 201 ms
   captured `glob fired` shows `[3, 4]`. This is the retained-callback ownership
   the proof needs, without a hand-written `ptr`/`hold`/`release` adapter.
 - **`waits`** — `wait flow gate.pass(u64(5000))` waits in Rust and returns in
-  **201 ms**, because the `flow opener(gate)` task ran `nap(200)` and called
+  **201 ms** (200 ms on the 0.6.1 rerun), because the `flow opener(gate)` task ran `nap(200)` and called
   `gate.open()` meanwhile. The program's lock is released during the foreign
   wait; the callback reentry that takes it again is the same rule.
 

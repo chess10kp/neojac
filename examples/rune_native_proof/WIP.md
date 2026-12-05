@@ -1,5 +1,9 @@
 # #90 on neojac 0.5.4 — state on 2026-11-29
 
+> **Historical.** This records the 0.5.4–0.5.7 attempts. Typed imports are
+> unblocked on 0.6.1 (#145/#146 fixed); the module `[patch.crates-io]` gap is
+> #174 and remains. Current fixture state is in `STATUS.md`.
+
 Work in progress. This records what builds, what does not, and why, so the next
 step does not repeat it.
 
@@ -72,8 +76,45 @@ further each time, not to the end.
 ## Next
 
 - File the four items above upstream; drafts are in
-  `plans/upstream-binding-gaps.md`, `plans/upstream-shim-private-path.md`.
-- Re-run on a box with ≥ 40 GiB free, or after the shim generator stops
-  enumerating every method of an imported type.
+  `plans/issues/`.
+- Re-run on 0.6.1: #145/#146 are fixed, so the typed tree is no longer blocked
+  by shims. The module `[patch]` table still needs the isolated Cargo config
+  (#174).
 - Then: the retained handler (`arm`), late-dispatch rejection, the window and
   the headless PNG, and `verify.py` for 0.5.4 pins.
+
+## Follow-up verification — 2026-11-30
+
+The installed compiler initially reported neojac 0.5.4, then replaced itself
+with 0.5.7 (`0abfada6e8aa`) on the first build. The pins in `inputs.json` remain
+0.5.4; these are exploratory 0.5.7 results, not replacement acceptance evidence.
+
+- `plans/rune-ui-probes.py` on 0.5.7 supports the six standalone binding cases:
+  consuming/borrowed builders, `impl Into<String>`, a retained Rust closure,
+  held Jac callback context, public reexports and dependency-defined types.
+  Its worker-during-blocking-Rust-call probe still reports `runtime_lock_gap`
+  (progress is observed only after the Rust wait returns).
+- With `CARGO_BUILD_JOBS=2` and
+  `RUNE_PROBE_XKB_LIB_DIR=/data/sources/xkb-build-1f621fa92120d313`,
+  `neojac build main.jac` and the resulting debug executable pass the pinned
+  Rune input/callback baseline:
+  `center_before=(60.0, 48.25); state=false`,
+  `center_after=(60.0, 48.25); state=true`,
+  `native_baseline_passed callback=42`. The executable needs its
+  `libneojac-rust-*.so` companion; this is not the single-executable release
+  gate and does not test a visible window.
+- `ownership.jac` passes on 0.5.7:
+  `ownership_baseline_passed registrations=8 releases=8 late_rejected=8`.
+  This proves the bounded C-ABI ownership path with real Rune input, not the
+  typed Jac-built tree.
+- `retained.jac` still fails to build. An isolated Cargo home with the eight
+  pinned vendor patches resolves dependencies, but generated shims fail with
+  562 errors, including private Rune module paths (`E0603`) and thin-pointer
+  casts to `std::path::Path` (`E0607`). This confirms the shim blockers persist
+  on 0.5.7.
+
+The 20 GiB `/data` disk had 5.3 GiB free after removing the temporary test
+executables. Avoid another full shim/release build until the generated-shim
+surface is reduced or build-space usage is planned. The next code gate remains
+fixing canonical public paths and limiting shims to the needed API, then rerun
+the typed tree and full callback proof.

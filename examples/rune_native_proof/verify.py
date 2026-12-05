@@ -8,7 +8,33 @@ from pathlib import Path
 import shutil
 import subprocess
 import struct
+import tomllib
 import zlib
+
+
+def cargo_home_with_patches(root: Path, artifacts: Path) -> Path:
+    """A Cargo home whose config carries the module's Rune patches.
+
+    neojac builds a Rust module under a generated root crate, and cargo reads
+    `[patch]` only at a workspace root, so the table in native/Cargo.toml is
+    ignored (neojac #174). The same table in $CARGO_HOME/config.toml is read.
+    """
+    home = artifacts / "cargo-home"
+    home.mkdir(parents=True, exist_ok=True)
+    real = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
+    for name in ("registry", "git"):
+        link = home / name
+        if not link.exists() and (real / name).exists():
+            link.symlink_to(real / name, target_is_directory=True)
+    manifest = tomllib.loads((root / "native/Cargo.toml").read_text())
+    lines = ["[patch.crates-io]"]
+    for name, spec in manifest.get("patch", {}).get("crates-io", {}).items():
+        if "git" in spec:
+            lines.append(f'{name} = {{ git = "{spec["git"]}", rev = "{spec["rev"]}" }}')
+        elif "path" in spec:
+            lines.append(f'{name} = {{ path = "{spec["path"]}" }}')
+    (home / "config.toml").write_text("\n".join(lines) + "\n")
+    return home
 
 
 def main():
@@ -22,8 +48,11 @@ def main():
     artifacts.mkdir(exist_ok=True)
     report = {"scope": "bounded native linking and retained callback proof", "status": "failed", "commands": []}
 
-    def run(name, command):
-        result = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=args.timeout)
+    def run(name, command, env=None):
+        result = subprocess.run(
+            command, cwd=root, capture_output=True, text=True, timeout=args.timeout,
+            env={**os.environ, **(env or {})},
+        )
         (artifacts / (name + ".stdout")).write_text(result.stdout)
         (artifacts / (name + ".stderr")).write_text(result.stderr)
         report["commands"].append({"name": name, "argv": command, "exit_code": result.returncode})
@@ -40,11 +69,13 @@ def main():
             raise RuntimeError("RUNE_PROBE_XKB_LIB_DIR must contain neojac-built libxkbcommon.a")
         version = run("version", [neojac, "version"]).strip()
         report["compiler"] = version
-        if "0.5.4" not in version or "146df902079a" not in version:
+        pins = json.loads((root / "inputs.json").read_text())["compiler"]
+        if pins["version"] not in version or pins["build"] not in version:
             raise RuntimeError(f"Unexpected compiler: {version}; update pairing evidence explicitly")
-        rust = run("rust-reference", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml"])
+        env = {"CARGO_HOME": str(cargo_home_with_patches(root, artifacts))}
+        rust = run("rust-reference", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml"], env)
         executable = artifacts / "jac-rune-baseline"
-        run("jac-build", [neojac, "build", "main.jac", "-o", str(executable)])
+        run("jac-build", [neojac, "build", "main.jac", "-o", str(executable)], env)
         jac = run("jac-reference", [str(executable)])
         if rust != jac or "native_baseline_passed callback=42" not in jac:
             raise RuntimeError("Jac/Rust layout or callback evidence differs")
@@ -52,7 +83,7 @@ def main():
         if "librune_actual_probe" in dependencies:
             raise RuntimeError("Executable depends on the historical shared-library probe")
         ownership_exe = artifacts / "jac-rune-ownership"
-        run("ownership-build", [neojac, "build", "ownership.jac", "-o", str(ownership_exe)])
+        run("ownership-build", [neojac, "build", "ownership.jac", "-o", str(ownership_exe)], env)
         ownership = run("ownership", [str(ownership_exe)])
         if ownership.strip() != "ownership_baseline_passed registrations=8 releases=8 late_rejected=8":
             raise RuntimeError("Retained ownership trace did not match")
@@ -61,7 +92,7 @@ def main():
         if args.snapshot:
             image = artifacts / "reference.png"
             image.unlink(missing_ok=True)
-            run("snapshot", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml", "--", "--snap", str(image)])
+            run("snapshot", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml", "--", "--snap", str(image)], env)
             if not image.is_file():
                 raise RuntimeError("Snapshot command did not produce a PNG")
             data = image.read_bytes()
@@ -88,7 +119,7 @@ def main():
                 raise RuntimeError(f"Unexpected snapshot dimensions or incomplete PNG: {dimensions}")
             report["snapshot"] = {"sha256": hashlib.sha256(data).hexdigest(), "dimensions": dimensions}
         report["status"] = "passed"
-        report["remaining_gates"] = ["typed Jac tree", "foreign-wait worker progress", "interactive Jac window", "release build"]
+        report["remaining_gates"] = ["direct typed builder surface", "foreign-wait worker progress", "release build", "component runtime"]
     except (RuntimeError, OSError, ValueError, struct.error, subprocess.TimeoutExpired) as error:
         report["error"] = str(error)
     finally:

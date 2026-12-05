@@ -1,5 +1,5 @@
 /artifacts/
 /native/target/
-/__pycache__/
+__pycache__/
 /.jac/
 tree_check

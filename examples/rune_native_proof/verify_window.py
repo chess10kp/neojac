@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Prove an interactive window: Jac builds the tree, Rune's event loop shows it,
+a real X pointer press reaches a retained Jac closure, and the app quits itself.
+
+Needs an X display (the sandbox's :1 works), xdotool, xwininfo and scrot. The
+headless baseline in verify.py stays the compiler check; this script adds the
+window that a person could see and click.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import time
+import zlib
+from pathlib import Path
+
+from verify import cargo_home_with_patches
+
+WINDOW_TITLE = "Jac/Rune native window"
+
+
+def png_dimensions(path):
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError("screenshot is not a PNG")
+    offset = 8
+    while offset + 12 <= len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:offset + 8 + length]
+        end = offset + 12 + length
+        if end > len(data):
+            raise RuntimeError("truncated PNG chunk")
+        crc = struct.unpack(">I", data[end - 4:end])[0]
+        if zlib.crc32(kind + payload) != crc:
+            raise RuntimeError("PNG chunk checksum mismatch")
+        if kind == b"IHDR":
+            return struct.unpack(">II", payload[:8])
+        offset = end
+    raise RuntimeError("screenshot has no IHDR")
+
+
+def png_colors(path):
+    """Distinct 8-bit RGB colours in a non-interlaced PNG, as scrot writes."""
+    data = path.read_bytes()
+    offset, idat = 8, []
+    width = height = 0
+    while offset + 12 <= len(data):
+        length = struct.unpack(">I", data[offset:offset + 4])[0]
+        kind = data[offset + 4:offset + 8]
+        payload = data[offset + 8:offset + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, color = struct.unpack(">IIBB", payload[:10])
+            if (depth, color) != (8, 2):
+                raise RuntimeError(f"unexpected screenshot PNG format: depth={depth} colour={color}")
+        elif kind == b"IDAT":
+            idat.append(payload)
+        offset += 12 + length
+    raw = zlib.decompress(b"".join(idat))
+    stride, previous, position = width * 3, bytearray(width * 3), 0
+    colors = set()
+    for _ in range(height):
+        filter_type = raw[position]
+        row = bytearray(raw[position + 1:position + 1 + stride])
+        position += 1 + stride
+        for i in range(stride):
+            left = row[i - 3] if i >= 3 else 0
+            above = previous[i]
+            if filter_type == 1:
+                row[i] = (row[i] + left) & 0xFF
+            elif filter_type == 2:
+                row[i] = (row[i] + above) & 0xFF
+            elif filter_type == 3:
+                row[i] = (row[i] + (left + above) // 2) & 0xFF
+            elif filter_type == 4:
+                upper_left = previous[i - 3] if i >= 3 else 0
+                p = left + above - upper_left
+                pa, pb, pc = abs(p - left), abs(p - above), abs(p - upper_left)
+                row[i] = (row[i] + (left if pa <= pb and pa <= pc else above if pb <= pc else upper_left)) & 0xFF
+            elif filter_type != 0:
+                raise RuntimeError(f"unknown PNG filter {filter_type}")
+        colors.update(bytes(row[i:i + 3]) for i in range(0, stride, 3))
+        previous = row
+    return colors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--neojac", default="neojac")
+    parser.add_argument("--xkb-lib-dir", help="directory holding the neojac-built libxkbcommon.a")
+    parser.add_argument("--timeout", type=int, default=900)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent
+    artifacts = root / "artifacts"
+    artifacts.mkdir(exist_ok=True)
+    report = {
+        "scope": "interactive Jac window on Rune's own event loop",
+        "status": "failed",
+        "display": os.environ.get("DISPLAY"),
+        "commands": [],
+    }
+
+    def run(name, argv, env=None):
+        result = subprocess.run(
+            argv, cwd=root, capture_output=True, text=True,
+            timeout=args.timeout, env={**os.environ, **(env or {})},
+        )
+        (artifacts / (name + ".stdout")).write_text(result.stdout)
+        (artifacts / (name + ".stderr")).write_text(result.stderr)
+        report["commands"].append({"name": name, "argv": argv, "exit_code": result.returncode})
+        if result.returncode:
+            raise RuntimeError(f"{name} failed ({result.returncode}); see artifacts/{name}.stderr")
+        return result.stdout
+
+    proc = None
+    try:
+        if not os.environ.get("DISPLAY"):
+            raise RuntimeError("DISPLAY is required for the interactive window gate")
+        for tool in ("xdotool", "xwininfo", "scrot"):
+            if shutil.which(tool) is None:
+                raise RuntimeError(f"{tool} is required for the interactive window gate")
+        neojac = shutil.which(args.neojac)
+        if neojac is None:
+            raise RuntimeError(f"neojac not found: {args.neojac}")
+        env = {"CARGO_HOME": str(cargo_home_with_patches(root, artifacts))}
+        if args.xkb_lib_dir:
+            env["RUNE_PROBE_XKB_LIB_DIR"] = str(Path(args.xkb_lib_dir).resolve())
+        elif not os.environ.get("RUNE_PROBE_XKB_LIB_DIR"):
+            raise RuntimeError("pass --xkb-lib-dir or export RUNE_PROBE_XKB_LIB_DIR")
+        binary = artifacts / "jac-rune-window"
+        run("window-build", [neojac, "build", "window.jac", "-o", str(binary)], env)
+        report["binary_sha256"] = hashlib.sha256(binary.read_bytes()).hexdigest()
+
+        started = time.monotonic()
+        proc = subprocess.Popen(
+            [str(binary)], cwd=root, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        window = None
+        deadline = started + 20
+        while time.monotonic() < deadline:
+            found = subprocess.run(
+                ["xdotool", "search", "--onlyvisible", "--name", WINDOW_TITLE],
+                capture_output=True, text=True,
+            )
+            ids = found.stdout.split()
+            if ids:
+                window = ids[-1]
+                break
+            if proc.poll() is not None:
+                break
+            time.sleep(0.2)
+        if window is None:
+            out, err = proc.communicate(timeout=10)
+            raise RuntimeError(
+                f"window did not appear (exit={proc.returncode}); "
+                f"stdout={out!r} stderr={err[-500:]!r}"
+            )
+        report["window_id"] = window
+
+        info = run("window-info", ["xwininfo", "-id", window])
+        if "Map State: IsViewable" not in info:
+            raise RuntimeError("window is not viewable")
+        size = re.search(r"Width: (\d+)\n\s*Height: (\d+)", info)
+        if size is None:
+            raise RuntimeError("xwininfo did not report a window size")
+        width, height = (int(value) for value in size.groups())
+        # AppSpec::size is (320, 240); Rune enforces a 420x400 minimum window.
+        if width < 320 or height < 240:
+            raise RuntimeError(f"window is too small for the tree: {width}x{height}")
+        report["window_size"] = [width, height]
+
+        run("window-focus", ["xdotool", "windowfocus", window])
+        image = artifacts / "window.png"
+        image.unlink(missing_ok=True)
+        run("window-screen", ["scrot", "-u", "-o", str(image)])
+        if not image.is_file():
+            raise RuntimeError("scrot produced no screenshot")
+        dimensions = png_dimensions(image)
+        if dimensions != (width, height):
+            raise RuntimeError(f"screenshot is {dimensions}, expected the {width}x{height} window")
+        colors = png_colors(image)
+        if len(colors) < 8 or max(max(pixel) for pixel in colors) < 200:
+            raise RuntimeError(f"window screenshot looks blank ({len(colors)} colours)")
+        report["screenshot"] = {
+            "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+            "dimensions": list(dimensions),
+            "distinct_colors": len(colors),
+        }
+
+        geometry = run("window-geometry", ["xdotool", "getwindowgeometry", "--shell", window])
+        fields = dict(line.split("=", 1) for line in geometry.splitlines() if "=" in line)
+        x, y, width, height = (int(fields[name]) for name in ("X", "Y", "WIDTH", "HEIGHT"))
+        center = (width // 2, height // 2)
+        report["click"] = {"window_origin": [x, y], "window_point": list(center)}
+        # `xdotool ... --sync` stalls for seconds on this Xvnc display; the
+        # relative move below lands before the next event anyway.
+        subprocess.run(
+            ["xdotool", "mousemove", "--window", window, str(center[0]), str(center[1])],
+            check=True,
+        )
+        time.sleep(0.3)
+        subprocess.run(["xdotool", "click", "1"], check=True)
+
+        out, err = proc.communicate(timeout=30)
+        elapsed = time.monotonic() - started
+        (artifacts / "window-runtime.stdout").write_text(out)
+        (artifacts / "window-runtime.stderr").write_text(err)
+        report["commands"].append({"name": "window-run", "argv": [str(binary)], "exit_code": proc.returncode})
+        report["runtime_seconds"] = round(elapsed, 2)
+        if proc.returncode != 0:
+            raise RuntimeError(f"window program exited {proc.returncode}: {err[-500:]}")
+        lines = out.splitlines()
+        for expected in ("window_open", "jac_press=1", "window_closed hits=1"):
+            if expected not in lines:
+                raise RuntimeError(f"missing {expected!r} in window stdout: {lines}")
+        if elapsed > 15:
+            raise RuntimeError(f"window did not quit itself promptly ({elapsed:.1f} s)")
+        report["runtime_stdout"] = lines
+        report["status"] = "passed"
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        report["error"] = str(error)
+        if proc is not None and proc.poll() is None:
+            proc.kill()
+            proc.communicate()
+    finally:
+        (artifacts / "window-report.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, indent=2))
+    return int(report["status"] != "passed")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -22,26 +22,12 @@ default-features = false
 [build-dependencies]
 cc = "1"
 
-[patch.crates-io.wgpu-hal]
-path = "/data/sources/rune-work/vendor/wgpu-hal"
-
-[patch.crates-io.naga]
-path = "/data/sources/rune-work/vendor/naga"
-
-[patch.crates-io.winit]
-path = "/data/sources/rune-work/vendor/winit"
-
-[patch.crates-io.sctk-adwaita]
-path = "/data/sources/rune-work/vendor/sctk-adwaita"
-
-[patch.crates-io.parley_engine]
-path = "/data/sources/rune-work/vendor/parley_engine"
-
-[patch.crates-io.accesskit_windows]
-path = "/data/sources/rune-work/vendor/accesskit_windows"
-
-[patch.crates-io.accesskit_atspi_common]
-path = "/data/sources/rune-work/vendor/accesskit_atspi_common"
-
-[patch.crates-io.accesskit_macos]
-path = "/data/sources/rune-work/vendor/accesskit_macos"
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba" }

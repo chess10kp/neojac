@@ -1,9 +1,9 @@
 {
   "public_revision": "4dc2575",
   "compiler": {
-    "version": "0.5.4",
-    "build": "146df902079a",
-    "linux_x86_64_sha256": "1f621fa92120d3131ca01e75e7a338e83a40c846a0c45776a7e1f4e8e7ef7ce1"
+    "version": "0.6.1",
+    "build": "1cf52dd988a8",
+    "linux_x86_64_sha256": "d40617284fb77541eb9a81f4270135c97856a20d08f310e9f5df690e3161ed04"
   },
   "rune": {
     "repository": "https://github.com/anomalyco/rune",
@@ -22,22 +22,22 @@
       "accesskit_atspi_common",
       "accesskit_macos"
     ],
-    "patches_kind": "path, into the pinned checkout (a git-source patch does not resolve)",
-    "patches_dir": "/data/sources/rune-work/vendor"
+    "patches_kind": "git, from the pinned Rune revision; neojac ignores the module table, so verify.py also writes it to an isolated CARGO_HOME/config.toml (neojac #174)"
   },
   "xkb": {
     "version": "1.7.0",
     "url": "https://xkbcommon.org/download/libxkbcommon-1.7.0.tar.xz",
     "sha256": "65782f0a10a4b455af9c6baab7040e2f537520caa2ec2092805cdfd36863b247",
     "static": true,
-    "built_for": "0.5.4 (146df902079a)"
+    "built_for": "0.6.1 (1cf52dd988a8); the static library is compiler-independent"
   },
   "cargo_jobs": 2,
   "target": "x86_64-unknown-linux-gnu",
   "gates": {
-    "typed_bindings": "passed: reexports, dependency types, argument-typed generics, kept closures, wait flow (examples/native_gates)",
-    "jac_built_tree": "blocked: four Rust-module failures, see WIP.md and plans/issues",
-    "foreign_entry_protocol": "passed in the small: wait flow releases the lock (5000 ms wait returned in 201 ms)",
-    "component_runtime": "out of scope"
+    "typed_bindings": "passed on 0.6.1: reexports, dependency types, argument-typed generics, kept closures, wait flow (examples/native_gates)",
+    "jac_built_tree": "passed on 0.6.1: tree.jac prints center=(60, 48.25), matching the Rust reference; retained.jac presses a real pointer, first=42 second=43 calls=2",
+    "foreign_entry_protocol": "contract in neojac #91: a plain call keeps the lock; wait flow releases it (5000 ms wait returned in 200 ms)",
+    "component_runtime": "out of scope",
+    "interactive_window": "passed on 0.6.1: window.jac opens a 420x400 window on Rune's event loop; a real X click reaches the retained Jac closure (jac_press=1) and a poll deadline quits via orderly_exit (window_closed hits=1)"
   }
 }

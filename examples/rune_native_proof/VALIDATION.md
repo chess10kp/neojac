@@ -1,5 +1,6 @@
-> This is the record of the 0.5.3 attempt. What stands on 0.5.4 is in
-> `WIP.md`; the Rust reference below still reproduces exactly.
+> **Historical.** This is the 0.5.3 record. It is superseded by `STATUS.md`
+> (0.6.1). `WIP.md` holds the 0.5.4–0.5.7 record; the Rust reference below still
+> reproduces exactly.
 
 # Verification record
 

@@ -2,8 +2,7 @@
 
 use std::ffi::c_void;
 
-use rune::{AppSpec, Cx, El, Env, Runtime};
-use rune_kit::Switch;
+use rune::{AppSpec, Cx, El, Env, Runtime, Tx};
 
 #[derive(Default)]
 struct State {
@@ -255,4 +254,97 @@ pub fn measure(tree: El) -> String {
         Some((x, y)) => format!("center=({x}, {y})"),
         None => "center=none".to_string(),
     }
+}
+
+// --- a retained Jac callback ---------------------------------------------
+//
+// Rune's handler takes `impl Fn(&mut S)`: a closure it keeps and calls when
+// the element is pressed. The Jac closure is kept inside it, so it runs after
+// everything that registered it has returned.
+
+/// The state Rune's runtime holds while the program's tree runs.
+pub struct App {
+    tree: Option<El>,
+    pub received: i64,
+    quit_after: f64,
+}
+
+impl Default for App {
+    fn default() -> Self {
+        App { tree: None, received: -1, quit_after: 0.0 }
+    }
+}
+
+fn view_app(state: &App, _cx: &mut Cx<App>) -> El {
+    state.tree.clone().unwrap_or_else(rune::el::el)
+}
+
+/// Attaches a handler Rust keeps: `f` is a Jac closure and outlives this call.
+pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
+    e.on_press::<App>(move |app: &mut App| {
+        app.received = f();
+    })
+}
+
+/// Lays the tree out, presses the keyed element twice, and reports both runs.
+pub fn press(tree: El, key: impl Into<String>) -> String {
+    let mut rt = Runtime::new(
+        App { tree: Some(tree), ..App::default() },
+        view_app,
+        (320.0, 240.0),
+        Env::new(true, 1.0),
+    );
+    let k = key.into();
+    rt.frame(0.0);
+    let (x, y) = match rt.find(&k) {
+        Some(p) => p,
+        None => return format!("key {k} not laid out"),
+    };
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    let first = rt.state.received;
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1.0 / 60.0);
+    format!("center=({x}, {y}) first={first} second={}", rt.state.received)
+}
+
+// --- a real window on Rune's own event loop ------------------------------
+//
+// `run_app` above takes the Rust view. This one runs a tree the program built
+// and quits itself after a deadline, so a batch job can prove an interactive
+// window without a human closing it.
+
+thread_local! {
+    static PENDING_WINDOW: RefCell<Option<(El, f64)>> = const { RefCell::new(None) };
+}
+
+fn window_init() -> App {
+    let (tree, quit_after) = PENDING_WINDOW
+        .with(|pending| pending.borrow_mut().take())
+        .expect("run_window installs a tree before the event loop starts");
+    App { tree: Some(tree), quit_after, ..App::default() }
+}
+
+fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
+    if clock >= app.quit_after {
+        tx.quit();
+        return true;
+    }
+    // Keep the loop ticking so the deadline is checked while the app is idle.
+    tx.wake_after(std::time::Duration::from_millis(100));
+    false
+}
+
+/// Opens a real window, runs Rune's event loop over the tree, and quits after
+/// `seconds`. Returns after the runtime and the handlers it kept are dropped,
+/// so the caller can observe state the handlers changed. Rune's default quit
+/// ends the process without destructors; `orderly_exit` makes `run` return.
+pub fn run_window(tree: El, seconds: f64) {
+    rune::orderly_exit();
+    PENDING_WINDOW.with(|pending| *pending.borrow_mut() = Some((tree, seconds)));
+    let mut spec = AppSpec::new("Jac/Rune native window", (320.0, 240.0), window_init, view_app);
+    spec.poll = Some(window_poll);
+    rune::run(spec);
 }
