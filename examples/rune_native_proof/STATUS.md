@@ -7,15 +7,15 @@ Pins: neojac `0.6.1` (`1cf52dd988a8`, linux-x86_64), Rune
 | Gate | State | Evidence |
 | --- | --- | --- |
 | Rust reference vs Jac executable | **pass** | `verify.py`: identical stdout, `center_before=(60.0, 48.25) … native_baseline_passed callback=42` |
-| Retained callback ownership | **pass** | `ownership_baseline_passed registrations=8 releases=8 late_rejected=8` |
+| Retained callback ownership | **pass** | `ownership_baseline_passed registrations=8 releases=8 late_rejected=8`; `ownership_replacement_passed replacement=1 exception=1 late=1` |
 | Jac-built Rune tree | **pass** | `tree.jac`: `center=(60, 48.25)` |
 | Direct `El` builders from Jac | **pass** | `direct_tree.jac`: `col().w_full().h_full()…` calls `El`'s own methods and prints `center=(60, 48.25)`, the same as the facade tree |
 | Retained handler on a real pointer press | **pass** | `retained.jac`: `center=(160, 120) first=42 second=43`, `calls=2` |
 | Typed `rune::El` import | **pass** | `direct_058/`: 0 shim errors on 0.6.1 (551 `E0603` + 11 `E0607` on 0.6.0), builds and runs |
 | Module `[patch.crates-io]` | **workaround** | [#174](https://github.com/jaseci-labs/neojac/issues/174) open; `verify.py` writes the table into an isolated `CARGO_HOME/config.toml` |
 | Worker during a plain Rust call | **contract** | `[#91](https://github.com/jaseci-labs/neojac/issues/91)`: a plain call keeps the lock; `wait flow` releases it |
-| Worker progress during a Rune wait | **pass** | `foreign_wait.jac`: `wait flow pump(u64(1000))` → `frames=95 ticks_during=51` |
-| Interactive Jac window | **pass** | `window.jac` + `verify_window.py`: 420x400 mapped window, screenshot of the window, real X click → `jac_press=1 during=33` |
+| Worker progress during a Rune wait | **pass** | `foreign_wait.jac`: `wait flow pump(u64(1000))` → `frames=95 ticks_during=50` |
+| Interactive Jac window | **pass** | `window.jac` + `verify_window.py`: 420x400 mapped window, screenshot of the window, real X click → `jac_press=1 during=34` |
 | Automatic shutdown after the event loop | **pass** | `poll` calls `Tx::quit` at its deadline; `rune::orderly_exit()` makes `run` return to Jac: `window_closed hits=1 during=395 ticks=400` |
 | Foreign-thread cleanup | **outside the baseline** | handles are per UI thread; other-thread dispatch/close is rejected rather than marshalled |
 | Release single executable | **pass** | `neojac build --release`: same stdout as development, and `readelf -d` names only system libraries (no `libneojac-rust`) |
@@ -31,11 +31,14 @@ python3 verify.py
 ```
 
 `verify.py` prints the version gate, the Rust and Jac outputs, ELF dependencies
-and the ownership trace, and writes `artifacts/report.json`. It also builds the
-direct-builder, foreign-wait and release cases. The Jac-built tree, direct
-builders, foreign wait and retained handler can be run on their own:
+and the ownership trace, and writes `artifacts/report.json`. It builds one
+consolidated headless program (`all_gates.jac`) for the direct-builder,
+foreign-wait and ownership cases, plus the release executable. The cases can
+also be run on their own:
 
 ```sh
+neojac build all_gates.jac -o gates-check && ./gates-check
+neojac build ownership.jac -o ownership-check && ./ownership-check
 neojac build tree.jac -o tree-check && ./tree-check
 neojac build direct_tree.jac -o direct-check && ./direct-check
 neojac build foreign_wait.jac -o foreign-check && ./foreign-check

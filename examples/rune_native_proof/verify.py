@@ -47,7 +47,7 @@ def main():
     root = Path(__file__).resolve().parent
     artifacts = root / "artifacts"
     artifacts.mkdir(exist_ok=True)
-    report = {"scope": "bounded native linking and retained callback proof", "status": "failed", "commands": []}
+    report = {"scope": "native linking, direct builders, foreign wait, retained ownership and release proof", "status": "failed", "commands": []}
 
     def run(name, command, env=None):
         result = subprocess.run(
@@ -83,30 +83,25 @@ def main():
         dependencies = run("elf-dependencies", ["readelf", "-d", str(executable)])
         if "librune_actual_probe" in dependencies:
             raise RuntimeError("Executable depends on the historical shared-library probe")
-        ownership_exe = artifacts / "jac-rune-ownership"
-        run("ownership-build", [neojac, "build", "ownership.jac", "-o", str(ownership_exe)], env)
-        ownership = run("ownership", [str(ownership_exe)])
-        if ownership.strip() != "ownership_baseline_passed registrations=8 releases=8 late_rejected=8":
-            raise RuntimeError("Retained ownership trace did not match")
-
-        facade_exe = artifacts / "jac-rune-tree"
-        run("tree-build", [neojac, "build", "tree.jac", "-o", str(facade_exe)], env)
-        facade_tree = run("tree", [str(facade_exe)])
-        direct_exe = artifacts / "jac-rune-direct-tree"
-        run("direct-build", [neojac, "build", "direct_tree.jac", "-o", str(direct_exe)], env)
-        direct_tree = run("direct-tree", [str(direct_exe)])
-        if direct_tree != facade_tree or direct_tree.strip() != "center=(60, 48.25)":
-            raise RuntimeError(
-                f"Direct El builders differ from the facade tree: {direct_tree!r} vs {facade_tree!r}"
-            )
-        report["direct_tree"] = direct_tree.strip()
-
-        foreign_exe = artifacts / "jac-rune-foreign-wait"
-        run("foreign-build", [neojac, "build", "foreign_wait.jac", "-o", str(foreign_exe)], env)
-        foreign = run("foreign-wait", [str(foreign_exe)])
-        match = re.search(r"^foreign_wait_passed frames=(\d+) ticks_during=(\d+)$", foreign.strip(), re.M)
+        gates_exe = artifacts / "jac-rune-all-gates"
+        run("gates-build", [neojac, "build", "all_gates.jac", "-o", str(gates_exe)], env)
+        gates = run("gates", [str(gates_exe)])
+        lines = gates.strip().splitlines()
+        facade = next((line for line in lines if line.startswith("facade_")), None)
+        direct = next((line for line in lines if line.startswith("direct_")), None)
+        if facade != "facade_center=(60, 48.25)" or direct != "direct_center=(60, 48.25)":
+            raise RuntimeError(f"Facade/direct tree layout differs: {lines}")
+        report["direct_tree"] = direct.removeprefix("direct_")
+        for expected in (
+            "ownership_baseline_passed registrations=8 releases=8 late_rejected=8",
+            "ownership_replacement_passed replacement=1 exception=1 late=1",
+        ):
+            if expected not in lines:
+                raise RuntimeError(f"Retained ownership trace did not match: {lines}")
+        foreign = next((line for line in lines if line.startswith("foreign_wait_passed ")), None)
+        match = None if foreign is None else re.search(r"frames=(\d+) ticks_during=(\d+)$", foreign)
         if match is None or int(match.group(2)) <= 0:
-            raise RuntimeError(f"Worker did not progress during the Rune wait: {foreign!r}")
+            raise RuntimeError(f"Worker did not progress during the Rune wait: {lines}")
         report["foreign_wait"] = {
             "frames": int(match.group(1)),
             "ticks_during": int(match.group(2)),

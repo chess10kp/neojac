@@ -62,9 +62,10 @@ python3 verify.py --neojac /absolute/path/to/neojac
 `verify.py` runs the Rust reference, builds and runs the Jac executable,
 compares their complete stdout (button center, toggled state and callback
 result), records executable ELF dependencies, rejects a dependency on the
-historical probe library, and runs the retained-callback case. It also builds
-the direct-`El` tree, the `wait flow` worker case, and a `--release` executable,
-checking that the release binary needs no companion library. Results and command
+historical probe library, and runs the consolidated headless gates
+(`all_gates.jac`: direct `El` builders, a `wait flow` worker, and retained
+ownership including replacement and exceptions). It also builds a `--release`
+executable and checks that it needs no companion library. Results and command
 logs go to `artifacts/`; missing prerequisites fail visibly. Pass `--snapshot`
 to additionally render an offscreen PNG with the Rust reference. An offscreen
 PNG is not proof of an interactive window; `verify_window.py` below is.
@@ -103,35 +104,47 @@ neojac cargo run --locked --manifest-path native/Cargo.toml -- --window
 center_before=(60.0, 48.25); state=false
 center_after=(60.0, 48.25); state=true
 native_baseline_passed callback=42
+facade_center=(60, 48.25)
+direct_center=(60, 48.25)
+foreign_wait_passed frames=95 ticks_during=50
 ownership_baseline_passed registrations=8 releases=8 late_rejected=8
+ownership_replacement_passed replacement=1 exception=1 late=1
 ```
 
 The Rust reference and the Jac executable print identical layout and callback
 lines. `tree.jac` prints `center=(60, 48.25)`, the same measured center.
 `retained.jac` prints `center=(160, 120) first=42 second=43` and `calls=2` on a
-real pointer press, after registration returned.
+real pointer press, after registration returned. `all_gates.jac` is the same
+headless cases in one build, so a 20 GiB machine does not keep a toolchain copy
+per case; the smaller files remain as minimal repros.
 
 `direct_tree.jac` prints the same `center=(60, 48.25)` while calling `El`'s own
 methods (`.w_full()`, `.h_full()`, `.label()`, `.size()`, `.child()`), not the
 facade functions. `foreign_wait.jac` prints
-`foreign_wait_passed frames=95 ticks_during=51`: a `flow` worker advanced 51
+`foreign_wait_passed frames=95 ticks_during=50`: a `flow` worker advanced 50
 times during a one-second Rune pump called with `wait flow`. A release build
 runs the same baseline from one executable whose `readelf -d` names only system
 libraries.
+
+`ownership.jac` balances eight create/click/close cycles and rejects late
+dispatch and duplicate close. On a live registration it replaces the handler
+(`retained_replace`): the old context is released at the swap and the handle
+reaches only the new handler. A handler that raises is contained by the
+dispatcher (`-10`) and its registration still closes and releases.
 
 `verify_window.py` (X display, `xdotool`, `xwininfo`, `scrot`):
 
 ```text
 window: 420x400, mapped, screenshot 420x400 (478 colours)
 window_open baseline=5
-jac_press=1 during=33
+jac_press=1 during=34
 window_closed hits=1 during=395 ticks=400
 ```
 
 `window.jac` builds the tree with facade calls, `stage_window` installs it, and
 `wait flow run_staged_window()` hands it to Rune's event loop. A `flow` worker
 ticks a Rust counter while the loop runs; the callback takes the program's lock
-again and prints how far it got (`during=33`). The script focuses the window,
+again and prints how far it got (`during=34`). The script focuses the window,
 clicks its centre, and the retained Jac closure records the press. A `poll`
 deadline calls `Tx::quit`; `run_staged_window` asks for `rune::orderly_exit()`
 so the event loop drops the runtime and returns instead of ending the process.
@@ -162,17 +175,17 @@ from another thread is rejected. Explicit close on the registering thread is
 required before runtime retirement. Dispatch temporarily removes its runtime
 from the registry, so recursive operations on the same handle are rejected.
 
-This establishes the bounded ownership path. Replacement, queued work,
-foreign-thread cleanup, exception traces and depth-aware runtime entry still
-need the later protocol and tests. Do not use this baseline as a production UI
-host.
+This establishes the bounded ownership path, including replacement and
+contained exceptions. Queued work, foreign-thread cleanup and depth-aware
+runtime entry still need the later protocol and tests. Do not use this baseline
+as a production UI host.
 
 ## Files
 
 - `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `ownership.jac`, `tree.jac`, `direct_tree.jac`, `foreign_wait.jac`,
-  `retained.jac`, `window.jac` — the Jac cases.
+- `main.jac`, `all_gates.jac`, `ownership.jac`, `tree.jac`, `direct_tree.jac`,
+  `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
 - `native/` — the Rust reference and the crate the Jac imports.
 - `direct_058/` — the minimal typed `rune::El` import, with its own README.
 - `STATUS.md` — the current gate table.

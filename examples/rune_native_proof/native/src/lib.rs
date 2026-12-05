@@ -15,7 +15,6 @@ struct State {
 
 fn view(state: &State, _: &mut Cx<State>) -> El {
     let theme = rune::tok::theme(true);
-    let retained = state.retained.clone();
     col()
         .w_full()
         .h_full()
@@ -31,7 +30,9 @@ fn view(state: &State, _: &mut Cx<State>) -> El {
                 .child(text("Toggle").color(theme.text))
                 .on_press(move |state: &mut State| {
                     state.on = !state.on;
-                    if let Some(callback) = &retained {
+                    // Read the handler from the state: the view does not hold a
+                    // second reference, so replacing it drops the old one now.
+                    if let Some(callback) = &state.retained {
                         state.received = callback.fire();
                     } else if let Some(callback) = state.callback {
                         state.received = callback(state.context);
@@ -166,6 +167,37 @@ pub extern "C" fn retained_click(id: i64) -> i64 {
         });
         result
     })
+    .unwrap_or(-1)
+}
+
+/// Replaces the handler a live registration holds. The old context is released
+/// at the swap, on the registering thread; the handle stays valid and reaches
+/// only the new handler. Returns 0, or -2 for a missing/other-thread handle.
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_replace(
+    id: i64,
+    context: *mut c_void,
+    fire: extern "C" fn(*mut c_void) -> i64,
+    release: extern "C" fn(*mut c_void),
+) -> i64 {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(mut runtime) = WINDOWS.with(|windows| windows.borrow_mut().remove(&id)) else {
+            return -2;
+        };
+        let replacement = Rc::new(Callback {
+            context,
+            fire,
+            release,
+        });
+        // Assigning drops the previous handler; the view closure holds no
+        // second reference, so its Jac hold is released here, while the
+        // registry is not borrowed.
+        runtime.state.retained = Some(replacement);
+        WINDOWS.with(|windows| {
+            windows.borrow_mut().insert(id, runtime);
+        });
+        0
+    }))
     .unwrap_or(-1)
 }
 
