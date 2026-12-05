@@ -92,7 +92,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     rc::Rc,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::atomic::{AtomicI64, AtomicU64, Ordering},
 };
 pub(crate) struct Callback {
     context: *mut c_void,
@@ -185,9 +185,22 @@ pub extern "C" fn retained_close(id: i64) -> i64 {
 
 // --- the facade the program builds its tree with -------------------------
 //
-// The program imports these functions and never a method of `El`: neojac
-// generates a shim for every method of an imported type, and Rune's `El` has
-// hundreds, whose parameter types reach into modules `rune` keeps private.
+// `direct_tree.jac` calls `El`'s own methods through a value this crate
+// returns, which 0.6.1 binds. The free functions below remain for the cases a
+// program does not spell as a method (the React-style helpers), and for the
+// older neat form of the same tree.
+
+/// A process-wide counter a `flow` worker advances while a Rust call holds
+/// Rune. A plain Rust call keeps the program's lock; `wait flow` releases it.
+static TICKS: AtomicI64 = AtomicI64::new(0);
+
+pub fn tick() {
+    TICKS.fetch_add(1, Ordering::Relaxed);
+}
+
+pub fn ticks() -> i64 {
+    TICKS.load(Ordering::Relaxed)
+}
 
 pub fn col() -> El {
     rune::el::col()
@@ -254,6 +267,28 @@ pub fn measure(tree: El) -> String {
         Some((x, y)) => format!("center=({x}, {y})"),
         None => "center=none".to_string(),
     }
+}
+
+/// Runs real Rune frames for `millis`, sleeping between them. A Jac
+/// `wait flow pump(...)` releases the program's lock for its duration, so a
+/// `flow` worker runs meanwhile; returns the number of frames drawn.
+pub fn pump(millis: u64) -> i64 {
+    let mut rt = Runtime::new(
+        TreeApp { tree: None },
+        view_stored,
+        (320.0, 240.0),
+        Env::new(true, 1.0),
+    );
+    let started = std::time::Instant::now();
+    let mut elapsed = 0.0f64;
+    let mut frames = 0i64;
+    while started.elapsed() < std::time::Duration::from_millis(millis) {
+        rt.frame(elapsed);
+        elapsed += 1.0 / 60.0;
+        frames += 1;
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    frames
 }
 
 // --- a retained Jac callback ---------------------------------------------
@@ -337,14 +372,28 @@ fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
     false
 }
 
+/// Installs the tree and deadline for the next `run_staged_window`. A plain
+/// call: `El` is not sendable, so it cannot be an argument of a foreign task.
+pub fn stage_window(tree: El, seconds: f64) {
+    PENDING_WINDOW.with(|pending| *pending.borrow_mut() = Some((tree, seconds)));
+}
+
+/// Opens a real window on the tree `stage_window` installed, runs Rune's event
+/// loop, and quits after its deadline. No arguments, so Jac can call it with
+/// `wait flow` and release the program's lock while the loop runs; a `flow`
+/// worker keeps running meanwhile, and a callback takes the lock again.
+pub fn run_staged_window() {
+    rune::orderly_exit();
+    let mut spec = AppSpec::new("Jac/Rune native window", (320.0, 240.0), window_init, view_app);
+    spec.poll = Some(window_poll);
+    rune::run(spec);
+}
+
 /// Opens a real window, runs Rune's event loop over the tree, and quits after
 /// `seconds`. Returns after the runtime and the handlers it kept are dropped,
 /// so the caller can observe state the handlers changed. Rune's default quit
 /// ends the process without destructors; `orderly_exit` makes `run` return.
 pub fn run_window(tree: El, seconds: f64) {
-    rune::orderly_exit();
-    PENDING_WINDOW.with(|pending| *pending.borrow_mut() = Some((tree, seconds)));
-    let mut spec = AppSpec::new("Jac/Rune native window", (320.0, 240.0), window_init, view_app);
-    spec.poll = Some(window_poll);
-    rune::run(spec);
+    stage_window(tree, seconds);
+    run_staged_window();
 }

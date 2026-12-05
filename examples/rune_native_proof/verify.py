@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import struct
@@ -87,6 +88,42 @@ def main():
         ownership = run("ownership", [str(ownership_exe)])
         if ownership.strip() != "ownership_baseline_passed registrations=8 releases=8 late_rejected=8":
             raise RuntimeError("Retained ownership trace did not match")
+
+        facade_exe = artifacts / "jac-rune-tree"
+        run("tree-build", [neojac, "build", "tree.jac", "-o", str(facade_exe)], env)
+        facade_tree = run("tree", [str(facade_exe)])
+        direct_exe = artifacts / "jac-rune-direct-tree"
+        run("direct-build", [neojac, "build", "direct_tree.jac", "-o", str(direct_exe)], env)
+        direct_tree = run("direct-tree", [str(direct_exe)])
+        if direct_tree != facade_tree or direct_tree.strip() != "center=(60, 48.25)":
+            raise RuntimeError(
+                f"Direct El builders differ from the facade tree: {direct_tree!r} vs {facade_tree!r}"
+            )
+        report["direct_tree"] = direct_tree.strip()
+
+        foreign_exe = artifacts / "jac-rune-foreign-wait"
+        run("foreign-build", [neojac, "build", "foreign_wait.jac", "-o", str(foreign_exe)], env)
+        foreign = run("foreign-wait", [str(foreign_exe)])
+        match = re.search(r"^foreign_wait_passed frames=(\d+) ticks_during=(\d+)$", foreign.strip(), re.M)
+        if match is None or int(match.group(2)) <= 0:
+            raise RuntimeError(f"Worker did not progress during the Rune wait: {foreign!r}")
+        report["foreign_wait"] = {
+            "frames": int(match.group(1)),
+            "ticks_during": int(match.group(2)),
+        }
+
+        release_exe = artifacts / "jac-rune-release"
+        run("release-build", [neojac, "build", "main.jac", "-o", str(release_exe), "--release"], env)
+        release = run("release-reference", [str(release_exe)])
+        if release != jac:
+            raise RuntimeError("Release executable differs from the development build")
+        release_dependencies = run("release-dependencies", ["readelf", "-d", str(release_exe)])
+        if "libneojac-rust" in release_dependencies:
+            raise RuntimeError("Release build still needs a companion neojac library")
+        report["release"] = {
+            "sha256": hashlib.sha256(release_exe.read_bytes()).hexdigest(),
+            "self_contained": True,
+        }
         report["executable_sha256"] = hashlib.sha256(executable.read_bytes()).hexdigest()
         report["snapshot"] = "not requested"
         if args.snapshot:
@@ -119,7 +156,10 @@ def main():
                 raise RuntimeError(f"Unexpected snapshot dimensions or incomplete PNG: {dimensions}")
             report["snapshot"] = {"sha256": hashlib.sha256(data).hexdigest(), "dimensions": dimensions}
         report["status"] = "passed"
-        report["remaining_gates"] = ["direct typed builder surface", "foreign-wait worker progress", "release build", "component runtime"]
+        report["remaining_gates"] = [
+            "module [patch.crates-io] carried by the compiler (#174)",
+            "component runtime (after #90)",
+        ]
     except (RuntimeError, OSError, ValueError, struct.error, subprocess.TimeoutExpired) as error:
         report["error"] = str(error)
     finally:

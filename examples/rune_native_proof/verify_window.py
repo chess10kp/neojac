@@ -215,9 +215,18 @@ def main():
         if proc.returncode != 0:
             raise RuntimeError(f"window program exited {proc.returncode}: {err[-500:]}")
         lines = out.splitlines()
-        for expected in ("window_open", "jac_press=1", "window_closed hits=1"):
-            if expected not in lines:
-                raise RuntimeError(f"missing {expected!r} in window stdout: {lines}")
+        if not any(line.startswith("window_open baseline=") for line in lines):
+            raise RuntimeError(f"missing window_open in window stdout: {lines}")
+        press = next((line for line in lines if line.startswith("jac_press=1 ")), None)
+        if press is None:
+            raise RuntimeError(f"missing jac_press=1 in window stdout: {lines}")
+        closed = next((line for line in lines if line.startswith("window_closed hits=1 ")), None)
+        if closed is None:
+            raise RuntimeError(f"missing window_closed hits=1 in window stdout: {lines}")
+        during = int(re.search(r"during=(\d+)", press).group(1))
+        if during <= 0:
+            raise RuntimeError("worker did not progress during Rune's event loop")
+        report["foreign_wait"] = {"press_during": during, "closed": closed}
         if elapsed > 15:
             raise RuntimeError(f"window did not quit itself promptly ({elapsed:.1f} s)")
         report["runtime_stdout"] = lines

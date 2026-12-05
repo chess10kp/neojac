@@ -36,8 +36,11 @@
   "gates": {
     "typed_bindings": "passed on 0.6.1: reexports, dependency types, argument-typed generics, kept closures, wait flow (examples/native_gates)",
     "jac_built_tree": "passed on 0.6.1: tree.jac prints center=(60, 48.25), matching the Rust reference; retained.jac presses a real pointer, first=42 second=43 calls=2",
-    "foreign_entry_protocol": "contract in neojac #91: a plain call keeps the lock; wait flow releases it (5000 ms wait returned in 200 ms)",
+    "direct_builders": "passed on 0.6.1: direct_tree.jac calls El's own w_full/h_full/gap/key/label/size/center/child methods and prints center=(60, 48.25), the same as tree.jac",
+    "foreign_entry_protocol": "passed on 0.6.1: foreign_wait.jac runs wait flow pump(u64(1000)); a flow worker advances ticks during the call (frames=95 ticks_during=51), and window.jac's retained callback sees during=33 while wait flow run_staged_window runs",
+    "release_single_executable": "passed on 0.6.1: neojac build --release runs the same stdout and readelf -d names only system libraries (no libneojac-rust)",
+    "module_patches": "workaround on 0.6.1: neojac roots the build at a generated crate and ignores native/Cargo.toml's [patch.crates-io] (#174); verify.py writes it to an isolated CARGO_HOME/config.toml",
     "component_runtime": "out of scope",
-    "interactive_window": "passed on 0.6.1: window.jac opens a 420x400 window on Rune's event loop; a real X click reaches the retained Jac closure (jac_press=1) and a poll deadline quits via orderly_exit (window_closed hits=1)"
+    "interactive_window": "passed on 0.6.1: window.jac opens a 420x400 window on Rune's event loop; a real X click reaches the retained Jac closure (jac_press=1 during=33) and a poll deadline quits via orderly_exit (window_closed hits=1 during=395 ticks=400)"
   }
 }

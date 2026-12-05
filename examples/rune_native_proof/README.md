@@ -11,16 +11,21 @@ On 0.6.1 the typed-import blockers [#145](https://github.com/jaseci-labs/neojac/
 and [#146](https://github.com/jaseci-labs/neojac/issues/146) are fixed.
 `tree.jac` now builds a Rune tree from Jac calls and prints the same measured
 center as the Rust reference, and `retained.jac` drives a real pointer press into
-a retained Jac closure. `direct_058/` shows the same compiler binding an
-ordinary `pub fn make_el() -> rune::El`. `window.jac` goes further: it opens a
-real window on Rune's own event loop, receives an X pointer click in a retained
-Jac closure, quits itself and returns to Jac.
+a retained Jac closure. `direct_tree.jac` calls `El`'s own builder methods
+directly from Jac, not only the facade functions. `direct_058/` shows the same
+compiler binding an ordinary `pub fn make_el() -> rune::El`. `window.jac` goes
+further: it opens a real window on Rune's own event loop, receives an X pointer
+click in a retained Jac closure, quits itself and returns to Jac.
 
-This baseline still does not satisfy the whole milestone. The headless
-reference application is driven by `rune_check`; foreign-thread cleanup, the
-release build and the component runtime remain separate gates. A plain Rust call
-keeps the program's lock by contract; use `wait flow` for a wait that lets other
-tasks run (neojac #91).
+The #90 evidence now covers the milestone's gates on 0.6.1, with one
+qualification: the clean build still gets Rune's `[patch.crates-io]` table from
+an isolated Cargo config rather than from the module manifest
+([#174](https://github.com/jaseci-labs/neojac/issues/174)). A release build is
+one self-contained executable, and `foreign_wait.jac` shows a `flow` worker
+advancing while `wait flow pump(...)` holds Rune, so the program's lock is
+released during a foreign wait and taken again for a callback. A plain Rust call
+keeps the lock by contract (neojac #91). The component runtime remains
+Milestone B.
 
 ## Pins
 
@@ -57,11 +62,12 @@ python3 verify.py --neojac /absolute/path/to/neojac
 `verify.py` runs the Rust reference, builds and runs the Jac executable,
 compares their complete stdout (button center, toggled state and callback
 result), records executable ELF dependencies, rejects a dependency on the
-historical probe library, and runs the retained-callback case. Results and
-command logs go to `artifacts/`; missing prerequisites fail visibly. Pass
-`--snapshot` to additionally render an offscreen PNG with the Rust reference.
-An offscreen PNG is not proof of an interactive window; `verify_window.py`
-below is.
+historical probe library, and runs the retained-callback case. It also builds
+the direct-`El` tree, the `wait flow` worker case, and a `--release` executable,
+checking that the release binary needs no companion library. Results and command
+logs go to `artifacts/`; missing prerequisites fail visibly. Pass `--snapshot`
+to additionally render an offscreen PNG with the Rust reference. An offscreen
+PNG is not proof of an interactive window; `verify_window.py` below is.
 
 To check the interactive window from a desktop session:
 
@@ -105,29 +111,42 @@ lines. `tree.jac` prints `center=(60, 48.25)`, the same measured center.
 `retained.jac` prints `center=(160, 120) first=42 second=43` and `calls=2` on a
 real pointer press, after registration returned.
 
+`direct_tree.jac` prints the same `center=(60, 48.25)` while calling `El`'s own
+methods (`.w_full()`, `.h_full()`, `.label()`, `.size()`, `.child()`), not the
+facade functions. `foreign_wait.jac` prints
+`foreign_wait_passed frames=95 ticks_during=51`: a `flow` worker advanced 51
+times during a one-second Rune pump called with `wait flow`. A release build
+runs the same baseline from one executable whose `readelf -d` names only system
+libraries.
+
 `verify_window.py` (X display, `xdotool`, `xwininfo`, `scrot`):
 
 ```text
 window: 420x400, mapped, screenshot 420x400 (478 colours)
-window_open
-jac_press=1
-window_closed hits=1
+window_open baseline=5
+jac_press=1 during=33
+window_closed hits=1 during=395 ticks=400
 ```
 
-`window.jac` builds the tree with facade calls, `run_window` hands it to
-`rune::run`, and Rune's event loop shows it. The script focuses the window,
+`window.jac` builds the tree with facade calls, `stage_window` installs it, and
+`wait flow run_staged_window()` hands it to Rune's event loop. A `flow` worker
+ticks a Rust counter while the loop runs; the callback takes the program's lock
+again and prints how far it got (`during=33`). The script focuses the window,
 clicks its centre, and the retained Jac closure records the press. A `poll`
-deadline calls `Tx::quit`; `run_window` asks for `rune::orderly_exit()` so the
-event loop drops the runtime and returns instead of ending the process. That
-return is what lets the program print its final line.
+deadline calls `Tx::quit`; `run_staged_window` asks for `rune::orderly_exit()`
+so the event loop drops the runtime and returns instead of ending the process.
+That return is what lets the program print its final line and join the worker.
 
 ## Remaining gates
 
-- Foreign-thread release and depth-aware callback reentry.
-- A release build of this baseline on 0.6.1 (the 0.5.x slice produced one
-  self-contained executable; retest before claiming the gate).
-- The full typed builder surface directly from Jac, not only facade functions.
-- The component runtime: frames, keys, state, effects and failure semantics.
+- The module `[patch.crates-io]` table is still not carried into neojac's
+  generated root ([#174](https://github.com/jaseci-labs/neojac/issues/174));
+  `verify.py` supplies it through an isolated `CARGO_HOME/config.toml`.
+- Foreign-thread cleanup: a handle registered on one UI thread is rejected from
+  another rather than marshalled. This baseline requires close on the
+  registering thread before the runtime retires.
+- The component runtime: frames, keys, state, effects and failure semantics
+  (Milestone B).
 
 Neither a C-only widget whitelist nor passing this baseline closes #90.
 
@@ -144,16 +163,17 @@ required before runtime retirement. Dispatch temporarily removes its runtime
 from the registry, so recursive operations on the same handle are rejected.
 
 This establishes the bounded ownership path. Replacement, queued work,
-foreign-thread release, exception traces and depth-aware runtime entry still
+foreign-thread cleanup, exception traces and depth-aware runtime entry still
 need the later protocol and tests. Do not use this baseline as a production UI
 host.
 
 ## Files
 
-- `verify.py` — the 0.6.1 headless verification above.
+- `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `ownership.jac`, `tree.jac`, `retained.jac`, `window.jac` — the Jac cases.
-- `native/` — the Rust reference and the facade the Jac imports.
+- `main.jac`, `ownership.jac`, `tree.jac`, `direct_tree.jac`, `foreign_wait.jac`,
+  `retained.jac`, `window.jac` — the Jac cases.
+- `native/` — the Rust reference and the crate the Jac imports.
 - `direct_058/` — the minimal typed `rune::El` import, with its own README.
 - `STATUS.md` — the current gate table.
 - `WIP.md` — historical 0.5.4–0.5.7 record.
