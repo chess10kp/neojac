@@ -109,11 +109,13 @@ pub use counters::*;
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-use counters::{CALLBACK_ERRORS, NEXT_ID, TOKEN_FINAL_DROPS, TURN_DEPTH, TURN_ENTERS, TURN_LEAVES};
+use counters::{CALLBACK_ERRORS, NEXT_ID, TURN_DEPTH, TURN_ENTERS, TURN_LEAVES};
 use counters::{POLL_DRAINED, POLL_DRAINS, TURN_DRAINED};
 use counters::{WAIT_DEPTH, WAIT_ENTERS, WAIT_LEAVES, WAIT_MAX_DEPTH};
 use foreign::{Kind, Route};
-use registry::{Callback, Checkout, PENDING_RELEASES, SHUT_DOWN, WINDOWS, finish_release};
+use registry::{
+    Callback, Checkout, PENDING_RELEASES, SHUT_DOWN, WINDOWS, finish_release, thread_releases,
+};
 
 /// Status codes the extern functions return instead of a result.
 const FAILED: i64 = -1; // a Rust panic was contained
@@ -121,6 +123,7 @@ const CLOSED: i64 = -2; // stale, closed or unknown handle on this thread
 const SHUT_DOWN_STATUS: i64 = -3; // work after retained_shutdown completed: rejected, not queued
 const BUSY: i64 = -4; // retained_shutdown while a dispatch is running: nothing changed
 const TIMED_OUT: i64 = -5; // a foreign-thread request the owning thread did not take in time: nothing ran
+const OWNED_ELSEWHERE: i64 = -6; // retained_shutdown while another thread owns registrations: nothing changed
 /// What a Jac dispatcher returns for a handler that raised (contained in Jac).
 const CALLBACK_ERROR: i64 = -10;
 
@@ -174,11 +177,14 @@ pub extern "C" fn retained_open(
     fire: extern "C" fn(*mut c_void) -> i64,
     release: extern "C" fn(*mut c_void),
 ) -> i64 {
+    if SHUT_DOWN.load(Ordering::SeqCst) {
+        // Owned from here on, but released by a drain on a Jac-lock thread, never
+        // on this one (it may be a worker without the lock).
+        Callback::defer_release(context, release);
+        return SHUT_DOWN_STATUS;
+    }
     let callback = Callback::new(context, fire, release);
     guard(|| {
-        if SHUT_DOWN.load(Ordering::SeqCst) {
-            return SHUT_DOWN_STATUS; // the context is released when `callback` drops
-        }
         let slot = u32::try_from(NEXT_ID.fetch_add(1, Ordering::Relaxed))
             .expect("registration IDs exhausted");
         let mut runtime = Runtime::new(
@@ -209,6 +215,7 @@ fn click_local(id: i64) -> i64 {
     if result == CALLBACK_ERROR {
         CALLBACK_ERRORS.fetch_add(1, Ordering::SeqCst);
     }
+    held.complete();
     result
 }
 
@@ -290,14 +297,15 @@ fn replace_within(
 ) -> i64 {
     guard(|| {
         if SHUT_DOWN.load(Ordering::SeqCst) {
-            // The new context is owned from here on, even when the handle is gone.
-            drop(Callback::new(context, fire, release));
+            // The new context is owned from here on, even when the handle is gone;
+            // its release runs in a drain, not on this (possibly lock-free) thread.
+            Callback::defer_release(context, release);
             return SHUT_DOWN_STATUS;
         }
         match foreign::route(id) {
             Route::Local => replace_local(id, Callback::new(context, fire, release)),
             Route::Unowned => {
-                drop(Callback::new(context, fire, release));
+                Callback::defer_release(context, release);
                 CLOSED
             }
             Route::Foreign => {
@@ -313,8 +321,13 @@ fn replace_within(
 
 /// Replaces the handler a live registration holds and advances its generation.
 /// Returns the new handle; the old handle is stale and reaches nothing. The old
-/// context is released at the swap, or when a running dispatch returns. A stale,
-/// closed or unowned handle returns CLOSED and releases the context given. From
+/// context is released at the swap, or when a running dispatch returns. A closed
+/// or unowned handle returns CLOSED, and a shut-down process SHUT_DOWN_STATUS;
+/// the context given is then queued and released by the next
+/// retained_drain_releases (so the release runs where the Jac lock is held, not
+/// on a worker that called this). A stale generation on the calling thread's own
+/// registry is released at once, on that thread (gated by the "stale replace leaked the
+/// context" check in late_work.jac). From
 /// another thread the swap is queued for the owner like retained_click; a
 /// context not applied (timeout, closed owner, shutdown) is queued for release.
 #[unsafe(no_mangle)]
@@ -384,15 +397,25 @@ pub extern "C" fn retained_drain_requests() -> i64 {
     })
 }
 
-/// Ordered shutdown, on the registering thread. If a dispatch is running it
-/// returns BUSY and changes nothing (a handler may retry after it returns).
-/// Otherwise: new work is rejected from now on (SHUT_DOWN_STATUS, never queued),
-/// every retained runtime, its handlers and its tree are dropped, the releases
-/// queued by ended threads are run, and the number of Jac releases run is
-/// returned. A second call returns 0.
+/// Ordered shutdown of the calling thread's registrations. If a dispatch is
+/// running it returns BUSY and changes nothing (a handler may retry after it
+/// returns). If another live thread still owns registrations it returns
+/// OWNED_ELSEWHERE and changes nothing: those can only be closed on their own
+/// threads, so that thread must close them (or end) first. The check is a
+/// snapshot: a thread that opens concurrently with shutdown is not covered, so
+/// stop opening first. Otherwise: new work is rejected from now on
+/// (SHUT_DOWN_STATUS, never queued), every retained runtime, its handlers and
+/// its tree are dropped, the queued releases (ended threads, queued requests,
+/// late opens and replaces) are run, and the number of Jac releases this call
+/// ran on this thread is returned. A repeat call also runs releases queued
+/// since (a request that lost a race with shutdown) and returns their count.
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_shutdown() -> i64 {
     guard(|| {
+        if foreign::others_own() {
+            return OWNED_ELSEWHERE;
+        }
+        let before = thread_releases();
         let discards = match WINDOWS.with(|windows| windows.borrow_mut().shutdown()) {
             Ok(discards) => discards,
             Err(()) => return BUSY,
@@ -401,10 +424,9 @@ pub extern "C" fn retained_shutdown() -> i64 {
         // Queued foreign requests are answered SHUT_DOWN_STATUS; their contexts
         // join the release queue drained below.
         foreign::fail_all(SHUT_DOWN_STATUS);
-        let before = TOKEN_FINAL_DROPS.load(Ordering::SeqCst);
         drop(discards);
         retained_drain_releases();
-        TOKEN_FINAL_DROPS.load(Ordering::SeqCst) - before
+        thread_releases() - before
     })
 }
 
@@ -467,6 +489,24 @@ pub extern "C" fn retained_foreign_replace_start(
     // The pointer is only carried across, never dereferenced by this thread.
     let carried = context as usize;
     start_foreign(move || replace_within(id, carried as *mut c_void, fire, release, wait))
+}
+
+/// Test hook: a request that lost the race with shutdown, i.e. one that reaches
+/// the queue after SHUT_DOWN was set. Counts the context, then submits it
+/// directly; the answer is SHUT_DOWN_STATUS and the context is queued for release.
+#[cfg(feature = "proof-counters")]
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_late_submit_replace(
+    id: i64,
+    context: *mut c_void,
+    fire: extern "C" fn(*mut c_void) -> i64,
+    release: extern "C" fn(*mut c_void),
+) -> i64 {
+    guard(|| {
+        Callback::count_root();
+        let handler = foreign::Handler { context, fire, release };
+        foreign::submit(id, Kind::Replace(handler), std::time::Duration::from_millis(0))
+    })
 }
 
 /// Waits for a started request and returns its answer (FAILED if it panicked or

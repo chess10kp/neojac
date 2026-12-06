@@ -36,6 +36,18 @@ impl Callback {
         LIVE_CALLBACK_ROOTS.fetch_add(1, Ordering::SeqCst);
     }
 
+    /// Counts a context and queues its release for a thread that holds the Jac
+    /// program lock (retained_drain_releases), instead of running it here. For
+    /// a context that never gets a registration (late open or replace, stale or
+    /// unowned handle): the calling thread may be a lock-free worker.
+    pub(crate) fn defer_release(context: *mut c_void, release: extern "C" fn(*mut c_void)) {
+        Self::count_root();
+        PENDING_RELEASES
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .push(PendingRelease { context, release });
+    }
+
     /// A token for a context already counted by `count_root`.
     pub(crate) fn adopt(
         context: *mut c_void,
@@ -75,6 +87,7 @@ impl Drop for Callback {
 /// Gives the Jac hold back and counts the final drop of one registration token.
 pub(crate) fn finish_release(context: *mut c_void, release: extern "C" fn(*mut c_void)) {
     release(context);
+    THREAD_RELEASES.with(|runs| runs.set(runs.get() + 1));
     LIVE_CALLBACK_ROOTS.fetch_sub(1, Ordering::SeqCst);
     TOKEN_FINAL_DROPS.fetch_add(1, Ordering::SeqCst);
 }
@@ -96,6 +109,8 @@ pub(crate) static SHUT_DOWN: std::sync::atomic::AtomicBool = std::sync::atomic::
 pub(crate) static PENDING_RELEASES: Mutex<Vec<PendingRelease>> = Mutex::new(Vec::new());
 
 thread_local! {
+    /// Jac releases this thread has run: exact for one call, unlike a process-wide delta.
+    static THREAD_RELEASES: Cell<i64> = const { Cell::new(0) };
     /// Set while this thread's registry is being dropped at thread exit.
     static DEFERRING: Cell<bool> = const { Cell::new(false) };
 }
@@ -278,7 +293,12 @@ thread_local! {
     pub(crate) static WINDOWS: RefCell<Registry> = RefCell::new(Registry::default());
 }
 
-/// Releases queued by an ending thread and not yet run.
+/// Jac releases the calling thread has run so far.
+pub(crate) fn thread_releases() -> i64 {
+    THREAD_RELEASES.with(Cell::get)
+}
+
+/// Releases queued and not yet run.
 pub(crate) fn pending_release_count() -> usize {
     PENDING_RELEASES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len()
 }
@@ -292,13 +312,21 @@ pub(crate) fn pending_release_count() -> usize {
 pub(crate) struct Checkout {
     slot: u32,
     runtime: Option<Runtime<State>>,
+    /// Set by complete(): the dispatch reached its end. A drop without it (an
+    /// unwind) abandons the registration.
+    completed: bool,
 }
 
 impl Checkout {
     pub(crate) fn take(handle: i64) -> Option<Self> {
         let (slot, _) = unpack(handle)?;
         let runtime = WINDOWS.with(|windows| windows.borrow_mut().check_out(handle))?;
-        Some(Self { slot, runtime: Some(runtime) })
+        Some(Self { slot, runtime: Some(runtime), completed: false })
+    }
+
+    /// Marks the dispatch as having finished normally.
+    pub(crate) fn complete(&mut self) {
+        self.completed = true;
     }
 
     pub(crate) fn runtime(&mut self) -> &mut Runtime<State> {
@@ -314,10 +342,10 @@ impl Drop for Checkout {
         let Some(runtime) = self.runtime.take() else { return };
         let discard = WINDOWS.with(|windows| {
             let mut registry = windows.borrow_mut();
-            if std::thread::panicking() {
-                registry.abandon(self.slot, runtime)
-            } else {
+            if self.completed {
                 registry.check_in(self.slot, runtime)
+            } else {
+                registry.abandon(self.slot, runtime)
             }
         });
         drop(discard);

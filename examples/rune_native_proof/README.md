@@ -3,18 +3,18 @@
 This is the first implementation slice of [#90](https://github.com/jaseci-labs/neojac/issues/90),
 under epic #89. It builds real Rune and rune-kit with neojac 0.6.1, compares a
 Rust reference against a Jac caller, and checks a captured Jac callback during
-real Rune input. The Jac build uses neojac's native Rust-module linker; it does
+synthetic Rune pointer input (and, in window.jac, a real X click). The Jac build uses neojac's native Rust-module linker; it does
 not load the historical probe library. A development build emits a companion
 `libneojac-rust-*.so` beside the executable; keep them together.
 
 On 0.6.1 the typed-import blockers [#145](https://github.com/jaseci-labs/neojac/issues/145)
 and [#146](https://github.com/jaseci-labs/neojac/issues/146) are fixed.
 `tree.jac` now builds a Rune tree from Jac calls and prints the same measured
-center as the Rust reference, and `retained.jac` drives a real pointer press into
+center as the Rust reference, and `retained.jac` drives a synthetic Rune pointer_down/pointer_up press into
 a retained Jac closure. `direct_tree.jac` calls `El`'s own builder methods
 directly from Jac, not only the facade functions. `direct_058/` shows the same
 compiler binding an ordinary `pub fn make_el() -> rune::El`. `window.jac` goes
-further: it opens a real window on Rune's own event loop, receives an X pointer
+further: it opens a real window on Rune's own event loop, receives a real X pointer
 click in a retained Jac closure, quits itself and returns to Jac.
 
 The #90 evidence on 0.6.1 is partial (see the acceptance notes in
@@ -94,7 +94,7 @@ DISPLAY=:1 python3 verify_window.py --xkb-lib-dir /absolute/path/to/xkb-build
 ```
 
 It builds `window.jac`, finds the `Jac/Rune native window` window, records its
-size and a screenshot of the window itself, focuses it, clicks its centre with
+size and a screenshot of the window itself (right size, at least 8 colours, not blank; it is not colour-compared with any expected tree), requires the window owner pid (`xdotool getwindowpid`) to be reported and to equal the launched process, focuses it, clicks its centre with
 `xdotool`, and checks that the program quit itself and returned to Jac.
 
 ### The module patch table
@@ -133,7 +133,7 @@ ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=
 ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0
 ownership_tokens_passed clones=14 final_drops=14
 double_drop_panic_observed abort=1 exit=-6 contained_by_catch_unwind=0 first_panic_reported=1 destructor_panic_reported=1
-shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0
+shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 owned_elsewhere=-6 worker_stale_deferred=1 worker_late_deferred=1 late_submit_drained=1 closed_submit_queued=1 roots=0 registrations=0 pending=0 in_flight=0
 foreign_thread_marshalled_passed click=1 replace=1 close=1 on_owner_only=1
 foreign_thread_timeout_passed click=-5 close=-5 replace=-5 withdrawn=3 replacement_queued=1 registration_intact=1
 foreign_thread_exception_passed click_raised=1 drain_raised=1 foreign_result=0 close=0 registrations=0
@@ -148,7 +148,7 @@ nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 rep
 The Rust reference and the Jac executable print identical layout and callback
 lines. `tree.jac` prints `center=(60, 48.25)`, the same measured center.
 `retained.jac` prints `center=(160, 120) first=42 second=43` and `calls=2` on a
-real pointer press, after registration returned. `all_gates.jac` is the tree and wait
+synthetic pointer_down/pointer_up press (not an X click), after registration returned. `all_gates.jac` is the tree and wait
 cases in one build, so a 20 GiB machine does not keep a toolchain copy per case; the
 smaller files remain as minimal repros.
 
@@ -163,8 +163,8 @@ facade functions. `foreign_wait.jac` prints
 times during a one-second Rune pump called with `wait flow` (a fixed-length repro; the
 verified gate in `all_gates.jac` uses `pump_until`, which returns once the worker's own counter
 has advanced five times, so frames and ticks vary). A release build
-runs the same baseline from one executable whose `readelf -d` names only system
-libraries.
+runs the same baseline from one executable whose `readelf -d` output does not name
+`libneojac-rust` (the only thing asserted; other needed libraries are not checked).
 
 `ownership.jac` balances eight create/click/close cycles and rejects late
 dispatch and duplicate close. On a live registration it replaces the handler
@@ -212,7 +212,7 @@ Neither a C-only widget whitelist nor passing this baseline closes #90.
 ## Retained callback baseline
 
 `ownership.jac` registers a captured handler in a function, returns its handle,
-and only then dispatches real Rune pointer input. The Rust state and retained
+and only then dispatches synthetic Rune pointer input (pointer_down/up on the runtime, no X server). The Rust state and retained
 Rune closure share an `Rc` token; its final drop releases the Jac hold through a
 named, non-throwing release callback. Eight create/click/close cycles require
 exactly eight releases and reject post-close dispatch and duplicate close.
@@ -230,15 +230,19 @@ them on a live Jac thread. Explicit close on the registering thread is still the
 normal path.
 
 `retained_shutdown` is the ordered close: it refuses (`-4`) while a dispatch is running
-on the registering thread, otherwise rejects new work, drops the retained runtimes,
-handlers and trees, runs queued releases and returns how many Jac releases ran.
-After it, click, replace, open and close return `-3`; nothing is queued, and a late
-replace or open releases its context. A second call returns 0. It does not wait for
-a dispatch on another thread.
+on the registering thread, and answers `-6` (OWNED_ELSEWHERE) when other threads still
+own registrations. Otherwise it rejects new work, drops that thread's retained
+runtimes, handlers and trees, runs queued releases and returns how many Jac releases
+ran. The count is per thread. After it, click, replace, open and close return `-3`. A
+late replace or open does not release inline: its context is queued and released by the
+next drain (`retained_drain_releases` or a repeat shutdown), so the release runs where
+the Jac lock is held. A second shutdown returns 0 only when nothing is queued. It does
+not wait for a dispatch on another thread.
 
 This establishes the bounded ownership path, including replacement, contained
-exceptions and late work, and marshals other threads' requests to the owner. A Jac
-flow worker as the foreign caller, the window-loop drain as a gate, and compiler
+exceptions and late work, and marshals other threads' requests to the owner, including
+from a Jac `flow` worker as the foreign caller (`foreign_flow.jac`). The poll callback's
+own drain has no gate of its own (the window turn hook's drain does), and compiler
 regression fixtures are not covered. Do not use this baseline
 as a production UI host.
 

@@ -13,6 +13,8 @@ import from native {
     retained_open,
     retained_replace,
     retained_close,
+    retained_drain_releases,
+    retained_pending_releases,
     retained_click_panicking,
     retained_live_roots,
     retained_live_registrations,
@@ -201,7 +203,12 @@ with entry {
     if retained_replace(id, hold(Handler(call=explode)), dispatch, drop_context) != -2 {
         raise RuntimeError("replace on a closed handle was accepted");
     }
-    if released != released_before + 1 {
+    # The release is queued (this call could be a worker without the lock) and
+    # runs in the drain, here.
+    if released != released_before or retained_pending_releases() != 1 {
+        raise RuntimeError("replace on a closed handle ran its release inline");
+    }
+    if retained_drain_releases() != 1 or released != released_before + 1 {
         raise RuntimeError("replace on a closed handle leaked its context");
     }
     # A panic while the registration is checked out closes the handle and balances the counters.

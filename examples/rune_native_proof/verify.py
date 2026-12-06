@@ -311,7 +311,7 @@ def main():
             ], "Late work")
             _, down = program("shutdown", "shutdown.jac")
             expect_lines(down.splitlines(), [
-                "shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0",
+                "shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 owned_elsewhere=-6 worker_stale_deferred=1 worker_late_deferred=1 late_submit_drained=1 closed_submit_queued=1 roots=0 registrations=0 pending=0 in_flight=0",
             ], "Shutdown")
             _, retained = program("retained", "retained.jac")
             if "center=(160, 120) first=42 second=43" not in retained:

@@ -165,6 +165,17 @@ def main():
                 f"stdout={out!r} stderr={err[-500:]!r}"
             )
         report["window_id"] = window
+        # The window must belong to the process this script launched, not to any
+        # other window that happens to carry the title.
+        owner = subprocess.run(
+            ["xdotool", "getwindowpid", window], capture_output=True, text=True,
+        ).stdout.strip()
+        report["window_pid"] = {"launched": proc.pid, "reported": owner or None}
+        if not owner:
+            raise RuntimeError(f"window {window} reports no owner pid (_NET_WM_PID); it cannot be tied to the launched process")
+        if owner != str(proc.pid):
+            raise RuntimeError(f"window {window} belongs to pid {owner}, not the launched {proc.pid}")
+        report["window_pid"]["checked"] = True
 
         info = run("window-info", ["xwininfo", "-id", window])
         if "Map State: IsViewable" not in info:

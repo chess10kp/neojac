@@ -140,8 +140,19 @@ pub(crate) fn submit(handle: i64, kind: Kind, timeout: Duration) -> i64 {
         let mut queue = locked(&QUEUE);
         if SHUT_DOWN.load(Ordering::SeqCst) {
             drop(queue);
+            // Queued, not lost: the next retained_drain_releases (or a repeat
+            // retained_shutdown) runs it, even though it missed shutdown's drain.
             request.release_unrun();
             return SHUT_DOWN_STATUS;
+        }
+        // Checked under the queue lock: an owner that ends unregisters first and
+        // then fails the queue under this lock, so a request that passes here is
+        // either failed by that sweep (CLOSED) or taken by the owner.
+        let owned = unpack(handle).is_some_and(|(slot, _)| locked(&OWNERS).contains_key(&slot));
+        if !owned {
+            drop(queue);
+            request.release_unrun();
+            return CLOSED;
         }
         queue.push_back(Arc::clone(&request));
     }
@@ -220,6 +231,12 @@ pub(crate) fn fail_slots(slots: &[u32], status: i64) {
     for request in gone {
         request.fail(status);
     }
+}
+
+/// Whether a thread other than the caller owns a registration.
+pub(crate) fn others_own() -> bool {
+    let me = std::thread::current().id();
+    locked(&OWNERS).values().any(|owner| *owner != me)
 }
 
 pub(crate) fn pending_count() -> usize {
