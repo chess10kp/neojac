@@ -19,7 +19,19 @@ def ticker {
 
 with entry {
     worker = flow ticker();
-    sleep(0.05);
+    ready_before = ticks();
+    ready = 0;
+    for attempt in range(50) {
+        if ticks() > ready_before {
+            ready = 1;
+        }
+        if ready == 0 {
+            sleep(0.01);
+        }
+    }
+    if ready == 0 {
+        raise RuntimeError("worker did not reach the pre-wait readiness barrier");
+    }
     before = ticks;
     frames = wait flow pump(u64(1000));
     during = ticks - before;

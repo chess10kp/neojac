@@ -73,10 +73,18 @@ def main():
         pins = json.loads((root / "inputs.json").read_text())["compiler"]
         if pins["version"] not in version or pins["build"] not in version:
             raise RuntimeError(f"Unexpected compiler: {version}; update pairing evidence explicitly")
+        digest = hashlib.sha256(Path(neojac).resolve().read_bytes()).hexdigest()
+        if digest != pins["linux_x86_64_sha256"]:
+            raise RuntimeError(f"neojac binary digest {digest} differs from the pinned inputs.json digest")
+        report["compiler_sha256"] = digest
         env = {"CARGO_HOME": str(cargo_home_with_patches(root, artifacts))}
         rust = run("rust-reference", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml"], env)
         executable = artifacts / "jac-rune-baseline"
+        # A build that exits 0 without writing its output must not reuse an old binary.
+        executable.unlink(missing_ok=True)
         run("jac-build", [neojac, "build", "main.jac", "-o", str(executable)], env)
+        if not executable.is_file():
+            raise RuntimeError("jac-build produced no executable")
         jac = run("jac-reference", [str(executable)])
         if rust != jac or "native_baseline_passed callback=42" not in jac:
             raise RuntimeError("Jac/Rust layout or callback evidence differs")
@@ -84,7 +92,10 @@ def main():
         if "librune_actual_probe" in dependencies:
             raise RuntimeError("Executable depends on the historical shared-library probe")
         gates_exe = artifacts / "jac-rune-all-gates"
+        gates_exe.unlink(missing_ok=True)
         run("gates-build", [neojac, "build", "all_gates.jac", "-o", str(gates_exe)], env)
+        if not gates_exe.is_file():
+            raise RuntimeError("gates-build produced no executable")
         gates = run("gates", [str(gates_exe)])
         lines = gates.strip().splitlines()
         facade = next((line for line in lines if line.startswith("facade_")), None)
@@ -92,9 +103,24 @@ def main():
         if facade != "facade_center=(60, 48.25)" or direct != "direct_center=(60, 48.25)":
             raise RuntimeError(f"Facade/direct tree layout differs: {lines}")
         report["direct_tree"] = direct.removeprefix("direct_")
+        switch = next((line for line in lines if line.startswith("switch_")), None)
+        if switch != "switch_center=(160, 120)":
+            raise RuntimeError(f"Jac-built rune-kit Switch center differs: {lines}")
+        report["switch_tree"] = switch.removeprefix("switch_")
+        themed = next((line for line in lines if line.startswith("themed_tree_parity_passed ")), None)
+        themed_match = None if themed is None else re.fullmatch(
+            r"themed_tree_parity_passed json_bytes=(\d+) (bg=#[0-9a-f]{8} text=#[0-9a-f]{8} accent=#[0-9a-f]{8})",
+            themed,
+        )
+        if themed_match is None or int(themed_match.group(1)) <= 0:
+            raise RuntimeError(f"Jac/Rust themed tree parity marker missing or malformed: {lines}")
+        report["themed_tree"] = {"json_bytes": int(themed_match.group(1)), "tokens": themed_match.group(2)}
         for expected in (
             "ownership_baseline_passed registrations=8 releases=8 late_rejected=8",
             "ownership_replacement_passed replacement=1 exception=1 late=1",
+            "ownership_reentry_passed self_close_rejected=1 releases=1 roots=0 registrations=0 in_flight=0",
+            "ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0",
+            "ownership_tokens_passed clones=14 final_drops=14",
         ):
             if expected not in lines:
                 raise RuntimeError(f"Retained ownership trace did not match: {lines}")
@@ -107,11 +133,31 @@ def main():
             "ticks_during": int(match.group(2)),
         }
 
+        nested_exe = artifacts / "jac-rune-nested-wait"
+        nested_exe.unlink(missing_ok=True)
+        run("nested-wait-build", [neojac, "build", "nested_wait.jac", "-o", str(nested_exe)], env)
+        if not nested_exe.is_file():
+            raise RuntimeError("nested-wait-build produced no executable")
+        nested = run("nested-wait", [str(nested_exe)]).splitlines()
+        passed = next((line for line in nested if line.startswith("nested_wait_passed ")), "")
+        if not re.fullmatch(
+            r"nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=[0-2] blocked_after=[0-2]",
+            passed,
+        ):
+            raise RuntimeError(f"Nested wait trace did not match: {nested}")
+        errors = "nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5"
+        if errors not in nested:
+            raise RuntimeError(f"Nested wait error trace did not match: {nested}")
+        report["nested_wait"] = nested
+
         release_exe = artifacts / "jac-rune-release"
+        release_exe.unlink(missing_ok=True)
         run("release-build", [neojac, "build", "main.jac", "-o", str(release_exe), "--release"], env)
+        if not release_exe.is_file():
+            raise RuntimeError("release-build produced no executable")
         release = run("release-reference", [str(release_exe)])
-        if release != jac:
-            raise RuntimeError("Release executable differs from the development build")
+        if release != jac or release != rust:
+            raise RuntimeError("Release executable differs from the development build or the Rust reference")
         release_dependencies = run("release-dependencies", ["readelf", "-d", str(release_exe)])
         if "libneojac-rust" in release_dependencies:
             raise RuntimeError("Release build still needs a companion neojac library")
@@ -150,6 +196,20 @@ def main():
             if not ended or dimensions != (640, 480):
                 raise RuntimeError(f"Unexpected snapshot dimensions or incomplete PNG: {dimensions}")
             report["snapshot"] = {"sha256": hashlib.sha256(data).hexdigest(), "dimensions": dimensions}
+            # Pixel parity: Rune renders the Jac-built themed tree with the same
+            # tooling flag, and the PNG (which contains the fill and text colours,
+            # unlike the accessibility JSON) must equal the Rust view's byte for byte.
+            snap_exe = artifacts / "jac-rune-snap-tree"
+            snap_exe.unlink(missing_ok=True)
+            run("snap-tree-build", [neojac, "build", "snap_tree.jac", "-o", str(snap_exe)], env)
+            if not snap_exe.is_file():
+                raise RuntimeError("snap-tree-build produced no executable")
+            jac_image = artifacts / "jac-tree.png"
+            jac_image.unlink(missing_ok=True)
+            run("snap-tree", [str(snap_exe), "--snap", str(jac_image)])
+            if not jac_image.is_file() or jac_image.read_bytes() != data:
+                raise RuntimeError("Jac-built tree renders different pixels than the Rust view")
+            report["pixel_parity"] = {"sha256": hashlib.sha256(data).hexdigest(), "identical": True}
         report["status"] = "passed"
         report["remaining_gates"] = [
             "module [patch.crates-io] carried by the compiler (#174)",

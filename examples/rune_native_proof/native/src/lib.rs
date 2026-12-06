@@ -4,6 +4,10 @@ use std::ffi::c_void;
 
 use rune::{AppSpec, Cx, El, Env, Runtime, Tx};
 
+// Re-exported so Jac can import and construct them (neojac binds a type only
+// when the module exposes it).
+pub use rune_kit::{Kit, Switch};
+
 #[derive(Default)]
 struct State {
     on: bool,
@@ -33,7 +37,14 @@ fn view(state: &State, _: &mut Cx<State>) -> El {
                     // Read the handler from the state: the view does not hold a
                     // second reference, so replacing it drops the old one now.
                     if let Some(callback) = &state.retained {
-                        state.received = callback.fire();
+                        // Dispatch holds its own counted share of the token for
+                        // the length of the call. A handler cannot replace or
+                        // close its own registration today (the runtime is out
+                        // of the registry while it runs, so those return -2);
+                        // the share keeps the context alive if a later change
+                        // lets it, and the counters record every share.
+                        let dispatch = Callback::share(callback);
+                        state.received = dispatch.fire();
                     } else if let Some(callback) = state.callback {
                         state.received = callback(state.context);
                     }
@@ -101,19 +112,155 @@ pub(crate) struct Callback {
     release: extern "C" fn(*mut c_void),
 }
 impl Callback {
+    fn new(
+        context: *mut c_void,
+        fire: extern "C" fn(*mut c_void) -> i64,
+        release: extern "C" fn(*mut c_void),
+    ) -> Rc<Self> {
+        LIVE_CALLBACK_ROOTS.fetch_add(1, Ordering::SeqCst);
+        Rc::new(Self { context, fire, release })
+    }
+
+    /// A counted clone of the registration token.
+    fn share(token: &Rc<Self>) -> Rc<Self> {
+        TOKEN_CLONES.fetch_add(1, Ordering::SeqCst);
+        Rc::clone(token)
+    }
+
     pub(crate) fn fire(&self) -> i64 {
+        CALLBACKS_IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
+        let _guard = InFlightGuard;
         (self.fire)(self.context)
     }
 }
 impl Drop for Callback {
     fn drop(&mut self) {
         (self.release)(self.context);
+        LIVE_CALLBACK_ROOTS.fetch_sub(1, Ordering::SeqCst);
+        TOKEN_FINAL_DROPS.fetch_add(1, Ordering::SeqCst);
     }
 }
+struct InFlightGuard;
+impl Drop for InFlightGuard {
+    fn drop(&mut self) {
+        CALLBACKS_IN_FLIGHT.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+/// The registrations of one UI thread. If the thread ends without closing them,
+/// the thread-local destructor drops them: the registration count is corrected
+/// here, but each Jac release callback then runs without the program lock and
+/// possibly after the Jac runtime retired, so a handle must be closed on its
+/// own thread before that thread exits.
+#[derive(Default)]
+struct Registry(HashMap<i64, Runtime<State>>);
+
+impl std::ops::Deref for Registry {
+    type Target = HashMap<i64, Runtime<State>>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Registry {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl Drop for Registry {
+    fn drop(&mut self) {
+        LIVE_REGISTRATIONS.fetch_sub(self.0.len() as i64, Ordering::SeqCst);
+    }
+}
+
 thread_local! {
-    static WINDOWS: RefCell<HashMap<i64, Runtime<State>>> = RefCell::new(HashMap::new());
+    static WINDOWS: RefCell<Registry> = RefCell::new(Registry::default());
 }
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+static LIVE_CALLBACK_ROOTS: AtomicI64 = AtomicI64::new(0);
+static LIVE_REGISTRATIONS: AtomicI64 = AtomicI64::new(0);
+static CALLBACKS_IN_FLIGHT: AtomicI64 = AtomicI64::new(0);
+static TOKEN_CLONES: AtomicI64 = AtomicI64::new(0);
+static TOKEN_FINAL_DROPS: AtomicI64 = AtomicI64::new(0);
+static WAIT_DEPTH: AtomicI64 = AtomicI64::new(0);
+static WAIT_MAX_DEPTH: AtomicI64 = AtomicI64::new(0);
+static WAIT_ENTERS: AtomicI64 = AtomicI64::new(0);
+static WAIT_LEAVES: AtomicI64 = AtomicI64::new(0);
+
+/// Marks one foreign wait (a Rust call Jac enters with `wait flow`, or a
+/// callback running inside one). The guard leaves on every return path,
+/// including unwinding, so a balanced counter means every enter was left.
+struct WaitGuard;
+impl WaitGuard {
+    fn enter() -> Self {
+        WAIT_ENTERS.fetch_add(1, Ordering::SeqCst);
+        let depth = WAIT_DEPTH.fetch_add(1, Ordering::SeqCst) + 1;
+        WAIT_MAX_DEPTH.fetch_max(depth, Ordering::SeqCst);
+        WaitGuard
+    }
+}
+impl Drop for WaitGuard {
+    fn drop(&mut self) {
+        WAIT_DEPTH.fetch_sub(1, Ordering::SeqCst);
+        WAIT_LEAVES.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+// Test-only counters: compiled only with the proof-counters feature.
+/// Current number of held Jac callback contexts in the process.
+#[cfg(feature = "proof-counters")]
+pub fn retained_live_roots() -> i64 {
+    LIVE_CALLBACK_ROOTS.load(Ordering::SeqCst)
+}
+
+/// Current number of open retained runtimes, including one temporarily removed
+/// from the registry while its callback is being dispatched.
+#[cfg(feature = "proof-counters")]
+pub fn retained_live_registrations() -> i64 {
+    LIVE_REGISTRATIONS.load(Ordering::SeqCst)
+}
+
+/// Current number of Jac callback invocations on the process.
+#[cfg(feature = "proof-counters")]
+pub fn retained_callbacks_in_flight() -> i64 {
+    CALLBACKS_IN_FLIGHT.load(Ordering::SeqCst)
+}
+
+/// Total shares of a registration token taken for dispatch.
+#[cfg(feature = "proof-counters")]
+pub fn retained_token_clones() -> i64 {
+    TOKEN_CLONES.load(Ordering::SeqCst)
+}
+
+/// Total registration tokens whose last owner dropped (and released the Jac hold).
+#[cfg(feature = "proof-counters")]
+pub fn retained_token_final_drops() -> i64 {
+    TOKEN_FINAL_DROPS.load(Ordering::SeqCst)
+}
+
+/// Foreign waits currently entered on the process.
+#[cfg(feature = "proof-counters")]
+pub fn wait_depth() -> i64 {
+    WAIT_DEPTH.load(Ordering::SeqCst)
+}
+
+/// Deepest foreign-wait nesting seen so far.
+#[cfg(feature = "proof-counters")]
+pub fn wait_max_depth() -> i64 {
+    WAIT_MAX_DEPTH.load(Ordering::SeqCst)
+}
+
+/// Foreign waits entered so far.
+#[cfg(feature = "proof-counters")]
+pub fn wait_enters() -> i64 {
+    WAIT_ENTERS.load(Ordering::SeqCst)
+}
+
+/// Foreign waits left so far; equals the enters once every wait has returned.
+#[cfg(feature = "proof-counters")]
+pub fn wait_leaves() -> i64 {
+    WAIT_LEAVES.load(Ordering::SeqCst)
+}
 
 /// Transfers one held context to a UI-thread-owned registration, even on failure.
 /// Both callbacks must contain their own exceptions and must not unwind.
@@ -123,11 +270,7 @@ pub extern "C" fn retained_open(
     fire: extern "C" fn(*mut c_void) -> i64,
     release: extern "C" fn(*mut c_void),
 ) -> i64 {
-    let callback = Rc::new(Callback {
-        context,
-        fire,
-        release,
-    });
+    let callback = Callback::new(context, fire, release);
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let raw = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         let id = i64::try_from(raw).expect("registration IDs exhausted");
@@ -144,6 +287,7 @@ pub extern "C" fn retained_open(
         WINDOWS.with(|windows| {
             windows.borrow_mut().insert(id, runtime);
         });
+        LIVE_REGISTRATIONS.fetch_add(1, Ordering::SeqCst);
         id
     }))
     .unwrap_or(-1)
@@ -152,21 +296,69 @@ pub extern "C" fn retained_open(
 /// Missing, closed, and other-thread handles reject without reading a Jac pointer.
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_click(id: i64) -> i64 {
-    std::panic::catch_unwind(|| {
-        // Remove before dispatch so reentrant operations cannot borrow the registry.
-        let Some(mut runtime) = WINDOWS.with(|windows| windows.borrow_mut().remove(&id)) else {
+    dispatch_click(id)
+}
+
+/// A registered runtime taken out of the registry for one operation, so a
+/// reentrant call cannot borrow the registry. It goes back on a normal exit. If
+/// the operation panicked, it is dropped instead (its Jac hold is released) and
+/// the registration counts as closed: the handle then answers -2 rather than
+/// keeping a runtime a panic left half updated.
+struct Checkout {
+    id: i64,
+    runtime: Option<Runtime<State>>,
+}
+
+impl Checkout {
+    fn take(id: i64) -> Option<Self> {
+        let runtime = WINDOWS.with(|windows| windows.borrow_mut().remove(&id))?;
+        Some(Self { id, runtime: Some(runtime) })
+    }
+
+    fn runtime(&mut self) -> &mut Runtime<State> {
+        self.runtime.as_mut().expect("runtime is held until the checkout drops")
+    }
+}
+
+impl Drop for Checkout {
+    fn drop(&mut self) {
+        let Some(runtime) = self.runtime.take() else { return };
+        if std::thread::panicking() {
+            LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
+            drop(runtime);
+        } else {
+            WINDOWS.with(|windows| {
+                windows.borrow_mut().insert(self.id, runtime);
+            });
+        }
+    }
+}
+
+fn dispatch_click(id: i64) -> i64 {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(mut held) = Checkout::take(id) else {
             return -2;
         };
+        let runtime = held.runtime();
         let (x, y) = runtime.find("switch").expect("switch layout");
         runtime.pointer_down(x, y);
         runtime.pointer_up(x, y);
         runtime.frame(1.0 / 60.0);
-        let result = runtime.state.received;
-        WINDOWS.with(|windows| {
-            windows.borrow_mut().insert(id, runtime);
-        });
-        result
-    })
+        runtime.state.received
+    }))
+    .unwrap_or(-1)
+}
+
+/// Test hook: takes the registration out like a click and panics, to prove a
+/// panic leaves the counters balanced and the handle closed.
+#[cfg(feature = "proof-counters")]
+pub fn retained_click_panicking(id: i64) -> i64 {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let Some(_held) = Checkout::take(id) else {
+            return -2;
+        };
+        panic!("injected panic while a registration is checked out");
+    }))
     .unwrap_or(-1)
 }
 
@@ -181,21 +373,15 @@ pub extern "C" fn retained_replace(
     release: extern "C" fn(*mut c_void),
 ) -> i64 {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let Some(mut runtime) = WINDOWS.with(|windows| windows.borrow_mut().remove(&id)) else {
+        // The new context is owned from here on, even when the handle is gone.
+        let replacement = Callback::new(context, fire, release);
+        let Some(mut held) = Checkout::take(id) else {
             return -2;
         };
-        let replacement = Rc::new(Callback {
-            context,
-            fire,
-            release,
-        });
         // Assigning drops the previous handler; the view closure holds no
         // second reference, so its Jac hold is released here, while the
         // registry is not borrowed.
-        runtime.state.retained = Some(replacement);
-        WINDOWS.with(|windows| {
-            windows.borrow_mut().insert(id, runtime);
-        });
+        held.runtime().state.retained = Some(replacement);
         0
     }))
     .unwrap_or(-1)
@@ -209,6 +395,7 @@ pub extern "C" fn retained_close(id: i64) -> i64 {
         if runtime.is_none() {
             return -2;
         }
+        LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
         drop(runtime); // final closure/state owner releases the Jac hold here
         0
     })
@@ -305,6 +492,7 @@ pub fn measure(tree: El) -> String {
 /// `wait flow pump(...)` releases the program's lock for its duration, so a
 /// `flow` worker runs meanwhile; returns the number of frames drawn.
 pub fn pump(millis: u64) -> i64 {
+    let _wait = WaitGuard::enter();
     let mut rt = Runtime::new(
         TreeApp { tree: None },
         view_stored,
@@ -321,6 +509,35 @@ pub fn pump(millis: u64) -> i64 {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     frames
+}
+
+/// Like pump, but dispatches the retained registration id once, from
+/// inside the wait after a third of millis, then keeps drawing frames until millis have passed. The
+/// callback re-enters Jac while this call is a foreign wait, so it can wait
+/// again (nested). Returns the callback's result, or -2 for a closed handle.
+pub fn pump_click(id: i64, millis: u64) -> i64 {
+    let _wait = WaitGuard::enter();
+    let mut rt = Runtime::new(
+        TreeApp { tree: None },
+        view_stored,
+        (320.0, 240.0),
+        Env::new(true, 1.0),
+    );
+    let started = std::time::Instant::now();
+    let dispatch_at = std::time::Duration::from_millis(millis / 3);
+    let mut elapsed = 0.0f64;
+    let mut result = None;
+    // Frames first, so the wait has run (and released the lock) before the
+    // callback does; then one dispatch from inside the wait; then frames again.
+    while started.elapsed() < std::time::Duration::from_millis(millis) {
+        rt.frame(elapsed);
+        elapsed += 1.0 / 60.0;
+        if result.is_none() && started.elapsed() >= dispatch_at {
+            result = Some(dispatch_click(id));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    result.unwrap_or_else(|| dispatch_click(id))
 }
 
 // --- a retained Jac callback ---------------------------------------------
@@ -375,6 +592,74 @@ pub fn press(tree: El, key: impl Into<String>) -> String {
     rt.pointer_up(x, y);
     rt.frame(1.0 / 60.0);
     format!("center=({x}, {y}) first={first} second={}", rt.state.received)
+}
+
+// --- themed Rust-vs-Jac tree parity -------------------------------------
+//
+// The reference is the Rust app's own `view(State::default(), Cx)`: Rune's
+// `Cx` has no public constructor, so it stays Rust-side and Jac never builds
+// one. Jac gets typed `Color`/`Theme` values, reads their fields and passes them
+// to `El::fill`/`El::color`; the helpers below only dump both trees.
+
+pub use rune::color::Color;
+pub use rune::tok::Theme;
+
+/// Thin wrappers over `rune::tok`; Jac receives the typed values.
+pub fn tok_theme(dark: bool) -> Theme {
+    rune::tok::theme(dark)
+}
+
+/// neojac 0.6.1 binds a type's methods but not its fields (`theme.bg` is
+/// E1030 in Jac), so the two fields the reference view reads get getters.
+pub fn theme_bg(theme: Theme) -> Color {
+    theme.bg
+}
+
+pub fn theme_text(theme: Theme) -> Color {
+    theme.text
+}
+
+pub fn tok_accent(index: i64, dark: bool) -> Color {
+    rune::tok::accent(index.rem_euclid(6) as usize, dark)
+}
+
+/// `Color::hex()` of the tokens the reference `view` uses, in a fixed order.
+pub fn themed_reference_tokens() -> String {
+    let theme = rune::tok::theme(true);
+    format!(
+        "bg={} text={} accent={}",
+        theme.bg.hex(),
+        theme.text.hex(),
+        rune::tok::accent(0, true).hex()
+    )
+}
+
+/// Rune's nested accessibility JSON (roles, keys, names, states, bounds) and
+/// its flat `a11y_json` list, joined by a newline.
+fn tree_json<S: 'static>(rt: &Runtime<S>) -> String {
+    format!("{}\n{}", rt.accessibility_json(), rt.a11y_json())
+}
+
+/// The reference: the Rust `view` over `State::default()`, laid out like `check`.
+pub fn themed_reference_json() -> String {
+    let mut rt = Runtime::new(State::default(), view, (320.0, 240.0), Env::new(true, 1.0));
+    rt.frame(0.0);
+    tree_json(&rt)
+}
+
+/// The same dump for a tree the program built, under the same configuration.
+pub fn themed_jac_json(tree: El) -> String {
+    let mut rt = Runtime::new(
+        App {
+            tree: Some(tree),
+            ..App::default()
+        },
+        view_app,
+        (320.0, 240.0),
+        Env::new(true, 1.0),
+    );
+    rt.frame(0.0);
+    tree_json(&rt)
 }
 
 // --- a real window on Rune's own event loop ------------------------------

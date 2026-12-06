@@ -139,6 +139,7 @@ def main():
         proc = subprocess.Popen(
             [str(binary)], cwd=root, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env={**os.environ, "RUNE_GPU_LOG": "1"},
         )
         window = None
         deadline = started + 20
@@ -212,6 +213,19 @@ def main():
         (artifacts / "window-runtime.stderr").write_text(err)
         report["commands"].append({"name": "window-run", "argv": [str(binary)], "exit_code": proc.returncode})
         report["runtime_seconds"] = round(elapsed, 2)
+        # Rune prints its adapter choice under RUNE_GPU_LOG; record what it said
+        # rather than infer a driver. Window backend is X11 here (xwininfo/scrot).
+        gpu_lines = [line for line in err.splitlines() if line.startswith("rune: GPU") or line.startswith("rune: no GPU")]
+        report["graphics"] = {
+            "window_backend": "x11" if not os.environ.get("WAYLAND_DISPLAY") else "wayland-or-xwayland",
+            "display": os.environ.get("DISPLAY"),
+            "wayland_display": os.environ.get("WAYLAND_DISPLAY"),
+            "rune_gpu_log": gpu_lines,
+            "vulkan_icds": sorted(p.name for p in Path("/usr/share/vulkan/icd.d").glob("*.json")),
+            "dri_devices": sorted(p.name for p in Path("/dev/dri").glob("*")) if Path("/dev/dri").is_dir() else [],
+        }
+        if not gpu_lines:
+            raise RuntimeError("Rune did not report a GPU adapter (or its absence) under RUNE_GPU_LOG")
         if proc.returncode != 0:
             raise RuntimeError(f"window program exited {proc.returncode}: {err[-500:]}")
         lines = out.splitlines()

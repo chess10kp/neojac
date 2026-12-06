@@ -17,10 +17,13 @@ compiler binding an ordinary `pub fn make_el() -> rune::El`. `window.jac` goes
 further: it opens a real window on Rune's own event loop, receives an X pointer
 click in a retained Jac closure, quits itself and returns to Jac.
 
-The #90 evidence now covers the milestone's gates on 0.6.1, with one
-qualification: the clean build still gets Rune's `[patch.crates-io]` table from
-an isolated Cargo config rather than from the module manifest
-([#174](https://github.com/jaseci-labs/neojac/issues/174)). A release build is
+The #90 evidence on 0.6.1 is partial (see the acceptance notes in
+`STATUS.md`, `API_INVENTORY.md`, and `DEPENDENCY_LEDGER.md`). The compiler pin
+remains 0.6.1, and the clean build still
+gets Rune's `[patch.crates-io]` table from an isolated Cargo config rather than
+from the module manifest. [#174](https://github.com/jaseci-labs/neojac/issues/174)
+is closed: its fix landed in neojac PR #178 (`69b631c`, merge `0b767821`) on main
+after 0.6.1, but it has not been verified against this fixture. A release build is
 one self-contained executable, and `foreign_wait.jac` shows a `flow` worker
 advancing while `wait flow pump(...)` holds Rune, so the program's lock is
 released during a foreign wait and taken again for a callback. A plain Rust call
@@ -63,9 +66,13 @@ python3 verify.py --neojac /absolute/path/to/neojac
 compares their complete stdout (button center, toggled state and callback
 result), records executable ELF dependencies, rejects a dependency on the
 historical probe library, and runs the consolidated headless gates
-(`all_gates.jac`: direct `El` builders, a `wait flow` worker, and retained
-ownership including replacement and exceptions). It also builds a `--release`
-executable and checks that it needs no companion library. Results and command
+(`all_gates.jac`: direct `El` builders, a Jac-built rune-kit `Kit`/`Switch`, a
+`wait flow` worker, and retained ownership including replacement, exceptions,
+self-close rejection, and depth-two callback re-entry), then `nested_wait.jac`
+(depth-three foreign waits, a plain-call negative control, error and panic paths).
+It also pins the compiler binary's SHA-256, builds a `--release` executable that
+must match both the development build and the Rust reference, and checks that it
+needs no companion library. Results and command
 logs go to `artifacts/`; missing prerequisites fail visibly. Pass `--snapshot`
 to additionally render an offscreen PNG with the Rust reference. An offscreen
 PNG is not proof of an interactive window; `verify_window.py` below is.
@@ -88,7 +95,8 @@ ignored ([#174](https://github.com/jaseci-labs/neojac/issues/174)). `verify.py`
 therefore writes the same eight entries from that manifest into an isolated
 `artifacts/cargo-home/config.toml` and points `CARGO_HOME` at it. The Cargo
 registry and git caches are symlinked in, so the workaround stays per-project.
-Remove it once #174 is fixed.
+Remove it only after re-verifying on a compiler that includes the #174 fix
+(PR #178, post-0.6.1); that has not been done.
 
 To open the Rust window:
 
@@ -106,9 +114,16 @@ center_after=(60.0, 48.25); state=true
 native_baseline_passed callback=42
 facade_center=(60, 48.25)
 direct_center=(60, 48.25)
-foreign_wait_passed frames=95 ticks_during=50
+switch_center=(160, 120)
+themed_tree_parity_passed json_bytes=758 bg=#121314ff text=#eff0f2ff accent=#4392f7ff
+foreign_wait_passed frames=97 ticks_during=50
 ownership_baseline_passed registrations=8 releases=8 late_rejected=8
 ownership_replacement_passed replacement=1 exception=1 late=1
+ownership_reentry_passed self_close_rejected=1 releases=1 roots=0 registrations=0 in_flight=0
+ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0
+ownership_tokens_passed clones=14 final_drops=14
+nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=0 blocked_after=0
+nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5
 ```
 
 The Rust reference and the Jac executable print identical layout and callback
@@ -117,6 +132,10 @@ lines. `tree.jac` prints `center=(60, 48.25)`, the same measured center.
 real pointer press, after registration returned. `all_gates.jac` is the same
 headless cases in one build, so a 20 GiB machine does not keep a toolchain copy
 per case; the smaller files remain as minimal repros.
+
+`direct_tree.jac` also builds a rune-kit `Switch` from Jac (`Kit.neutral(True)`, `Switch.new(True)...build(kit)`; `lib.rs` re-exports both types) and prints `switch_center=(160, 120)`, which `verify.py` asserts. This exercises Jac construction of `Kit`/`Switch` only as a center smoke check.
+
+`all_gates.jac` (only) also rebuilds the Rust `view(State::default(), Cx)` tree in Jac with direct `El` builders, typed `rune::tok` `Color` values (`tok_accent`, the theme's bg and text) passed to `El.fill`/`El.color`, and a Jac `Switch`. It compares Rune's `accessibility_json()` + `a11y_json()` for the two trees byte-for-byte and the `Color::hex()` strings of the theme bg, text and accent, then prints `themed_tree_parity_passed json_bytes=... bg=... text=... accent=...`, which `verify.py` asserts. Scope: this one fixture's tree (structure, names, keys, bounds, hex tokens). Colors are not part of the accessibility JSON, so under `verify.py --snapshot` `snap_tree.jac` renders the same tree with Rune's `--snap` flag and its PNG must equal the Rust view's byte for byte (a different accent index changes it). `Cx` has no public constructor and stays Rust-side; Jac does not construct or read it. `Theme` fields are not bound by neojac 0.6.1 (`theme.bg` is E1030), so `theme_bg`/`theme_text` getters in `lib.rs` stand in. Arbitrary colors, theme editing and full rendering remain untested.
 
 `direct_tree.jac` prints the same `center=(60, 48.25)` while calling `El`'s own
 methods (`.w_full()`, `.h_full()`, `.label()`, `.size()`, `.child()`), not the
@@ -152,9 +171,10 @@ That return is what lets the program print its final line and join the worker.
 
 ## Remaining gates
 
-- The module `[patch.crates-io]` table is still not carried into neojac's
-  generated root ([#174](https://github.com/jaseci-labs/neojac/issues/174));
-  `verify.py` supplies it through an isolated `CARGO_HOME/config.toml`.
+- On the pinned 0.6.1 the module `[patch.crates-io]` table is not carried into
+  neojac's generated root; `verify.py` supplies it through an isolated
+  `CARGO_HOME/config.toml`. [#174](https://github.com/jaseci-labs/neojac/issues/174)
+  is closed (PR #178, post-0.6.1) but unverified against this fixture.
 - Foreign-thread cleanup: a handle registered on one UI thread is rejected from
   another rather than marshalled. This baseline requires close on the
   registering thread before the runtime retires.
@@ -176,16 +196,21 @@ required before runtime retirement. Dispatch temporarily removes its runtime
 from the registry, so recursive operations on the same handle are rejected.
 
 This establishes the bounded ownership path, including replacement and
-contained exceptions. Queued work, foreign-thread cleanup and depth-aware
-runtime entry still need the later protocol and tests. Do not use this baseline
+contained exceptions. Queued work, foreign-thread cleanup and Rune's own
+window-turn hook (`App::turn_scope`) still need the later protocol and tests. Do not use this baseline
 as a production UI host.
 
 ## Files
 
 - `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `all_gates.jac`, `ownership.jac`, `tree.jac`, `direct_tree.jac`,
-  `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
+- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `snap_tree.jac` (pixel parity, with `--snapshot`), `ownership.jac`, `tree.jac`,
+  `direct_tree.jac`, `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
+  `verify.py` runs `main.jac`, `all_gates.jac` and `nested_wait.jac`; the rest are
+  standalone repros run by hand (`window.jac` by `verify_window.py`).
+- `inputs.json`, `prepare.py`, `API_INVENTORY.md`, `DEPENDENCY_LEDGER.md` — pins, the
+  XKB preparer, the exercised-API inventory (with the editor adapter signatures) and
+  the owner/dependency ledger.
 - `native/` — the Rust reference and the crate the Jac imports.
 - `direct_058/` — the minimal typed `rune::El` import, with its own README.
 - `STATUS.md` — the current gate table.

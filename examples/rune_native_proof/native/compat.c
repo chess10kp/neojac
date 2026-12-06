@@ -7,5 +7,5 @@
 #include <unistd.h>
 
 int memfd_create(const char *name, unsigned int flags) {
-    return (int)syscall(SYS_memfd_create, name, flags);
+    return (int)syscall(SYS_memfd_create, name, (long)flags);
 }

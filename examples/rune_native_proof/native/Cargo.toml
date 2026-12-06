@@ -8,6 +8,12 @@ edition = "2024"
 [lib]
 crate-type = ["rlib"]
 
+[features]
+# The lifecycle and foreign-wait counters the proof asserts on. They exist
+# only for tests: a consumer of this crate builds with default-features off.
+default = ["proof-counters"]
+proof-counters = []
+
 [dependencies.rune]
 git = "https://github.com/anomalyco/rune"
 rev = "41cfc073ca5845f1d689a41535d796f37a8f7eba"
