@@ -1,0 +1,112 @@
+# #90 fixture status — 2026-12-05
+
+Pins: neojac `0.6.1` (`1cf52dd988a8`, linux-x86_64), Rune
+`41cfc073ca5845f1d689a41535d796f37a8f7eba` (`default-features = false`,
+`embedded-fonts`), static XKB `1.7.0`, 4 vCPU / 8 GiB / 20 GiB `/data`.
+
+| Gate | State | Evidence |
+| --- | --- | --- |
+| Rust reference vs Jac executable | **pass** | `verify.py`: identical stdout, `center_before=(60.0, 48.25) … native_baseline_passed callback=42` |
+| Retained callback ownership, generations and late work | **pass (fixture behavior)** | `ownership.jac`: eight open/dispatch/close cycles, replacement, a raising handler, a handler closing its own handle (retired and released exactly once when its dispatch returns), nested dispatch at depth two, token shares and final drops 14/14. `late_work.jac`: a handle is a slot plus a generation; `retained_replace` returns a new handle and the old one is stale (click, close and replace on it return -2, and a stale replace releases the context it was given); replacement from inside the running handler applies when it returns; a raising handler is counted; a thread that ends without closing queues its Jac release instead of entering Jac without the lock, and `retained_drain_releases` runs it once on a live thread (roots and registrations return to zero) |
+| Jac-built Rune tree | **pass** | `all_gates.jac` (run by `verify.py`) prints `facade_center=(60, 48.25)`; the standalone `tree.jac` repro prints `center=(60, 48.25)` when run by hand |
+| Direct `El` builders from Jac | **pass** | `direct_tree.jac`: `col().w_full().h_full()…` calls `El`'s own methods and prints `center=(60, 48.25)`, the same as the facade tree |
+| rune-kit `Kit`/`Switch` built from Jac | **pass (smoke)** | `direct_tree.jac` and `all_gates.jac`: `Kit.neutral(True)`, `Switch.new(True).label(…).build(kit).key("switch")` print `switch_center=(160, 120)`; `verify.py` asserts it. `lib.rs` re-exports `rune_kit::{Kit, Switch}` so the types bind. The center is a smoke check only |
+| Rust view vs Jac tree | **pass (this fixture only)** | Structure: `all_gates.jac` rebuilds `view(State::default())` from Jac with direct `El` builders, typed `Color` values (`tok_accent`, `theme_bg`, `theme_text`) and a `Switch`; Rune's `accessibility_json()` and `a11y_json()` match the Rust view byte-for-byte and the `Color::hex()` tokens match. Pixels: `snap_tree.jac` (same tree) and the Rust reference rendered with Rune's `--snap` flag give byte-identical PNGs, so fill and text colours are compared; changing the accent index in a copy produces a different PNG. The pixel step runs under `verify.py --snapshot`. Software rendering (llvmpipe) on this VM; stable here, not claimed for other GPUs or font setups |
+| Retained handler on a real pointer press | **pass** | `retained.jac`: `center=(160, 120) first=42 second=43`, `calls=2`; `verify.py` builds and runs this file in the `ownership` mode |
+| Typed `rune::El` import | **pass** | `direct_058/`: 0 shim errors on 0.6.1 (551 `E0603` + 11 `E0607` on 0.6.0), builds and runs |
+| Module `[patch.crates-io]` | **workaround** | [#174](https://github.com/jaseci-labs/neojac/issues/174) is closed; the fix landed in neojac PR #178 (`69b631c`, merge `0b767821`) on main after the 0.6.1 release. It is **not yet verified** against this fixture on a newer compiler, so 0.6.1 stays pinned and `verify.py` still writes the table into an isolated `CARGO_HOME/config.toml` |
+| Worker during a plain Rust call | **contract** | `[#91](https://github.com/jaseci-labs/neojac/issues/91)`: a plain call keeps the lock; `wait flow` releases it |
+| Nested foreign waits and error paths | **pass (fixture behavior)** | `nested_wait.jac`: a retained callback dispatched from inside `wait flow pump_click` (after a third of the wait, so the worker has already run) does `wait flow pump_click`, whose callback does a third `wait flow` (depth three). The worker advances before the first callback and during every wait; a plain-call negative control before and after the nested waits shows the worker blocked (at most two ticks in 300 ms). `wait_max_depth=3`, enters equal leaves, depth returns to 0. A callback that raises inside a wait is contained (`-10`) and a later wait still lets the worker run; a wait on a closed handle returns `-2`; `retained_replace` on a closed handle returns `-2` and releases the context it was given; an injected panic while a registration is checked out closes the handle with registrations and roots back at zero. Clones/final drops are 3/5 |
+| Worker progress during a Rune wait | **pass** | `all_gates.jac`: `wait flow pump_until(before + 5, 5000)` pumps Rune frames until the worker's own counter has advanced five times and fails on a bounded timeout; `verify.py` requires at least five ticks |
+| Graphics path of the window | **recorded (software)** | `verify_window.py` records Rune's own `RUNE_GPU_LOG` line: `rune: GPU "llvmpipe (LLVM 19.1.7, 256 bits)" (wgpu; Vulkan, Cpu)`, an X11 window on Xvnc `:1`, no `/dev/dri` devices. Rendering is software; no physical-GPU driver is exercised on this VM |
+| Interactive Jac window | **pass** | `window.jac` + `verify_window.py`: 420x400 mapped window, screenshot of the window, real X click → `jac_press=1 during=34` |
+| Window turn hook | **pass** | `App::turn_scope` is wired into the window loop; `verify_window.py` requires `window_turns enters=N leaves=N depth=0` with N>0 (575 turns in the last run). It counts turns; it does not itself take or release the Jac lock, which `wait flow` does |\n| Automatic shutdown after the event loop | **pass** | `poll` calls `Tx::quit` at its deadline; `rune::orderly_exit()` makes `run` return to Jac: `window_closed hits=1 during=395 ticks=400` |
+| Foreign-thread cleanup | **partial** | a thread that ends without closing its registration queues its release (see late work above); other-thread dispatch, close and replace are rejected (`-2`), not marshalled to the UI thread. A thread that keeps running and drops a token itself is not possible: tokens live in thread-local registries |
+| Release single executable | **pass** | `verify.py`: `neojac build --release` stdout equals the development build and `readelf -d` names only libm, libc, ld-linux, libpthread and libdl (no `libneojac-rust`) |
+| Component runtime (frames, keys, state, effects) | **out of scope** | planned after #90 |
+
+## Acceptance evidence is partial
+
+The table above is what this fixture exercises; it is not full coverage of the
+#90 acceptance gates. Specifically:
+
+- The `center=(60, 48.25)` check is a basic layout smoke check, not a layout test suite.
+- Jac construction of `rune_kit::Kit` and `Switch` is now exercised (`switch_center=(160, 120)`),
+  but only as a smoke check of the center.
+- The Rust-vs-Jac themed tree comparison covers only this fixture's tree: structure, names,
+  keys and bounds in Rune's accessibility JSON, plus `Color::hex()` of the theme bg, text and
+  accent. Colors are not in that JSON; the rendered PNG of the same tree is compared byte for
+  byte against the Rust view's under `verify.py --snapshot` (software rendering). `Theme`
+  fields do not bind in 0.6.1 (E1030), so `theme_bg`/`theme_text` getters stand in; the
+  `Color`/`Theme` re-exports and `El.fill`/`El.color`/`Color.hex()` calls did bind. `Cx` is
+  not constructed or read by Jac (no public constructor; it stays Rust-side). Arbitrary
+  colors, theme editing and full rendering remain untested. See `API_INVENTORY.md`.
+- Callback ownership is exercised on this fixture's single-switch tree only. Not covered:
+  queued work at close (nothing is queued; late dispatch is rejected), abnormal runtime
+  teardown, and marshalling a callback entered from a foreign thread to the UI thread.
+  A panic inside a Jac callback (`fire`/`release` are `extern "C"`) aborts the process; the Jac
+  dispatchers contain exceptions (reported as -10 and counted), and the contract is that
+  callbacks must not unwind. The lifecycle, wait and turn counters are test-only (the
+  `proof-counters` feature, on by default for this fixture); wait depth is Rust-side
+  bookkeeping around the foreign call, and `nested_wait.jac`'s plain-call negative
+  control (worker blocked before and after) is what backs the lock claim.
+- Compiler regression fixtures (work package C) and the compiler-side #174 fix are not part
+  of this fixture: the compiler source is not available here.
+- Proof CI was skipped for this PR.
+- The `artifacts/` evidence is git-ignored and is not part of the PR. A full
+  `verify.py --snapshot` run on neojac 0.6.1 passed every stage: Rust reference, Jac
+  build, all-gates markers (including `ownership_tokens_passed clones=14 final_drops=14`),
+  `nested_wait.jac`, the release build and its ELF check, and the 640x480 PNG
+  snapshot. `verify_window.py` passed on DISPLAY=:1 (420x400 window, real click,
+  `window_closed hits=1`). The VM's root disk is small: put CARGO_TARGET_DIR on a
+  volume with at least 8 GiB free, which the run above did.
+- The #174 fix on main has not been run here: re-verify on a compiler that includes
+  PR #178 before removing the `CARGO_HOME` workaround. The owner/dependency
+  ledger is in `DEPENDENCY_LEDGER.md`.
+
+## Reproduce
+
+```sh
+export RUNE_PROBE_XKB_LIB_DIR=/path/to/xkb-build
+export CARGO_BUILD_JOBS=2
+export CARGO_TARGET_DIR=/path/to/persistent/target
+python3 verify.py --mode all --snapshot
+```
+
+`verify.py` takes `--mode all|headless|ownership|worker-progress|window` (default all; exit 0 passed, 1 failed, 2 blocked, e.g. no desktop for `window`). Every mode first checks the Rust reference against the baseline Jac executable. It writes `artifacts/report.json` with per-gate results. The headless mode also builds release and compares it with the development build, requires one Rune version in `Cargo.lock`, and with `--snapshot` compares PNGs. The cases can
+also be run on their own:
+
+```sh
+neojac build all_gates.jac -o gates-check && ./gates-check
+neojac build ownership.jac -o ownership-check && ./ownership-check
+neojac build late_work.jac -o late-check && ./late-check
+neojac build tree.jac -o tree-check && ./tree-check
+neojac build direct_tree.jac -o direct-check && ./direct-check  # also prints switch_center=(160, 120)
+neojac build foreign_wait.jac -o foreign-check && ./foreign-check
+neojac build nested_wait.jac -o nested-check && ./nested-check
+neojac build retained.jac -o retained-check && ./retained-check
+neojac build main.jac -o main-release --release && ./main-release
+```
+
+Run them from this directory with `RUNE_PROBE_XKB_LIB_DIR` exported and `CARGO_HOME`
+pointing at `artifacts/cargo-home` (`verify.py` creates it). All of them need the isolated patch table described in `README.md` on 0.6.1
+(#174 is fixed on main in PR #178 but unverified here). `direct-check` calls `El`'s methods directly; the others use the
+crate's facade functions.
+
+The interactive window runs from a desktop session:
+
+```sh
+DISPLAY=:1 python3 verify_window.py --xkb-lib-dir /path/to/xkb-build
+```
+
+It writes `artifacts/window.png` (the window itself, 420x400) and
+`artifacts/window-report.json`.
+
+## Notes
+
+- The final link needs the neojac-built static XKB library and the `memfd_create`
+  shim (`native/build.rs`, `native/compat.c`). These are environment inputs, not
+  compiler workarounds.
+- The old `/data/sources/rune-work` copy and `rune-modules-public.patch` are
+  retired; unmodified Rune builds on 0.6.1.
+- Historical records: `WIP.md` (0.5.4–0.5.7) and `VALIDATION.md` (0.5.3).
