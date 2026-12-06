@@ -132,6 +132,7 @@ ownership_replacement_passed replacement=1 exception=1 late=1
 ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=0 in_flight=0
 ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0
 ownership_tokens_passed clones=14 final_drops=14
+double_drop_panic_observed abort=1 exit=-6 contained_by_catch_unwind=0 first_panic_reported=1 destructor_panic_reported=1
 shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0
 foreign_thread_marshalled_passed click=1 replace=1 close=1 on_owner_only=1
 foreign_thread_timeout_passed click=-5 close=-5 replace=-5 withdrawn=3 replacement_queued=1 registration_intact=1

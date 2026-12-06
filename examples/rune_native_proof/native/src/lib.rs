@@ -248,6 +248,25 @@ pub fn retained_click_panicking(id: i64) -> i64 {
     })
 }
 
+/// Test hook for `main --double-drop-panic`: a panic unwinds out of the body
+/// while a guard whose `Drop` panics is live, all inside `guard`'s
+/// `catch_unwind`. Rust treats a panic escaping a destructor that runs during
+/// unwinding as a panic in cleanup and aborts the process: `catch_unwind`
+/// cannot contain it, so this never returns. Run it only in a child process.
+#[cfg(feature = "proof-counters")]
+pub fn double_drop_panic() -> i64 {
+    struct PanicsInDrop;
+    impl Drop for PanicsInDrop {
+        fn drop(&mut self) {
+            panic!("second panic, inside a Drop during unwinding");
+        }
+    }
+    guard(|| {
+        let _guard = PanicsInDrop;
+        panic!("first panic, unwinding");
+    })
+}
+
 fn replace_local(id: i64, replacement: std::rc::Rc<Callback>) -> i64 {
     let outcome = WINDOWS.with(|windows| windows.borrow_mut().replace(id, replacement));
     match outcome {

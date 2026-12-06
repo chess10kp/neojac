@@ -286,6 +286,25 @@ def main():
             expect_lines(second.splitlines(), [
                 "second_panic_observed no_abort=1 panic_release_raised='release raised' panic_call_result=-99 two_exceptions_surfaced='handler raised' second_release_body_ran=0 roots=0 registrations=0 in_flight=0",
             ], "Second panic")
+            # A second Rust panic inside a Rust Drop during unwinding: Rust aborts
+            # (panic in cleanup) even inside catch_unwind. Run in a child process.
+            child = subprocess.run(
+                [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml", "--", "--double-drop-panic"],
+                cwd=root, capture_output=True, text=True, timeout=args.timeout, env={**os.environ, **env},
+            )
+            (artifacts / "double_drop_panic.stdout").write_text(child.stdout)
+            (artifacts / "double_drop_panic.stderr").write_text(child.stderr)
+            if (
+                child.returncode not in (134, -6)
+                or "double_drop_panic_start" not in child.stderr
+                or "first panic, unwinding" not in child.stderr
+                or "second panic, inside a Drop during unwinding" not in child.stderr
+                or "panic in a destructor during cleanup" not in child.stderr
+                or "thread caused non-unwinding panic. aborting." not in child.stderr
+                or "double_drop_panic_returned" in child.stdout
+            ):
+                raise RuntimeError(f"Double-panic-in-Drop child did not abort as observed: rc={child.returncode} {child.stderr[-600:]}")
+            print(f"double_drop_panic_observed abort=1 exit={child.returncode} contained_by_catch_unwind=0 first_panic_reported=1 destructor_panic_reported=1")
             _, late = program("late_work", "late_work.jac")
             expect_lines(late.splitlines(), [
                 "late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0",
