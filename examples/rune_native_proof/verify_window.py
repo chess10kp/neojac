@@ -247,6 +247,10 @@ def main():
         turns = re.search(r"window_turns enters=(\d+) leaves=(\d+) depth=(\d+)", out)
         if turns is None or int(turns.group(1)) <= 0 or turns.group(1) != turns.group(2) or turns.group(3) != "0":
             raise RuntimeError(f"Rune's turn_scope hook did not balance: {turns and turns.group(0)}")
+        drain = re.search(r"window_turn_drain result=77 turn_drained=1 poll_drained=0 run=1 on_owner=1\n", out)
+        if drain is None:
+            raise RuntimeError(f"turn-hook drain marker missing in window stdout: {lines}")
+        report["turn_drain"] = drain.group(0).strip()
         report["turn_scope"] = {"enters": int(turns.group(1)), "leaves": int(turns.group(2))}
         if elapsed > 15:
             raise RuntimeError(f"window did not quit itself promptly ({elapsed:.1f} s)")

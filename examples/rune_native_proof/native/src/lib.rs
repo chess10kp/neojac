@@ -110,6 +110,7 @@ use std::cell::RefCell;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use counters::{CALLBACK_ERRORS, NEXT_ID, TOKEN_FINAL_DROPS, TURN_DEPTH, TURN_ENTERS, TURN_LEAVES};
+use counters::{POLL_DRAINED, POLL_DRAINS, TURN_DRAINED};
 use counters::{WAIT_DEPTH, WAIT_ENTERS, WAIT_LEAVES, WAIT_MAX_DEPTH};
 use foreign::{Kind, Route};
 use registry::{Callback, Checkout, PENDING_RELEASES, SHUT_DOWN, WINDOWS, finish_release};
@@ -134,7 +135,8 @@ fn guard(body: impl FnOnce() -> i64) -> i64 {
 /// counters let a test see that every turn entered was left.
 fn turn_enter(_: &mut App) {
     // Requests other threads queued for this (UI) thread's handles run here.
-    retained_drain_requests();
+    let ran = retained_drain_requests();
+    TURN_DRAINED.fetch_add(ran, Ordering::SeqCst);
     TURN_ENTERS.fetch_add(1, Ordering::SeqCst);
     TURN_DEPTH.fetch_add(1, Ordering::SeqCst);
 }
@@ -778,7 +780,11 @@ fn window_init() -> App {
 }
 
 fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
-    retained_drain_requests();
+    // The poll callback drains too, unless a test turned that off so only the
+    // turn hook can answer a foreign request.
+    if POLL_DRAINS.load(Ordering::SeqCst) {
+        POLL_DRAINED.fetch_add(retained_drain_requests(), Ordering::SeqCst);
+    }
     if clock >= app.quit_after {
         tx.quit();
         return true;

@@ -1,6 +1,6 @@
 //! Process-wide counters. The getters exist only with the proof-counters feature.
 
-use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 
 pub(crate) static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 pub(crate) static LIVE_CALLBACK_ROOTS: AtomicI64 = AtomicI64::new(0);
@@ -16,6 +16,9 @@ pub(crate) static CALLBACK_ERRORS: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_DEPTH: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_ENTERS: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_LEAVES: AtomicI64 = AtomicI64::new(0);
+pub(crate) static TURN_DRAINED: AtomicI64 = AtomicI64::new(0);
+pub(crate) static POLL_DRAINED: AtomicI64 = AtomicI64::new(0);
+pub(crate) static POLL_DRAINS: AtomicBool = AtomicBool::new(true);
 pub(crate) static FOREIGN_SUBMITTED: AtomicI64 = AtomicI64::new(0);
 pub(crate) static FOREIGN_RUN: AtomicI64 = AtomicI64::new(0);
 pub(crate) static FOREIGN_TIMED_OUT: AtomicI64 = AtomicI64::new(0);
@@ -128,4 +131,23 @@ pub fn retained_foreign_timeouts() -> i64 {
 #[cfg(feature = "proof-counters")]
 pub fn retained_pending_requests() -> i64 {
     crate::foreign::pending_count() as i64
+}
+
+/// Foreign requests the window's turn hook ran (drained at the start of a turn).
+#[cfg(feature = "proof-counters")]
+pub fn window_turn_drained() -> i64 {
+    TURN_DRAINED.load(Ordering::SeqCst)
+}
+
+/// Foreign requests the window's poll callback ran.
+#[cfg(feature = "proof-counters")]
+pub fn window_poll_drained() -> i64 {
+    POLL_DRAINED.load(Ordering::SeqCst)
+}
+
+/// Test switch: with 0 the window's poll callback no longer drains requests, so
+/// only the turn hook can answer one. Returns the previous setting (1 or 0).
+#[cfg(feature = "proof-counters")]
+pub fn window_poll_drain(enabled: i64) -> i64 {
+    i64::from(POLL_DRAINS.swap(enabled != 0, Ordering::SeqCst))
 }

@@ -76,6 +76,8 @@ the development ones. `worker-progress` runs the barrier-driven worker wait and
 and panic paths). `ownership` runs `ownership.jac` (cycles, replacement, self-close,
 nested dispatch), `foreign_thread.jac` (click, close and replace from another thread
 marshalled to the owning thread, bounded waits, shutdown, uncaught handler exceptions),
+`foreign_flow.jac` (a Jac `flow` worker is the foreign caller of click, replace and close),
+`second_panic.jac` (a Jac exception raised while a Rust panic, or another exception, is propagating),
 `late_work.jac` (generations, stale handles, replacement inside a
 handler, handler errors, a thread ending without closing), `shutdown.jac` (ordered
 shutdown, late work rejected) and `retained.jac`. It also pins the compiler binary's SHA-256, builds a `--release` executable that
@@ -135,6 +137,8 @@ foreign_thread_marshalled_passed click=1 replace=1 close=1 on_owner_only=1
 foreign_thread_timeout_passed click=-5 close=-5 replace=-5 withdrawn=3 replacement_queued=1 registration_intact=1
 foreign_thread_exception_passed click_raised=1 drain_raised=1 foreign_result=0 close=0 registrations=0
 foreign_thread_shutdown_passed unowned=-2 queued=-3 late=-3 roots=0 registrations=0 pending=0 in_flight=0
+foreign_flow_passed click=7 replace=new close=0 stale=-2 on_owner_only=1 submitted=3 run=3 released=2
+second_panic_observed no_abort=1 panic_release_raised='release raised' panic_call_result=-99 two_exceptions_surfaced='handler raised' second_release_body_ran=0 roots=0 registrations=0 in_flight=0
 late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0
 nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=0 blocked_after=0
 nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5
@@ -173,6 +177,7 @@ dispatcher (`-10`) and its registration still closes and releases.
 window: 420x400, mapped, screenshot 420x400 (478 colours)
 window_open baseline=5
 jac_press=1 during=34
+window_turn_drain result=77 turn_drained=1 poll_drained=0 run=1 on_owner=1
 window_closed hits=1 during=395 ticks=400
 ```
 
@@ -193,8 +198,10 @@ That return is what lets the program print its final line and join the worker.
   is closed (PR #178, post-0.6.1) but unverified against this fixture.
 - Foreign-thread requests: a click, close or replace from another thread is queued
   and run by the owning thread (`retained_drain_requests`), with a bounded wait
-  (`-5`). Proven with native test threads; a Jac `flow` worker as the caller and
-  the window-loop drain are not exercised. Closing on the registering thread
+  (`-5`). Proven with native test threads and with a Jac `flow` worker calling
+  `wait flow retained_click/replace/close` (`foreign_flow.jac`; a plain call from
+  the worker would keep the lock and time out at `-5`). The window turn hook's drain is
+  asserted in `window.jac` with the poll callback's drain switched off. Closing on the registering thread
   remains the normal path.
 - The component runtime: frames, keys, state, effects and failure semantics
   (Milestone B).
@@ -238,7 +245,7 @@ as a production UI host.
 
 - `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `shutdown.jac`, `snap_tree.jac` (pixel parity, with `--reference`), `ownership.jac`, `foreign_thread.jac`, `tree.jac`,
+- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `shutdown.jac`, `snap_tree.jac` (pixel parity, with `--reference`), `ownership.jac`, `foreign_thread.jac`, `foreign_flow.jac`, `second_panic.jac`, `tree.jac`,
   `direct_tree.jac`, `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
   `verify.py` runs all of them except `tree.jac`, `direct_tree.jac` and
   `foreign_wait.jac` (standalone repros run by hand); `window.jac` runs under `verify_window.py`.

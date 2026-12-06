@@ -278,6 +278,14 @@ def main():
                 "foreign_thread_exception_passed click_raised=1 drain_raised=1 foreign_result=0 close=0 registrations=0",
                 "foreign_thread_shutdown_passed unowned=-2 queued=-3 late=-3 roots=0 registrations=0 pending=0 in_flight=0",
             ], "Foreign thread")
+            _, flow = program("foreign_flow", "foreign_flow.jac")
+            expect_lines(flow.splitlines(), [
+                "foreign_flow_passed click=7 replace=new close=0 stale=-2 on_owner_only=1 submitted=3 run=3 released=2",
+            ], "Foreign flow")
+            _, second = program("second_panic", "second_panic.jac")
+            expect_lines(second.splitlines(), [
+                "second_panic_observed no_abort=1 panic_release_raised='release raised' panic_call_result=-99 two_exceptions_surfaced='handler raised' second_release_body_ran=0 roots=0 registrations=0 in_flight=0",
+            ], "Second panic")
             _, late = program("late_work", "late_work.jac")
             expect_lines(late.splitlines(), [
                 "late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0",
