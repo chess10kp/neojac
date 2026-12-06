@@ -121,7 +121,7 @@ facade_center=(60, 48.25)
 direct_center=(60, 48.25)
 switch_center=(160, 120)
 themed_tree_parity_passed json_bytes=758 bg=#121314ff text=#eff0f2ff accent=#4392f7ff
-foreign_wait_passed frames=97 ticks_during=50
+foreign_wait_passed frames=19 ticks_during=5
 ownership_baseline_passed registrations=8 releases=8 late_rejected=8
 ownership_replacement_passed replacement=1 exception=1 late=1
 ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=0 in_flight=0
@@ -147,7 +147,9 @@ smaller files remain as minimal repros.
 methods (`.w_full()`, `.h_full()`, `.label()`, `.size()`, `.child()`), not the
 facade functions. `foreign_wait.jac` prints
 `foreign_wait_passed frames=95 ticks_during=50`: a `flow` worker advanced 50
-times during a one-second Rune pump called with `wait flow`. A release build
+times during a one-second Rune pump called with `wait flow` (a fixed-length repro; the
+verified gate in `all_gates.jac` uses `pump_until`, which returns once the worker's own counter
+has advanced five times, so frames and ticks vary). A release build
 runs the same baseline from one executable whose `readelf -d` names only system
 libraries.
 
