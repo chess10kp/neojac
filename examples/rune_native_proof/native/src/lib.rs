@@ -100,239 +100,23 @@ pub fn run_app() {
     ));
 }
 
-use std::{
-    cell::{Cell, RefCell},
-    collections::HashMap,
-    rc::Rc,
-    sync::{
-        Mutex,
-        atomic::{AtomicI64, AtomicU64, Ordering},
-    },
-};
-pub(crate) struct Callback {
-    context: *mut c_void,
-    fire: extern "C" fn(*mut c_void) -> i64,
-    release: extern "C" fn(*mut c_void),
-}
-impl Callback {
-    fn new(
-        context: *mut c_void,
-        fire: extern "C" fn(*mut c_void) -> i64,
-        release: extern "C" fn(*mut c_void),
-    ) -> Rc<Self> {
-        LIVE_CALLBACK_ROOTS.fetch_add(1, Ordering::SeqCst);
-        Rc::new(Self { context, fire, release })
-    }
+mod counters;
+mod registry;
 
-    /// A counted clone of the registration token.
-    fn share(token: &Rc<Self>) -> Rc<Self> {
-        TOKEN_CLONES.fetch_add(1, Ordering::SeqCst);
-        Rc::clone(token)
-    }
+pub use counters::*;
 
-    pub(crate) fn fire(&self) -> i64 {
-        CALLBACKS_IN_FLIGHT.fetch_add(1, Ordering::SeqCst);
-        let _guard = InFlightGuard;
-        (self.fire)(self.context)
-    }
-}
-impl Drop for Callback {
-    fn drop(&mut self) {
-        if DEFERRING.with(Cell::get) {
-            // Dropped by a thread that is ending, without the Jac program lock:
-            // queue the release for a live Jac thread instead of entering Jac.
-            PENDING_RELEASES
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner())
-                .push(PendingRelease { context: self.context, release: self.release });
-        } else {
-            finish_release(self.context, self.release);
-        }
-    }
-}
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicI64, Ordering};
 
-/// Gives the Jac hold back and counts the final drop of one registration token.
-fn finish_release(context: *mut c_void, release: extern "C" fn(*mut c_void)) {
-    release(context);
-    LIVE_CALLBACK_ROOTS.fetch_sub(1, Ordering::SeqCst);
-    TOKEN_FINAL_DROPS.fetch_add(1, Ordering::SeqCst);
-}
+use counters::{CALLBACK_ERRORS, NEXT_ID, TOKEN_FINAL_DROPS, TURN_DEPTH, TURN_ENTERS, TURN_LEAVES};
+use counters::{WAIT_DEPTH, WAIT_ENTERS, WAIT_LEAVES, WAIT_MAX_DEPTH};
+use registry::{Callback, Checkout, PENDING_RELEASES, SHUT_DOWN, WINDOWS, finish_release};
 
-/// A release that could not run where its token dropped.
-struct PendingRelease {
-    context: *mut c_void,
-    release: extern "C" fn(*mut c_void),
-}
-
-// The context is an opaque Jac hold; only retained_drain_releases uses it, on a
-// thread that holds the Jac program lock.
-unsafe impl Send for PendingRelease {}
-
-static PENDING_RELEASES: Mutex<Vec<PendingRelease>> = Mutex::new(Vec::new());
-
-thread_local! {
-    /// Set while this thread's registry is being dropped at thread exit.
-    static DEFERRING: Cell<bool> = const { Cell::new(false) };
-}
-struct InFlightGuard;
-impl Drop for InFlightGuard {
-    fn drop(&mut self) {
-        CALLBACKS_IN_FLIGHT.fetch_sub(1, Ordering::SeqCst);
-    }
-}
-#[derive(Clone, Copy, PartialEq)]
-enum Lifecycle {
-    Active,
-    /// Closed while a dispatch was running: finished when the dispatch returns.
-    Retiring,
-}
-
-/// One registration. A handle names a slot and a generation; replacing the
-/// handler advances the generation, so older handles go stale.
-struct Entry {
-    generation: u32,
-    lifecycle: Lifecycle,
-    /// None while a dispatch has the runtime checked out.
-    runtime: Option<Runtime<State>>,
-    /// A handler set during a dispatch, swapped in when it returns.
-    replacement: Option<Rc<Callback>>,
-}
-
-/// Things taken out of the registry. Dropping them runs Jac releases, so it
-/// happens after the registry's borrow ends.
-#[derive(Default)]
-#[allow(dead_code)] // read only by their drop glue
-struct Discard {
-    runtime: Option<Runtime<State>>,
-    callback: Option<Rc<Callback>>,
-}
-
-fn pack(slot: u32, generation: u32) -> i64 {
-    (i64::from(generation) << 32) | i64::from(slot)
-}
-
-fn unpack(handle: i64) -> Option<(u32, u32)> {
-    (handle > 0).then(|| ((handle & 0xFFFF_FFFF) as u32, (handle >> 32) as u32))
-}
-
-/// The registrations of one UI thread. If the thread ends without closing them,
-/// the thread-local destructor drops them: the registration count is corrected
-/// here, and each Jac release is queued (see retained_drain_releases) instead
-/// of entering Jac without the program lock.
-#[derive(Default)]
-struct Registry(HashMap<u32, Entry>);
-
-impl Registry {
-    /// Registers a runtime (generation 1) and counts it.
-    fn open(&mut self, slot: u32, runtime: Runtime<State>) -> i64 {
-        self.0.insert(
-            slot,
-            Entry {
-                generation: 1,
-                lifecycle: Lifecycle::Active,
-                runtime: Some(runtime),
-                replacement: None,
-            },
-        );
-        LIVE_REGISTRATIONS.fetch_add(1, Ordering::SeqCst);
-        pack(slot, 1)
-    }
-
-    /// The entry a handle names: current generation and still active.
-    fn live(&mut self, handle: i64) -> Option<(u32, &mut Entry)> {
-        let (slot, generation) = unpack(handle)?;
-        let entry = self.0.get_mut(&slot)?;
-        (entry.generation == generation && entry.lifecycle == Lifecycle::Active)
-            .then_some((slot, entry))
-    }
-
-    /// Removes a registration and stops counting it: the one place the count drops.
-    fn retire(&mut self, slot: u32) -> Option<Entry> {
-        let entry = self.0.remove(&slot)?;
-        LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
-        Some(entry)
-    }
-
-    /// Closes a handle. Idle: unregistered now. Dispatching: retired when the
-    /// dispatch returns. None when the handle is stale, closed or unknown.
-    fn close(&mut self, handle: i64) -> Option<Discard> {
-        let (slot, entry) = self.live(handle)?;
-        if entry.runtime.is_none() {
-            entry.lifecycle = Lifecycle::Retiring;
-            return Some(Discard::default());
-        }
-        let entry = self.retire(slot)?;
-        Some(Discard { runtime: entry.runtime, callback: entry.replacement })
-    }
-
-    /// Swaps the handler and advances the generation: the returned handle
-    /// reaches the new handler, the one passed in is stale. Err returns the
-    /// replacement when the handle is not live.
-    fn replace(
-        &mut self,
-        handle: i64,
-        replacement: Rc<Callback>,
-    ) -> Result<(i64, Discard), Rc<Callback>> {
-        let Some((slot, entry)) = self.live(handle) else {
-            return Err(replacement);
-        };
-        // Handles stay positive: a generation past 2^31 - 1 is refused.
-        let Some(next) = entry.generation.checked_add(1).filter(|next| *next < 1 << 31) else {
-            return Err(replacement);
-        };
-        entry.generation = next;
-        let old = match entry.runtime.as_mut() {
-            Some(runtime) => runtime.state.retained.replace(replacement),
-            None => entry.replacement.replace(replacement),
-        };
-        Ok((pack(slot, entry.generation), Discard { runtime: None, callback: old }))
-    }
-
-    /// Takes a runtime out for one dispatch; it stays counted as open.
-    fn check_out(&mut self, handle: i64) -> Option<Runtime<State>> {
-        self.live(handle)?.1.runtime.take()
-    }
-
-    /// Returns a runtime after a dispatch, finishing a close or a replacement
-    /// the dispatch asked for.
-    fn check_in(&mut self, slot: u32, mut runtime: Runtime<State>) -> Discard {
-        // A dispatching entry stays in the registry (only its runtime is out), and
-        // the registry is dropped only when its thread ends, so it is always here.
-        let entry = self.0.get_mut(&slot).expect("a dispatching entry stays registered");
-        if entry.lifecycle == Lifecycle::Retiring {
-            let entry = self.retire(slot).expect("entry was just found");
-            return Discard { runtime: Some(runtime), callback: entry.replacement };
-        }
-        let callback = entry
-            .replacement
-            .take()
-            .and_then(|replacement| runtime.state.retained.replace(replacement));
-        entry.runtime = Some(runtime);
-        Discard { runtime: None, callback }
-    }
-
-    /// Drops a registration whose dispatch panicked.
-    fn abandon(&mut self, slot: u32, runtime: Runtime<State>) -> Discard {
-        let replacement = self.retire(slot).and_then(|entry| entry.replacement);
-        Discard { runtime: Some(runtime), callback: replacement }
-    }
-}
-
-impl Drop for Registry {
-    fn drop(&mut self) {
-        LIVE_REGISTRATIONS.fetch_sub(self.0.len() as i64, Ordering::SeqCst);
-        DEFERRING.with(|deferring| deferring.set(true));
-        self.0.clear();
-        DEFERRING.with(|deferring| deferring.set(false));
-    }
-}
-
-thread_local! {
-    static WINDOWS: RefCell<Registry> = RefCell::new(Registry::default());
-}
 /// Status codes the extern functions return instead of a result.
 const FAILED: i64 = -1; // a Rust panic was contained
 const CLOSED: i64 = -2; // stale, closed or unknown handle on this thread
+const SHUT_DOWN_STATUS: i64 = -3; // work after retained_shutdown completed: rejected, not queued
+const BUSY: i64 = -4; // retained_shutdown while a dispatch is running: nothing changed
 /// What a Jac dispatcher returns for a handler that raised (contained in Jac).
 const CALLBACK_ERROR: i64 = -10;
 
@@ -341,21 +125,6 @@ const CALLBACK_ERROR: i64 = -10;
 fn guard(body: impl FnOnce() -> i64) -> i64 {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)).unwrap_or(FAILED)
 }
-
-static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-static LIVE_CALLBACK_ROOTS: AtomicI64 = AtomicI64::new(0);
-static LIVE_REGISTRATIONS: AtomicI64 = AtomicI64::new(0);
-static CALLBACKS_IN_FLIGHT: AtomicI64 = AtomicI64::new(0);
-static TOKEN_CLONES: AtomicI64 = AtomicI64::new(0);
-static TOKEN_FINAL_DROPS: AtomicI64 = AtomicI64::new(0);
-static WAIT_DEPTH: AtomicI64 = AtomicI64::new(0);
-static WAIT_MAX_DEPTH: AtomicI64 = AtomicI64::new(0);
-static WAIT_ENTERS: AtomicI64 = AtomicI64::new(0);
-static WAIT_LEAVES: AtomicI64 = AtomicI64::new(0);
-static CALLBACK_ERRORS: AtomicI64 = AtomicI64::new(0);
-static TURN_DEPTH: AtomicI64 = AtomicI64::new(0);
-static TURN_ENTERS: AtomicI64 = AtomicI64::new(0);
-static TURN_LEAVES: AtomicI64 = AtomicI64::new(0);
 
 /// Rune's per-turn hooks (App::turn_scope): called before and after each turn of
 /// the window's event handling. Rune guarantees turns do not overlap; the
@@ -389,92 +158,6 @@ impl Drop for WaitGuard {
     }
 }
 
-// Test-only counters: compiled only with the proof-counters feature.
-/// Window turns entered through Rune's turn_scope hook.
-#[cfg(feature = "proof-counters")]
-pub fn turn_enters() -> i64 {
-    TURN_ENTERS.load(Ordering::SeqCst)
-}
-
-/// Window turns left; equals the enters once the event loop has returned.
-#[cfg(feature = "proof-counters")]
-pub fn turn_leaves() -> i64 {
-    TURN_LEAVES.load(Ordering::SeqCst)
-}
-
-/// Window turns currently inside the hook (0 or 1: turns never overlap).
-#[cfg(feature = "proof-counters")]
-pub fn turn_depth() -> i64 {
-    TURN_DEPTH.load(Ordering::SeqCst)
-}
-
-/// Handler errors the dispatchers reported (CALLBACK_ERROR results).
-#[cfg(feature = "proof-counters")]
-pub fn retained_callback_errors() -> i64 {
-    CALLBACK_ERRORS.load(Ordering::SeqCst)
-}
-
-/// Releases queued by an ending thread, waiting for retained_drain_releases.
-#[cfg(feature = "proof-counters")]
-pub fn retained_pending_releases() -> i64 {
-    PENDING_RELEASES.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).len() as i64
-}
-
-/// Current number of held Jac callback contexts in the process.
-#[cfg(feature = "proof-counters")]
-pub fn retained_live_roots() -> i64 {
-    LIVE_CALLBACK_ROOTS.load(Ordering::SeqCst)
-}
-
-/// Current number of open retained runtimes, including one temporarily removed
-/// from the registry while its callback is being dispatched.
-#[cfg(feature = "proof-counters")]
-pub fn retained_live_registrations() -> i64 {
-    LIVE_REGISTRATIONS.load(Ordering::SeqCst)
-}
-
-/// Current number of Jac callback invocations on the process.
-#[cfg(feature = "proof-counters")]
-pub fn retained_callbacks_in_flight() -> i64 {
-    CALLBACKS_IN_FLIGHT.load(Ordering::SeqCst)
-}
-
-/// Total shares of a registration token taken for dispatch.
-#[cfg(feature = "proof-counters")]
-pub fn retained_token_clones() -> i64 {
-    TOKEN_CLONES.load(Ordering::SeqCst)
-}
-
-/// Total registration tokens whose last owner dropped (and released the Jac hold).
-#[cfg(feature = "proof-counters")]
-pub fn retained_token_final_drops() -> i64 {
-    TOKEN_FINAL_DROPS.load(Ordering::SeqCst)
-}
-
-/// Foreign waits currently entered on the process.
-#[cfg(feature = "proof-counters")]
-pub fn wait_depth() -> i64 {
-    WAIT_DEPTH.load(Ordering::SeqCst)
-}
-
-/// Deepest foreign-wait nesting seen so far.
-#[cfg(feature = "proof-counters")]
-pub fn wait_max_depth() -> i64 {
-    WAIT_MAX_DEPTH.load(Ordering::SeqCst)
-}
-
-/// Foreign waits entered so far.
-#[cfg(feature = "proof-counters")]
-pub fn wait_enters() -> i64 {
-    WAIT_ENTERS.load(Ordering::SeqCst)
-}
-
-/// Foreign waits left so far; equals the enters once every wait has returned.
-#[cfg(feature = "proof-counters")]
-pub fn wait_leaves() -> i64 {
-    WAIT_LEAVES.load(Ordering::SeqCst)
-}
-
 /// Transfers one held context to a UI-thread-owned registration, even on failure.
 /// Both callbacks must contain their own exceptions and must not unwind.
 /// Returns a handle (generation 1), or FAILED.
@@ -486,6 +169,9 @@ pub extern "C" fn retained_open(
 ) -> i64 {
     let callback = Callback::new(context, fire, release);
     guard(|| {
+        if SHUT_DOWN.load(Ordering::SeqCst) {
+            return SHUT_DOWN_STATUS; // the context is released when `callback` drops
+        }
         let slot = u32::try_from(NEXT_ID.fetch_add(1, Ordering::Relaxed))
             .expect("registration IDs exhausted");
         let mut runtime = Runtime::new(
@@ -506,6 +192,9 @@ pub extern "C" fn retained_open(
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_click(id: i64) -> i64 {
     guard(|| {
+        if SHUT_DOWN.load(Ordering::SeqCst) {
+            return SHUT_DOWN_STATUS;
+        }
         let Some(mut held) = Checkout::take(id) else {
             return CLOSED;
         };
@@ -520,47 +209,6 @@ pub extern "C" fn retained_click(id: i64) -> i64 {
         }
         result
     })
-}
-
-/// A registered runtime taken out of the registry for one dispatch, so a
-/// reentrant call cannot borrow the registry. It goes back on a normal exit,
-/// finishing any close or replacement the handler asked for. If the dispatch
-/// panicked, it is dropped instead (its Jac hold is released) and the
-/// registration counts as closed: the handle then answers CLOSED rather than
-/// keeping a runtime a panic left half updated.
-struct Checkout {
-    slot: u32,
-    runtime: Option<Runtime<State>>,
-}
-
-impl Checkout {
-    fn take(handle: i64) -> Option<Self> {
-        let (slot, _) = unpack(handle)?;
-        let runtime = WINDOWS.with(|windows| windows.borrow_mut().check_out(handle))?;
-        Some(Self { slot, runtime: Some(runtime) })
-    }
-
-    fn runtime(&mut self) -> &mut Runtime<State> {
-        self.runtime.as_mut().expect("runtime is held until the checkout drops")
-    }
-}
-
-impl Drop for Checkout {
-    // Dropping the Discard may run a Jac release callback, also while unwinding
-    // from a panic. Callbacks must not unwind (see retained_open), so a panic
-    // inside one is not recoverable here.
-    fn drop(&mut self) {
-        let Some(runtime) = self.runtime.take() else { return };
-        let discard = WINDOWS.with(|windows| {
-            let mut registry = windows.borrow_mut();
-            if std::thread::panicking() {
-                registry.abandon(self.slot, runtime)
-            } else {
-                registry.check_in(self.slot, runtime)
-            }
-        });
-        drop(discard);
-    }
 }
 
 /// Test hook: takes the registration out like a click and panics, to prove a
@@ -589,6 +237,10 @@ pub extern "C" fn retained_replace(
     guard(|| {
         // The new context is owned from here on, even when the handle is gone.
         let replacement = Callback::new(context, fire, release);
+        if SHUT_DOWN.load(Ordering::SeqCst) {
+            drop(replacement);
+            return SHUT_DOWN_STATUS;
+        }
         let outcome = WINDOWS.with(|windows| windows.borrow_mut().replace(id, replacement));
         match outcome {
             Ok((handle, discard)) => {
@@ -609,12 +261,33 @@ pub extern "C" fn retained_replace(
 /// retires.
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_close(id: i64) -> i64 {
-    guard(|| match WINDOWS.with(|windows| windows.borrow_mut().close(id)) {
+    guard(|| if SHUT_DOWN.load(Ordering::SeqCst) { SHUT_DOWN_STATUS } else { match WINDOWS.with(|windows| windows.borrow_mut().close(id)) {
         Some(discard) => {
             drop(discard);
             0
         }
         None => CLOSED,
+    } })
+}
+
+/// Ordered shutdown, on the registering thread. If a dispatch is running it
+/// returns BUSY and changes nothing (a handler may retry after it returns).
+/// Otherwise: new work is rejected from now on (SHUT_DOWN_STATUS, never queued),
+/// every retained runtime, its handlers and its tree are dropped, the releases
+/// queued by ended threads are run, and the number of Jac releases run is
+/// returned. A second call returns 0.
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_shutdown() -> i64 {
+    guard(|| {
+        let discards = match WINDOWS.with(|windows| windows.borrow_mut().shutdown()) {
+            Ok(discards) => discards,
+            Err(()) => return BUSY,
+        };
+        SHUT_DOWN.store(true, Ordering::SeqCst);
+        let before = TOKEN_FINAL_DROPS.load(Ordering::SeqCst);
+        drop(discards);
+        retained_drain_releases();
+        TOKEN_FINAL_DROPS.load(Ordering::SeqCst) - before
     })
 }
 

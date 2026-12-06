@@ -59,7 +59,7 @@ Export the static-library directory printed by the preparer:
 export RUNE_PROBE_XKB_LIB_DIR=/absolute/path/to/xkb-build
 export CARGO_BUILD_JOBS=2
 export CARGO_TARGET_DIR=/absolute/path/to/persistent/target
-python3 verify.py --neojac /absolute/path/to/neojac --mode all --snapshot
+python3 verify.py --neojac /absolute/path/to/neojac --mode all
 ```
 
 `verify.py` has modes `headless`, `ownership`, `worker-progress` and `window` (default
@@ -75,10 +75,11 @@ the development ones. `worker-progress` runs the barrier-driven worker wait and
 `nested_wait.jac` (depth-three foreign waits, a plain-call negative control, error
 and panic paths). `ownership` runs `ownership.jac` (cycles, replacement, self-close,
 nested dispatch), `late_work.jac` (generations, stale handles, replacement inside a
-handler, handler errors, a thread ending without closing) and `retained.jac`. It also pins the compiler binary's SHA-256, builds a `--release` executable that
+handler, handler errors, a thread ending without closing), `shutdown.jac` (ordered
+shutdown, late work rejected) and `retained.jac`. It also pins the compiler binary's SHA-256, builds a `--release` executable that
 must match both the development build and the Rust reference, and checks that it
 needs no companion library. Results and command
-logs go to `artifacts/`; missing prerequisites fail visibly. Pass `--snapshot`
+logs go to `artifacts/`; missing prerequisites fail visibly. Pass `--reference` (implied by `--mode all`)
 to additionally render an offscreen PNG with the Rust reference. An offscreen
 PNG is not proof of an interactive window; `verify_window.py` below is.
 
@@ -127,6 +128,7 @@ ownership_replacement_passed replacement=1 exception=1 late=1
 ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=0 in_flight=0
 ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0
 ownership_tokens_passed clones=14 final_drops=14
+shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0
 late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0
 nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=0 blocked_after=0
 nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5
@@ -141,7 +143,7 @@ smaller files remain as minimal repros.
 
 `direct_tree.jac` also builds a rune-kit `Switch` from Jac (`Kit.neutral(True)`, `Switch.new(True)...build(kit)`; `lib.rs` re-exports both types) and prints `switch_center=(160, 120)`, which `verify.py` asserts. This exercises Jac construction of `Kit`/`Switch` only as a center smoke check.
 
-`all_gates.jac` (only) also rebuilds the Rust `view(State::default(), Cx)` tree in Jac with direct `El` builders, typed `rune::tok` `Color` values (`tok_accent`, the theme's bg and text) passed to `El.fill`/`El.color`, and a Jac `Switch`. It compares Rune's `accessibility_json()` + `a11y_json()` for the two trees byte-for-byte and the `Color::hex()` strings of the theme bg, text and accent, then prints `themed_tree_parity_passed json_bytes=... bg=... text=... accent=...`, which `verify.py` asserts. Scope: this one fixture's tree (structure, names, keys, bounds, hex tokens). Colors are not part of the accessibility JSON, so under `verify.py --snapshot` `snap_tree.jac` renders the same tree with Rune's `--snap` flag and its PNG must equal the Rust view's byte for byte (a different accent index changes it). `Cx` has no public constructor and stays Rust-side; Jac does not construct or read it. `Theme` fields are not bound by neojac 0.6.1 (`theme.bg` is E1030), so `theme_bg`/`theme_text` getters in `lib.rs` stand in. Arbitrary colors, theme editing and full rendering remain untested.
+`all_gates.jac` (only) also rebuilds the Rust `view(State::default(), Cx)` tree in Jac with direct `El` builders, typed `rune::tok` `Color` values (`tok_accent`, the theme's bg and text) passed to `El.fill`/`El.color`, and a Jac `Switch`. It compares Rune's `accessibility_json()` + `a11y_json()` for the two trees byte-for-byte and the `Color::hex()` strings of the theme bg, text and accent, then prints `themed_tree_parity_passed json_bytes=... bg=... text=... accent=...`, which `verify.py` asserts. Scope: this one fixture's tree (structure, names, keys, bounds, hex tokens). Colors are not part of the accessibility JSON, so under `verify.py --reference` (and in `--mode all`) `snap_tree.jac` renders the same tree with Rune's `--snap` flag and its PNG must equal the Rust view's byte for byte (a different accent index changes it). `Cx` has no public constructor and stays Rust-side; Jac does not construct or read it. `Theme` fields are not bound by neojac 0.6.1 (`theme.bg` is E1030), so `theme_bg`/`theme_text` getters in `lib.rs` stand in. Arbitrary colors, theme editing and full rendering remain untested.
 
 `direct_tree.jac` prints the same `center=(60, 48.25)` while calling `El`'s own
 methods (`.w_full()`, `.h_full()`, `.label()`, `.size()`, `.child()`), not the
@@ -207,8 +209,15 @@ Jac releases (no Jac call without the program lock); `retained_drain_releases` r
 them on a live Jac thread. Explicit close on the registering thread is still the
 normal path.
 
+`retained_shutdown` is the ordered close: it refuses (`-4`) while a dispatch is running
+on the registering thread, otherwise rejects new work, drops the retained runtimes,
+handlers and trees, runs queued releases and returns how many Jac releases ran.
+After it, click, replace, open and close return `-3`; nothing is queued, and a late
+replace or open releases its context. A second call returns 0. It does not wait for
+a dispatch on another thread (handles are thread-local; that would be `-2` there).
+
 This establishes the bounded ownership path, including replacement, contained
-exceptions and late work. Queued work at close, marshalling a foreign-thread
+exceptions and late work. Marshalling a foreign-thread
 callback to the UI thread, and compiler regression fixtures are not covered. Do not use this baseline
 as a production UI host.
 
@@ -216,7 +225,7 @@ as a production UI host.
 
 - `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `snap_tree.jac` (pixel parity, with `--snapshot`), `ownership.jac`, `tree.jac`,
+- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `shutdown.jac`, `snap_tree.jac` (pixel parity, with `--reference`), `ownership.jac`, `tree.jac`,
   `direct_tree.jac`, `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
   `verify.py` runs all of them except `tree.jac`, `direct_tree.jac` and
   `foreign_wait.jac` (standalone repros run by hand); `window.jac` runs under `verify_window.py`.

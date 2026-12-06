@@ -2,7 +2,7 @@
 """Verify the native Jac/Rune proof, one gate group at a time.
 
 Modes: `headless` (tree parity, one Rune graph, release build, pixels with
-`--snapshot`), `ownership` (retained callbacks, late work, the pointer-press
+`--reference`, implied by `all`; the structural report always runs), `ownership` (retained callbacks, late work, the pointer-press
 handler), `worker-progress` (worker progress during foreign waits, nested
 waits), `window` (the interactive window, `verify_window.py`) and `all`. Every
 mode first builds the Rust reference and the baseline Jac executable and checks
@@ -93,7 +93,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--neojac", default="neojac")
     parser.add_argument("--mode", choices=MODES, default="all")
-    parser.add_argument("--snapshot", action="store_true", help="headless: also render and compare PNGs")
+    parser.add_argument("--reference", "--snapshot", dest="reference", action="store_true",
+                        help="headless: also render and compare the reference PNGs (slow: a Rust render and a Jac render); implied by --mode all")
     parser.add_argument("--timeout", type=int, default=1800)
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
@@ -210,8 +211,8 @@ def main():
             ]:
                 raise RuntimeError(f"Release gates differ from the development gates: {release_gates}")
             report["release"] = {"sha256": hashlib.sha256(release_exe.read_bytes()).hexdigest(), "self_contained": True}
-            report["snapshot"] = "not requested"
-            if args.snapshot:
+            report["snapshot"] = "not requested (pass --reference, or use --mode all)"
+            if args.reference or args.mode == "all":
                 reference = artifacts / "reference.png"
                 reference.unlink(missing_ok=True)
                 run("snapshot", [neojac, "cargo", "run", "--locked", "--manifest-path", "native/Cargo.toml", "--", "--snap", str(reference)], env)
@@ -254,6 +255,11 @@ def main():
                 "nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5",
             ], "Nested wait error")
             report["nested_wait"] = nested
+            _, timeout_out = program("pump_timeout", "pump_timeout.jac")
+            expect_lines(timeout_out.splitlines(), [
+                "pump_timeout_passed result=-1 bounded=1 reachable_frames>0",
+            ], "Pump timeout")
+            report["pump_timeout"] = "passed"
             report["gates"]["worker-progress"] = "passed"
 
         if wants("ownership"):
@@ -269,6 +275,10 @@ def main():
             expect_lines(late.splitlines(), [
                 "late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0",
             ], "Late work")
+            _, down = program("shutdown", "shutdown.jac")
+            expect_lines(down.splitlines(), [
+                "shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0",
+            ], "Shutdown")
             _, retained = program("retained", "retained.jac")
             if "center=(160, 120) first=42 second=43" not in retained:
                 raise RuntimeError(f"Retained press trace did not match: {retained}")
