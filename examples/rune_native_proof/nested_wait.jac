@@ -165,7 +165,13 @@ with entry {
     if retained_close(id_a) != 0 or retained_close(id_b) != 0 or released != 2 {
         raise RuntimeError("close after the nested waits did not release once each");
     }
-    print("nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=" + str(blocked_before) + " blocked_after=" + str(blocked_after));
+    print(
+        "nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 "
+        "blocked_before="
+            + str(blocked_before)
+            + " blocked_after="
+            + str(blocked_after),
+    );
 
     # A callback that raises inside a wait is contained; the wait returns and
     # leaves, and a later wait still lets a worker run (the lock was restored).
@@ -215,15 +221,23 @@ with entry {
     if wait_depth() != 0 or wait_enters() - enters_before != wait_leaves() - leaves_before {
         raise RuntimeError("wait depth unbalanced after the error paths");
     }
-    if retained_live_roots() != 0 or retained_live_registrations() != 0 or retained_callbacks_in_flight() != 0 {
+    if retained_live_roots() != 0
+        or retained_live_registrations() != 0
+        or retained_callbacks_in_flight() != 0
+    {
         raise RuntimeError("lifecycle counters did not return to zero");
     }
     # Contexts: two nested callbacks, the exception one, the rejected replace, the panicked one.
     if released != 5 {
         raise RuntimeError("contexts were not released exactly once each: " + str(released));
     }
-    if retained_token_clones() - clones_before != 3 or retained_token_final_drops() - drops_before != 5 {
+    if retained_token_clones() - clones_before != 3
+        or retained_token_final_drops() - drops_before != 5
+    {
         raise RuntimeError("token clones/final drops are not 3/5");
     }
-    print("nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5");
+    print(
+        "nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 "
+        "replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5",
+    );
 }

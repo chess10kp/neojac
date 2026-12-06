@@ -33,13 +33,10 @@ with entry {
     bg = theme_bg(theme);
     fg = theme_text(theme);
     pressed = on_press(
-        el().key("switch")
-            .label("Toggle")
-            .size(120.0, 40.0)
-            .center()
-            .fill(accent)
-            .child(text("Toggle").color(fg)),
-        noop_press
+        el().key("switch").label("Toggle").size(120.0, 40.0).center().fill(accent).child(
+            text("Toggle").color(fg)
+        ),
+        noop_press,
     );
     top = col().w_full().h_full().gap(12.0).fill(bg);
     top = top.child(text("Rune: off").color(fg));

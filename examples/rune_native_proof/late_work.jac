@@ -67,7 +67,9 @@ def replace_self -> int {
 with entry {
     # A stale handle: replace advances the generation.
     first = retained_open(hold(Handler(call=answer)), dispatch, drop_context);
-    second = retained_replace(first, hold(Handler(call=lambda -> int { return 8; })), dispatch, drop_context);
+    second = retained_replace(
+        first, hold(Handler(call=lambda -> int { return 8; })), dispatch, drop_context
+    );
     if second <= 0 or second == first or released != 1 {
         raise RuntimeError("replace did not return a new handle and release the old context");
     }
@@ -122,10 +124,18 @@ with entry {
     if retained_click(stray) != -2 or retained_close(stray) != -2 {
         raise RuntimeError("another thread's handle was reachable from this thread");
     }
-    if released != 0 or retained_pending_releases() != 1 or retained_live_registrations() != 0 or retained_live_roots() != 1 {
+    if released != 0
+        or retained_pending_releases() != 1
+        or retained_live_registrations() != 0
+        or retained_live_roots() != 1
+    {
         raise RuntimeError("the ending thread entered Jac or did not queue its release");
     }
-    if retained_drain_releases() != 1 or released != 1 or retained_pending_releases() != 0 or retained_live_roots() != 0 {
+    if retained_drain_releases() != 1
+        or released != 1
+        or retained_pending_releases() != 0
+        or retained_live_roots() != 0
+    {
         raise RuntimeError("the queued release did not run exactly once on a live thread");
     }
     if retained_drain_releases() != 0 {
@@ -134,5 +144,8 @@ with entry {
     if retained_live_registrations() != 0 or retained_callbacks_in_flight() != 0 {
         raise RuntimeError("lifecycle counters did not return to zero");
     }
-    print("late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0");
+    print(
+        "late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 "
+        "foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0",
+    );
 }

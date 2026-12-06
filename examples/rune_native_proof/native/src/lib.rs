@@ -246,6 +246,13 @@ impl Registry {
             .then_some((slot, entry))
     }
 
+    /// Removes a registration and stops counting it: the one place the count drops.
+    fn retire(&mut self, slot: u32) -> Option<Entry> {
+        let entry = self.0.remove(&slot)?;
+        LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
+        Some(entry)
+    }
+
     /// Closes a handle. Idle: unregistered now. Dispatching: retired when the
     /// dispatch returns. None when the handle is stale, closed or unknown.
     fn close(&mut self, handle: i64) -> Option<Discard> {
@@ -254,8 +261,7 @@ impl Registry {
             entry.lifecycle = Lifecycle::Retiring;
             return Some(Discard::default());
         }
-        let entry = self.0.remove(&slot)?;
-        LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
+        let entry = self.retire(slot)?;
         Some(Discard { runtime: entry.runtime, callback: entry.replacement })
     }
 
@@ -270,7 +276,11 @@ impl Registry {
         let Some((slot, entry)) = self.live(handle) else {
             return Err(replacement);
         };
-        entry.generation += 1;
+        // Handles stay positive: a generation past 2^31 - 1 is refused.
+        let Some(next) = entry.generation.checked_add(1).filter(|next| *next < 1 << 31) else {
+            return Err(replacement);
+        };
+        entry.generation = next;
         let old = match entry.runtime.as_mut() {
             Some(runtime) => runtime.state.retained.replace(replacement),
             None => entry.replacement.replace(replacement),
@@ -286,12 +296,11 @@ impl Registry {
     /// Returns a runtime after a dispatch, finishing a close or a replacement
     /// the dispatch asked for.
     fn check_in(&mut self, slot: u32, mut runtime: Runtime<State>) -> Discard {
-        let Some(entry) = self.0.get_mut(&slot) else {
-            return Discard { runtime: Some(runtime), callback: None };
-        };
+        // A dispatching entry stays in the registry (only its runtime is out), and
+        // the registry is dropped only when its thread ends, so it is always here.
+        let entry = self.0.get_mut(&slot).expect("a dispatching entry stays registered");
         if entry.lifecycle == Lifecycle::Retiring {
-            let entry = self.0.remove(&slot).expect("entry was just found");
-            LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
+            let entry = self.retire(slot).expect("entry was just found");
             return Discard { runtime: Some(runtime), callback: entry.replacement };
         }
         let callback = entry
@@ -304,10 +313,7 @@ impl Registry {
 
     /// Drops a registration whose dispatch panicked.
     fn abandon(&mut self, slot: u32, runtime: Runtime<State>) -> Discard {
-        let replacement = self.0.remove(&slot).and_then(|entry| {
-            LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
-            entry.replacement
-        });
+        let replacement = self.retire(slot).and_then(|entry| entry.replacement);
         Discard { runtime: Some(runtime), callback: replacement }
     }
 }
@@ -499,7 +505,21 @@ pub extern "C" fn retained_open(
 /// Stale, closed and other-thread handles reject without reading a Jac pointer.
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_click(id: i64) -> i64 {
-    dispatch_click(id)
+    guard(|| {
+        let Some(mut held) = Checkout::take(id) else {
+            return CLOSED;
+        };
+        let runtime = held.runtime();
+        let (x, y) = runtime.find("switch").expect("switch layout");
+        runtime.pointer_down(x, y);
+        runtime.pointer_up(x, y);
+        runtime.frame(1.0 / 60.0);
+        let result = runtime.state.received;
+        if result == CALLBACK_ERROR {
+            CALLBACK_ERRORS.fetch_add(1, Ordering::SeqCst);
+        }
+        result
+    })
 }
 
 /// A registered runtime taken out of the registry for one dispatch, so a
@@ -526,6 +546,9 @@ impl Checkout {
 }
 
 impl Drop for Checkout {
+    // Dropping the Discard may run a Jac release callback, also while unwinding
+    // from a panic. Callbacks must not unwind (see retained_open), so a panic
+    // inside one is not recoverable here.
     fn drop(&mut self) {
         let Some(runtime) = self.runtime.take() else { return };
         let discard = WINDOWS.with(|windows| {
@@ -538,24 +561,6 @@ impl Drop for Checkout {
         });
         drop(discard);
     }
-}
-
-fn dispatch_click(id: i64) -> i64 {
-    guard(|| {
-        let Some(mut held) = Checkout::take(id) else {
-            return CLOSED;
-        };
-        let runtime = held.runtime();
-        let (x, y) = runtime.find("switch").expect("switch layout");
-        runtime.pointer_down(x, y);
-        runtime.pointer_up(x, y);
-        runtime.frame(1.0 / 60.0);
-        let result = runtime.state.received;
-        if result == CALLBACK_ERROR {
-            CALLBACK_ERRORS.fetch_add(1, Ordering::SeqCst);
-        }
-        result
-    })
 }
 
 /// Test hook: takes the registration out like a click and panics, to prove a
@@ -805,11 +810,11 @@ pub fn pump_click(id: i64, millis: u64) -> i64 {
         rt.frame(elapsed);
         elapsed += 1.0 / 60.0;
         if result.is_none() && started.elapsed() >= dispatch_at {
-            result = Some(dispatch_click(id));
+            result = Some(retained_click(id));
         }
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    result.unwrap_or_else(|| dispatch_click(id))
+    result.unwrap_or_else(|| retained_click(id))
 }
 
 // --- a retained Jac callback ---------------------------------------------

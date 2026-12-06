@@ -40,7 +40,6 @@ import from native {
 }
 import from time { sleep }
 
-
 obj Handler {
     has call: Callable[[], int];
 }
@@ -99,13 +98,10 @@ def themed_tree {
     }
 
     pressed = on_press(
-        el().key("switch")
-            .label("Toggle")
-            .size(120.0, 40.0)
-            .center()
-            .fill(accent)
-            .child(text("Toggle").color(fg)),
-        noop_press
+        el().key("switch").label("Toggle").size(120.0, 40.0).center().fill(accent).child(
+            text("Toggle").color(fg)
+        ),
+        noop_press,
     );
     top = col().w_full().h_full().gap(12.0).fill(bg);
     top = top.child(text("Rune: off").color(fg));
@@ -152,5 +148,4 @@ with entry {
         raise RuntimeError("worker did not progress during the Rune wait");
     }
     print("foreign_wait_passed frames=" + str(frames) + " ticks_during=" + str(during));
-
 }

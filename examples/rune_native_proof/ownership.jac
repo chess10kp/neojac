@@ -1,4 +1,14 @@
-import from native { retained_open, retained_click, retained_replace, retained_close, retained_live_roots, retained_live_registrations, retained_callbacks_in_flight, retained_token_clones, retained_token_final_drops }
+import from native {
+    retained_open,
+    retained_click,
+    retained_replace,
+    retained_close,
+    retained_live_roots,
+    retained_live_registrations,
+    retained_callbacks_in_flight,
+    retained_token_clones,
+    retained_token_final_drops,
+}
 
 glob released: int = 0;
 glob reentry_id: int = 0;
@@ -46,7 +56,10 @@ def close_self -> int {
 }
 
 def nested_callback -> int {
-    if retained_live_registrations() != 2 or retained_live_roots() != 2 or retained_callbacks_in_flight() != 2 {
+    if retained_live_registrations() != 2
+        or retained_live_roots() != 2
+        or retained_callbacks_in_flight() != 2
+    {
         raise RuntimeError("depth-two lifecycle counters are not 2/2/2");
     }
     return 73;
@@ -140,15 +153,23 @@ with entry {
         raise RuntimeError("self-close inside the handler was not accepted");
     }
     if released != 12 {
-        raise RuntimeError("self-close context was not released exactly once when the dispatch returned");
+        raise RuntimeError(
+            "self-close context was not released exactly once when the dispatch returned"
+        );
     }
     if retained_close(reentry_id) != -2 or retained_click(reentry_id) != -2 {
         raise RuntimeError("handle survived its own close");
     }
-    if retained_live_registrations() != 0 or retained_live_roots() != 0 or retained_callbacks_in_flight() != 0 {
+    if retained_live_registrations() != 0
+        or retained_live_roots() != 0
+        or retained_callbacks_in_flight() != 0
+    {
         raise RuntimeError("retained lifecycle counters did not return to zero");
     }
-    print("ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=0 in_flight=0");
+    print(
+        "ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=0 "
+        "in_flight=0",
+    );
 
     # A callback can call into a second live Rune runtime, whose retained
     # callback re-enters Jac again. Counters expose the nested depth as 2.
@@ -157,16 +178,25 @@ with entry {
     if retained_click(outer_id) != 73 {
         raise RuntimeError("depth-two nested callback did not return its value");
     }
-    if retained_callbacks_in_flight() != 0 or retained_live_roots() != 2 or retained_live_registrations() != 2 {
+    if retained_callbacks_in_flight() != 0
+        or retained_live_roots() != 2
+        or retained_live_registrations() != 2
+    {
         raise RuntimeError("nested callback counters did not unwind to 0/2/2");
     }
     if retained_close(outer_id) != 0 or retained_close(nested_id) != 0 {
         raise RuntimeError("could not close both nested runtimes");
     }
-    if released != 14 or retained_callbacks_in_flight() != 0 or retained_live_roots() != 0 or retained_live_registrations() != 0 {
+    if released != 14
+        or retained_callbacks_in_flight() != 0
+        or retained_live_roots() != 0
+        or retained_live_registrations() != 0
+    {
         raise RuntimeError("nested callback ownership did not balance");
     }
-    print("ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0");
+    print(
+        "ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0"
+    );
 
     # Every dispatch took one share of its token (8 + 2 + 1 + 1 + 2 = 14 callbacks
     # fired) and every registration's last owner dropped exactly once (14 contexts).
