@@ -74,7 +74,9 @@ Rune version in `Cargo.lock`, and compares the release build and release gates w
 the development ones. `worker-progress` runs the barrier-driven worker wait and
 `nested_wait.jac` (depth-three foreign waits, a plain-call negative control, error
 and panic paths). `ownership` runs `ownership.jac` (cycles, replacement, self-close,
-nested dispatch), `late_work.jac` (generations, stale handles, replacement inside a
+nested dispatch), `foreign_thread.jac` (click, close and replace from another thread
+marshalled to the owning thread, bounded waits, shutdown, uncaught handler exceptions),
+`late_work.jac` (generations, stale handles, replacement inside a
 handler, handler errors, a thread ending without closing), `shutdown.jac` (ordered
 shutdown, late work rejected) and `retained.jac`. It also pins the compiler binary's SHA-256, builds a `--release` executable that
 must match both the development build and the Rust reference, and checks that it
@@ -129,6 +131,10 @@ ownership_reentry_passed self_close_deferred=1 releases=1 roots=0 registrations=
 ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0
 ownership_tokens_passed clones=14 final_drops=14
 shutdown_passed refused_busy=1 released=3 late_click=-3 late_replace=-3 late_open=-3 late_close=-3 repeat=0 roots=0 registrations=0 pending=0 in_flight=0
+foreign_thread_marshalled_passed click=1 replace=1 close=1 on_owner_only=1
+foreign_thread_timeout_passed click=-5 close=-5 replace=-5 withdrawn=3 replacement_queued=1 registration_intact=1
+foreign_thread_exception_passed click_raised=1 drain_raised=1 foreign_result=0 close=0 registrations=0
+foreign_thread_shutdown_passed unowned=-2 queued=-3 late=-3 roots=0 registrations=0 pending=0 in_flight=0
 late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0
 nested_wait_passed depth=3 enters=3 leaves=3 pre_callback_ticks>0 inner_ticks>0 blocked_before=0 blocked_after=0
 nested_wait_errors_passed contained=1 later_wait_progress=1 closed_handle=-2 replace_closed_released=1 panic_closed=1 depth=0 roots=0 clones=3 final_drops=5
@@ -185,9 +191,11 @@ That return is what lets the program print its final line and join the worker.
   neojac's generated root; `verify.py` supplies it through an isolated
   `CARGO_HOME/config.toml`. [#174](https://github.com/jaseci-labs/neojac/issues/174)
   is closed (PR #178, post-0.6.1) but unverified against this fixture.
-- Foreign-thread cleanup: a handle registered on one UI thread is rejected from
-  another rather than marshalled. This baseline requires close on the
-  registering thread before the runtime retires.
+- Foreign-thread requests: a click, close or replace from another thread is queued
+  and run by the owning thread (`retained_drain_requests`), with a bounded wait
+  (`-5`). Proven with native test threads; a Jac `flow` worker as the caller and
+  the window-loop drain are not exercised. Closing on the registering thread
+  remains the normal path.
 - The component runtime: frames, keys, state, effects and failure semantics
   (Milestone B).
 
@@ -200,9 +208,13 @@ and only then dispatches real Rune pointer input. The Rust state and retained
 Rune closure share an `Rc` token; its final drop releases the Jac hold through a
 named, non-throwing release callback. Eight create/click/close cycles require
 exactly eight releases and reject post-close dispatch and duplicate close.
-A handle is a slot plus a generation, stored per UI thread; a handle from another
-thread, a stale generation or a closed handle is rejected (-2) without reading a
-Jac pointer. A handler may close or replace its own handle: the registration
+A handle is a slot plus a generation, stored per UI thread; a stale generation, a
+closed handle or one no live thread owns is rejected (-2) without reading a Jac
+pointer. A click, close or replace from another thread is queued for the owner,
+which runs it in `retained_drain_requests` (also called from the window loop's turn
+hook and poll); the caller waits up to two seconds and gets `-5` if the owner did
+not take it (nothing ran). A caller holding the Jac lock must `wait flow` for the
+wait. Queued requests answer `-3` at shutdown. A handler may close or replace its own handle: the registration
 retires, or the new handler takes over, when the dispatch returns, and each
 context is released exactly once. A thread that ends without closing queues its
 Jac releases (no Jac call without the program lock); `retained_drain_releases` runs
@@ -214,18 +226,19 @@ on the registering thread, otherwise rejects new work, drops the retained runtim
 handlers and trees, runs queued releases and returns how many Jac releases ran.
 After it, click, replace, open and close return `-3`; nothing is queued, and a late
 replace or open releases its context. A second call returns 0. It does not wait for
-a dispatch on another thread (handles are thread-local; that would be `-2` there).
+a dispatch on another thread.
 
 This establishes the bounded ownership path, including replacement, contained
-exceptions and late work. Marshalling a foreign-thread
-callback to the UI thread, and compiler regression fixtures are not covered. Do not use this baseline
+exceptions and late work, and marshals other threads' requests to the owner. A Jac
+flow worker as the foreign caller, the window-loop drain as a gate, and compiler
+regression fixtures are not covered. Do not use this baseline
 as a production UI host.
 
 ## Files
 
 - `verify.py` — the 0.6.1 verification above.
 - `verify_window.py` — the interactive window check (needs an X display).
-- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `shutdown.jac`, `snap_tree.jac` (pixel parity, with `--reference`), `ownership.jac`, `tree.jac`,
+- `main.jac`, `all_gates.jac`, `nested_wait.jac`, `late_work.jac`, `shutdown.jac`, `snap_tree.jac` (pixel parity, with `--reference`), `ownership.jac`, `foreign_thread.jac`, `tree.jac`,
   `direct_tree.jac`, `foreign_wait.jac`, `retained.jac`, `window.jac` — the Jac cases.
   `verify.py` runs all of them except `tree.jac`, `direct_tree.jac` and
   `foreign_wait.jac` (standalone repros run by hand); `window.jac` runs under `verify_window.py`.

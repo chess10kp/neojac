@@ -2,7 +2,7 @@
 """Verify the native Jac/Rune proof, one gate group at a time.
 
 Modes: `headless` (tree parity, one Rune graph, release build, pixels with
-`--reference`, implied by `all`; the structural report always runs), `ownership` (retained callbacks, late work, the pointer-press
+`--reference`, implied by `all`; the structural report always runs), `ownership` (retained callbacks, foreign-thread requests, late work, the pointer-press
 handler), `worker-progress` (worker progress during foreign waits, nested
 waits), `window` (the interactive window, `verify_window.py`) and `all`. Every
 mode first builds the Rust reference and the baseline Jac executable and checks
@@ -271,6 +271,13 @@ def main():
                 "ownership_nested_passed depth=2 callbacks=2 releases=2 roots=0 registrations=0 in_flight=0",
                 "ownership_tokens_passed clones=14 final_drops=14",
             ], "Retained ownership")
+            _, foreign = program("foreign_thread", "foreign_thread.jac")
+            expect_lines(foreign.splitlines(), [
+                "foreign_thread_marshalled_passed click=1 replace=1 close=1 on_owner_only=1",
+                "foreign_thread_timeout_passed click=-5 close=-5 replace=-5 withdrawn=3 replacement_queued=1 registration_intact=1",
+                "foreign_thread_exception_passed click_raised=1 drain_raised=1 foreign_result=0 close=0 registrations=0",
+                "foreign_thread_shutdown_passed unowned=-2 queued=-3 late=-3 roots=0 registrations=0 pending=0 in_flight=0",
+            ], "Foreign thread")
             _, late = program("late_work", "late_work.jac")
             expect_lines(late.splitlines(), [
                 "late_work_passed stale_rejected=1 replace_in_handler=1 callback_errors=1 foreign_thread_queued=1 drained=1 roots=0 registrations=0 in_flight=0",

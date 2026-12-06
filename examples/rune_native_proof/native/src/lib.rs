@@ -101,6 +101,7 @@ pub fn run_app() {
 }
 
 mod counters;
+mod foreign;
 mod registry;
 
 pub use counters::*;
@@ -110,6 +111,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 use counters::{CALLBACK_ERRORS, NEXT_ID, TOKEN_FINAL_DROPS, TURN_DEPTH, TURN_ENTERS, TURN_LEAVES};
 use counters::{WAIT_DEPTH, WAIT_ENTERS, WAIT_LEAVES, WAIT_MAX_DEPTH};
+use foreign::{Kind, Route};
 use registry::{Callback, Checkout, PENDING_RELEASES, SHUT_DOWN, WINDOWS, finish_release};
 
 /// Status codes the extern functions return instead of a result.
@@ -117,6 +119,7 @@ const FAILED: i64 = -1; // a Rust panic was contained
 const CLOSED: i64 = -2; // stale, closed or unknown handle on this thread
 const SHUT_DOWN_STATUS: i64 = -3; // work after retained_shutdown completed: rejected, not queued
 const BUSY: i64 = -4; // retained_shutdown while a dispatch is running: nothing changed
+const TIMED_OUT: i64 = -5; // a foreign-thread request the owning thread did not take in time: nothing ran
 /// What a Jac dispatcher returns for a handler that raised (contained in Jac).
 const CALLBACK_ERROR: i64 = -10;
 
@@ -130,6 +133,8 @@ fn guard(body: impl FnOnce() -> i64) -> i64 {
 /// the window's event handling. Rune guarantees turns do not overlap; the
 /// counters let a test see that every turn entered was left.
 fn turn_enter(_: &mut App) {
+    // Requests other threads queued for this (UI) thread's handles run here.
+    retained_drain_requests();
     TURN_ENTERS.fetch_add(1, Ordering::SeqCst);
     TURN_DEPTH.fetch_add(1, Ordering::SeqCst);
 }
@@ -188,27 +193,45 @@ pub extern "C" fn retained_open(
     })
 }
 
-/// Stale, closed and other-thread handles reject without reading a Jac pointer.
-#[unsafe(no_mangle)]
-pub extern "C" fn retained_click(id: i64) -> i64 {
+/// Runs the handler on the thread that owns the handle.
+fn click_local(id: i64) -> i64 {
+    let Some(mut held) = Checkout::take(id) else {
+        return CLOSED;
+    };
+    let runtime = held.runtime();
+    let (x, y) = runtime.find("switch").expect("switch layout");
+    runtime.pointer_down(x, y);
+    runtime.pointer_up(x, y);
+    runtime.frame(1.0 / 60.0);
+    let result = runtime.state.received;
+    if result == CALLBACK_ERROR {
+        CALLBACK_ERRORS.fetch_add(1, Ordering::SeqCst);
+    }
+    result
+}
+
+fn click_within(id: i64, wait: std::time::Duration) -> i64 {
     guard(|| {
         if SHUT_DOWN.load(Ordering::SeqCst) {
             return SHUT_DOWN_STATUS;
         }
-        let Some(mut held) = Checkout::take(id) else {
-            return CLOSED;
-        };
-        let runtime = held.runtime();
-        let (x, y) = runtime.find("switch").expect("switch layout");
-        runtime.pointer_down(x, y);
-        runtime.pointer_up(x, y);
-        runtime.frame(1.0 / 60.0);
-        let result = runtime.state.received;
-        if result == CALLBACK_ERROR {
-            CALLBACK_ERRORS.fetch_add(1, Ordering::SeqCst);
+        match foreign::route(id) {
+            Route::Unowned => CLOSED,
+            Route::Local => click_local(id),
+            Route::Foreign => foreign::submit(id, Kind::Click, wait),
         }
-        result
     })
+}
+
+/// Dispatches the handler. From the owning thread it runs now. From another
+/// thread it is queued for the owner (see retained_drain_requests) and this call
+/// waits up to two seconds for the answer: the handler never runs on the caller.
+/// A caller that holds the Jac program lock must give it up for the wait
+/// (`wait flow`), or the owner cannot enter Jac and the call times out (-5).
+/// Stale, closed and unowned handles reject without reading a Jac pointer.
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_click(id: i64) -> i64 {
+    click_within(id, foreign::DEFAULT_WAIT)
 }
 
 /// Test hook: takes the registration out like a click and panics, to prove a
@@ -223,10 +246,56 @@ pub fn retained_click_panicking(id: i64) -> i64 {
     })
 }
 
+fn replace_local(id: i64, replacement: std::rc::Rc<Callback>) -> i64 {
+    let outcome = WINDOWS.with(|windows| windows.borrow_mut().replace(id, replacement));
+    match outcome {
+        Ok((handle, discard)) => {
+            drop(discard);
+            handle
+        }
+        Err(rejected) => {
+            drop(rejected);
+            CLOSED
+        }
+    }
+}
+
+fn replace_within(
+    id: i64,
+    context: *mut c_void,
+    fire: extern "C" fn(*mut c_void) -> i64,
+    release: extern "C" fn(*mut c_void),
+    wait: std::time::Duration,
+) -> i64 {
+    guard(|| {
+        if SHUT_DOWN.load(Ordering::SeqCst) {
+            // The new context is owned from here on, even when the handle is gone.
+            drop(Callback::new(context, fire, release));
+            return SHUT_DOWN_STATUS;
+        }
+        match foreign::route(id) {
+            Route::Local => replace_local(id, Callback::new(context, fire, release)),
+            Route::Unowned => {
+                drop(Callback::new(context, fire, release));
+                CLOSED
+            }
+            Route::Foreign => {
+                // The context is counted now and adopted by the owning thread, or
+                // queued for release: never released on this thread.
+                Callback::count_root();
+                let handler = foreign::Handler { context, fire, release };
+                foreign::submit(id, Kind::Replace(handler), wait)
+            }
+        }
+    })
+}
+
 /// Replaces the handler a live registration holds and advances its generation.
 /// Returns the new handle; the old handle is stale and reaches nothing. The old
 /// context is released at the swap, or when a running dispatch returns. A stale,
-/// closed or other-thread handle returns CLOSED and releases the context given.
+/// closed or unowned handle returns CLOSED and releases the context given. From
+/// another thread the swap is queued for the owner like retained_click; a
+/// context not applied (timeout, closed owner, shutdown) is queued for release.
 #[unsafe(no_mangle)]
 pub extern "C" fn retained_replace(
     id: i64,
@@ -234,40 +303,64 @@ pub extern "C" fn retained_replace(
     fire: extern "C" fn(*mut c_void) -> i64,
     release: extern "C" fn(*mut c_void),
 ) -> i64 {
-    guard(|| {
-        // The new context is owned from here on, even when the handle is gone.
-        let replacement = Callback::new(context, fire, release);
-        if SHUT_DOWN.load(Ordering::SeqCst) {
-            drop(replacement);
-            return SHUT_DOWN_STATUS;
-        }
-        let outcome = WINDOWS.with(|windows| windows.borrow_mut().replace(id, replacement));
-        match outcome {
-            Ok((handle, discard)) => {
-                drop(discard);
-                handle
-            }
-            Err(rejected) => {
-                drop(rejected);
-                CLOSED
-            }
-        }
-    })
+    replace_within(id, context, fire, release, foreign::DEFAULT_WAIT)
 }
 
-/// Closes a handle: 0, or CLOSED when it is stale, closed or unknown. A handler
-/// may close its own handle; the registration is then released when its
-/// dispatch returns. Must run on the registering thread before the Jac runtime
-/// retires.
-#[unsafe(no_mangle)]
-pub extern "C" fn retained_close(id: i64) -> i64 {
-    guard(|| if SHUT_DOWN.load(Ordering::SeqCst) { SHUT_DOWN_STATUS } else { match WINDOWS.with(|windows| windows.borrow_mut().close(id)) {
+fn close_local(id: i64) -> i64 {
+    match WINDOWS.with(|windows| windows.borrow_mut().close(id)) {
         Some(discard) => {
             drop(discard);
             0
         }
         None => CLOSED,
-    } })
+    }
+}
+
+fn close_within(id: i64, wait: std::time::Duration) -> i64 {
+    guard(|| {
+        if SHUT_DOWN.load(Ordering::SeqCst) {
+            return SHUT_DOWN_STATUS;
+        }
+        match foreign::route(id) {
+            Route::Unowned => CLOSED,
+            Route::Local => close_local(id),
+            Route::Foreign => foreign::submit(id, Kind::Close, wait),
+        }
+    })
+}
+
+/// Closes a handle: 0, or CLOSED when it is stale, closed or unowned. A handler
+/// may close its own handle; the registration is then released when its
+/// dispatch returns. From another thread the close is queued for the owner (as
+/// retained_click); an owner that never drains leaves the registration open
+/// (-5), and an owner thread that ends closes it by dropping its registry.
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_close(id: i64) -> i64 {
+    close_within(id, foreign::DEFAULT_WAIT)
+}
+
+/// Runs, on the calling (owning) thread, the requests other threads queued for
+/// its handles: click, close and replace, each answered to its waiting caller.
+/// Returns how many ran. Called by Jac on a UI thread, and by the window loop's
+/// turn hook; a request for another live thread's handle stays queued.
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_drain_requests() -> i64 {
+    guard(|| {
+        let mine = foreign::take_mine();
+        let count = mine.len() as i64;
+        for request in mine {
+            let result = guard(|| match &request.kind {
+                Kind::Click => click_local(request.handle),
+                Kind::Close => close_local(request.handle),
+                Kind::Replace(handler) => replace_local(
+                    request.handle,
+                    Callback::adopt(handler.context, handler.fire, handler.release),
+                ),
+            });
+            request.finish(result);
+        }
+        count
+    })
 }
 
 /// Ordered shutdown, on the registering thread. If a dispatch is running it
@@ -284,6 +377,9 @@ pub extern "C" fn retained_shutdown() -> i64 {
             Err(()) => return BUSY,
         };
         SHUT_DOWN.store(true, Ordering::SeqCst);
+        // Queued foreign requests are answered SHUT_DOWN_STATUS; their contexts
+        // join the release queue drained below.
+        foreign::fail_all(SHUT_DOWN_STATUS);
         let before = TOKEN_FINAL_DROPS.load(Ordering::SeqCst);
         drop(discards);
         retained_drain_releases();
@@ -306,6 +402,58 @@ pub extern "C" fn retained_open_and_exit_thread(
     std::thread::spawn(move || retained_open(carried as *mut c_void, fire, release))
         .join()
         .unwrap_or(FAILED)
+}
+
+/// Test hooks: a non-owning thread performs one request, so the caller can run
+/// other work (retained_drain_requests on the owner) while it waits. Each returns
+/// a ticket for retained_foreign_join. The thread never enters Jac.
+#[cfg(feature = "proof-counters")]
+static TICKETS: std::sync::Mutex<std::collections::BTreeMap<i64, std::thread::JoinHandle<i64>>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+#[cfg(feature = "proof-counters")]
+static NEXT_TICKET: AtomicI64 = AtomicI64::new(1);
+
+#[cfg(feature = "proof-counters")]
+fn start_foreign(work: impl FnOnce() -> i64 + Send + 'static) -> i64 {
+    let ticket = NEXT_TICKET.fetch_add(1, Ordering::SeqCst);
+    let thread = std::thread::spawn(work);
+    TICKETS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).insert(ticket, thread);
+    ticket
+}
+
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_click_start(id: i64, timeout_ms: i64) -> i64 {
+    let wait = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+    start_foreign(move || click_within(id, wait))
+}
+
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_close_start(id: i64, timeout_ms: i64) -> i64 {
+    let wait = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+    start_foreign(move || close_within(id, wait))
+}
+
+#[cfg(feature = "proof-counters")]
+#[unsafe(no_mangle)]
+pub extern "C" fn retained_foreign_replace_start(
+    id: i64,
+    context: *mut c_void,
+    fire: extern "C" fn(*mut c_void) -> i64,
+    release: extern "C" fn(*mut c_void),
+    timeout_ms: i64,
+) -> i64 {
+    let wait = std::time::Duration::from_millis(timeout_ms.max(0) as u64);
+    // The pointer is only carried across, never dereferenced by this thread.
+    let carried = context as usize;
+    start_foreign(move || replace_within(id, carried as *mut c_void, fire, release, wait))
+}
+
+/// Waits for a started request and returns its answer (FAILED if it panicked or
+/// the ticket is unknown).
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_join(ticket: i64) -> i64 {
+    let thread = TICKETS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(&ticket);
+    thread.map_or(FAILED, |thread| thread.join().unwrap_or(FAILED))
 }
 
 /// Runs the releases an ending thread queued, on the calling (live Jac) thread.
@@ -630,6 +778,7 @@ fn window_init() -> App {
 }
 
 fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
+    retained_drain_requests();
     if clock >= app.quit_after {
         tx.quit();
         return true;

@@ -16,6 +16,9 @@ pub(crate) static CALLBACK_ERRORS: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_DEPTH: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_ENTERS: AtomicI64 = AtomicI64::new(0);
 pub(crate) static TURN_LEAVES: AtomicI64 = AtomicI64::new(0);
+pub(crate) static FOREIGN_SUBMITTED: AtomicI64 = AtomicI64::new(0);
+pub(crate) static FOREIGN_RUN: AtomicI64 = AtomicI64::new(0);
+pub(crate) static FOREIGN_TIMED_OUT: AtomicI64 = AtomicI64::new(0);
 
 // Test-only counters: compiled only with the proof-counters feature.
 /// Window turns entered through Rune's turn_scope hook.
@@ -101,4 +104,28 @@ pub fn wait_enters() -> i64 {
 #[cfg(feature = "proof-counters")]
 pub fn wait_leaves() -> i64 {
     WAIT_LEAVES.load(Ordering::SeqCst)
+}
+
+/// Foreign-thread requests queued for a UI thread so far.
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_submitted() -> i64 {
+    FOREIGN_SUBMITTED.load(Ordering::SeqCst)
+}
+
+/// Foreign-thread requests a UI thread ran (and answered).
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_run() -> i64 {
+    FOREIGN_RUN.load(Ordering::SeqCst)
+}
+
+/// Foreign-thread requests withdrawn because the owning thread did not take them in time.
+#[cfg(feature = "proof-counters")]
+pub fn retained_foreign_timeouts() -> i64 {
+    FOREIGN_TIMED_OUT.load(Ordering::SeqCst)
+}
+
+/// Foreign-thread requests queued and not yet taken by their owning thread.
+#[cfg(feature = "proof-counters")]
+pub fn retained_pending_requests() -> i64 {
+    crate::foreign::pending_count() as i64
 }

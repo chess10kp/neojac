@@ -27,7 +27,21 @@ impl Callback {
         fire: extern "C" fn(*mut c_void) -> i64,
         release: extern "C" fn(*mut c_void),
     ) -> Rc<Self> {
+        Self::count_root();
+        Self::adopt(context, fire, release)
+    }
+
+    /// Counts one held Jac context (a registration token, or one in transit).
+    pub(crate) fn count_root() {
         LIVE_CALLBACK_ROOTS.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// A token for a context already counted by `count_root`.
+    pub(crate) fn adopt(
+        context: *mut c_void,
+        fire: extern "C" fn(*mut c_void) -> i64,
+        release: extern "C" fn(*mut c_void),
+    ) -> Rc<Self> {
         Rc::new(Self { context, fire, release })
     }
 
@@ -146,6 +160,7 @@ impl Registry {
             },
         );
         LIVE_REGISTRATIONS.fetch_add(1, Ordering::SeqCst);
+        crate::foreign::register_owner(slot);
         pack(slot, 1)
     }
 
@@ -160,6 +175,7 @@ impl Registry {
     /// Removes a registration and stops counting it: the one place the count drops.
     pub(crate) fn retire(&mut self, slot: u32) -> Option<Entry> {
         let entry = self.0.remove(&slot)?;
+        crate::foreign::unregister_owner(slot);
         LIVE_REGISTRATIONS.fetch_sub(1, Ordering::SeqCst);
         Some(entry)
     }
@@ -246,6 +262,12 @@ impl Registry {
 impl Drop for Registry {
     fn drop(&mut self) {
         LIVE_REGISTRATIONS.fetch_sub(self.0.len() as i64, Ordering::SeqCst);
+        let slots: Vec<u32> = self.0.keys().copied().collect();
+        for slot in &slots {
+            crate::foreign::unregister_owner(*slot);
+        }
+        // Requests other threads queued for these handles are answered CLOSED.
+        crate::foreign::fail_slots(&slots, crate::CLOSED);
         DEFERRING.with(|deferring| deferring.set(true));
         self.0.clear();
         DEFERRING.with(|deferring| deferring.set(false));
