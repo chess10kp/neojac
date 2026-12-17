@@ -16,3 +16,4 @@ if ! (sha256sum -c --status ot/checksums.txt 2>/dev/null); then
 fi
 sha256sum -c ot/checksums.txt
 "$compiler" build main.jac -o counter
+"$compiler" build demo.jac -o demo

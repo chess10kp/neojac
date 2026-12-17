@@ -1,42 +1,50 @@
 # Reactive NeoJac + native OpenTUI
 
-This Linux x86-64 (glibc) demo uses the unmodified NeoJac 0.6.16 release and the OpenTUI 0.9.18 C ABI. Both the app and UI library are native Jac. No preprocessor, JavaScript, C wrapper or browser is involved.
-
-## Run
-
-Use a terminal at least 46 columns wide and five rows high. Install neojac on PATH, curl, tar and GNU checksum tools. From this folder run
+A terminal UI library written in native Jac, on the OpenTUI 0.9.18 C ABI. No compiler changes,
+preprocessor, JavaScript or C wrapper. Linux x86-64 (glibc), NeoJac 0.6.16.
 
 ```sh
-sh build.sh
-./counter
+sh build.sh        # fetches and verifies OpenTUI, builds ./counter and ./demo
+./counter          # k/j count, d detail, r reset, q quit
+./demo             # to-do list; Ctrl+O shows its keys
+python3 test.py && python3 test_demo.py
 ```
 
-Press **k** or **j** to increment or decrement, **d** to show or hide the doubled count, **r** to reset, and **q** or **Ctrl+C** to exit.
+Keep `ot/libopentui.so` at that path relative to the executables. `ot/opentui.h` is committed, unchanged from
+`@opentui/core-linux-x64` 0.9.18 (MIT), so that `neojac check` works without a download; `build.sh`
+fetches the library.
 
-The build downloads the pinned OpenTUI Linux archive with curl, verifies its digest and extracts the matching header and shared library. It does not run npm. You can also put the two files listed in `ot/checksums.txt` in place for an offline build. NeoJac reads the header through `ot/cmodule.toml`. Keep `ot/libopentui.so` alongside the executable at that relative path.
+## API (`tui.jac`)
 
-## How it works
+| Element | Attributes |
+|---|---|
+| `Box` | `direction` (`"column"`, `"row"`), `border`, `padding`, `gap`, `width`, `height`, `grow`, `color`, `id` |
+| `Row` | `gap`, `grow`, `id` |
+| `Text` | `color`, `width`, `grow`, `id` |
+| `Input` | `model` (a `Signal[str]`), `placeholder`, `width`, `on_submit`, `id` |
+| `Button` | `label`, `on_press`, `id` |
+| `Live` | `view`, `grow`, `on_mount`, `on_cleanup`, `id` |
 
-Read `main.jac` first. The outer function owns two signals. Its view and key handler close over them. The view returns nested uppercase JSX. The key handler changes signal values without calling any rendering functions.
+Colors are `white gray red green yellow blue magenta cyan` or `#rrggbb`.
 
-The reusable part lives in `tui.jac`.
+- `Signal[T](x)`: read and write `.value`. After changing a list or dict in place, call `.touch()`.
+- `run(view, on_key, tick=seconds, on_tick=fn)`, `quit()`, `stats()`.
+- Tab and Shift+Tab move focus. Ctrl+C always quits. `on_key` gets the keys no widget used:
+  a character, or `enter esc up down left right home end delete backspace pageup pagedown ctrl+x`.
 
-1. Native NeoJac collects JSX children into a Markup value. Text and Box register widget descriptions and return short markers containing a render number and index. Box uses those markers to recover the order of its children. Live native handles stay in the runtime. Plain text goes inside Text and is unescaped once. The private markers are an internal protocol. Do not pass raw HTML into this API.
-2. A signal read during rendering records the current render number. A changed write to a signal that the last view read marks the root dirty. With no change the runtime skips the view. The input loop flushes at most once after each key handler returns.
-3. A dirty root reevaluates the whole view. If the widget structure matches, the runtime compares text and calls OpenTUI only for changed labels. If structure changes it recreates the widgets under the existing scene root. OpenTUI paints and computes terminal cell differences.
+## How updates work
+
+- `<Live view={F} />` is an update boundary. A signal write re-runs only the boundaries that read
+  it. A plain component call (`<F />`) belongs to the boundary around it.
+- An `Input` watches its own signal, so typing re-runs no component.
+- The tree on screen is retained. Nodes are matched by `id`, then by identical content, then by
+  order among the same kind; give list rows an `id`.
+- The screen follows the terminal size.
 
 ## Limits
 
-This prototype supports one active root, bordered boxes and text, a fixed 46 by 5 viewport, up to 60 widgets, and ASCII keyboard commands. It has no keyed reconciliation, automatic resize, asynchronous event scheduling or component lifecycle hooks. State uses explicit Signal values. Keep them outside the view and assign through the value property. In-place changes to a mutable value cannot trigger its setter.
-
-## Verify
-
-```sh
-python3 test.py
-readelf -d counter | grep NEEDED
-nm -D counter | grep ot_scene
-```
-
-The optional test uses Python 3.11 or later. It checks single-digit diffs, no-op writes, derived values, conditional rendering, repeated tree changes, both exit keys and terminal restoration.
-
-[Native JSX in NeoJac](https://github.com/jaseci-labs/neojac/blob/main/docs/apps/components.md#jsx-in-a-native-space-markup) · [Jac properties](https://github.com/jaseci-labs/neojac/blob/main/docs/language/fields.md#properties) · [OpenTUI C API](https://opentui.com/docs/native/c/)
+- State is an explicit `Signal`. Function-local `has count: int = 0` is not possible from a library:
+  NeoJac refuses `has` in a native function (E5090), so it needs a compiler change.
+- One terminal root per program. No mouse, scrolling or multi-line editing.
+- `run` blocks: work in a key handler or `on_tick` stalls the screen until it returns.
+- Cursor movement is per code point, so multi-scalar graphemes (some emoji) take several presses.

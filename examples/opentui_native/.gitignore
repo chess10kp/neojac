@@ -1,4 +1,3 @@
-/counter
-/.jac/
-/ot/opentui.h
-/ot/libopentui.so
+counter
+demo
+ot/libopentui.so

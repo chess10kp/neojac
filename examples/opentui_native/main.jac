@@ -1,5 +1,5 @@
 """A native terminal app. No manual render calls or OpenTUI handles."""
-import from tui { Box, Text, Signal, run }
+import from tui { Box, Text, Signal, run, quit }
 
 def app -> None {
     count = Signal[int](0);
@@ -20,6 +20,8 @@ def app -> None {
             count.value -= 1;
         } elif key == "r" {
             count.value = 0;
+        } elif key == "q" {
+            quit();
         } elif key == "d" {
             details.value = not details.value;
         }
