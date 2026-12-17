@@ -1,2 +1,0 @@
-headers = ["opentui.h"]
-ldflags = ["-Lot", "-lopentui", "-rpath", "$ORIGIN/ot"]
