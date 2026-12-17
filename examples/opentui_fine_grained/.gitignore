@@ -1,0 +1,5 @@
+/counter
+/probe-*
+/.jac/
+/ot/opentui.h
+/ot/libopentui.so
