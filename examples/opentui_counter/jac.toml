@@ -1,0 +1,14 @@
+[project]
+name = "opentui_counter"
+
+[spaces.tui.ui]
+plugin = "react"
+
+[npm."."]
+private = true
+type = "module"
+
+[npm.".".dependencies]
+"@opentui/core" = "^0.9.18"
+"@opentui/react" = "^0.9.18"
+react = "^19.3.1"
