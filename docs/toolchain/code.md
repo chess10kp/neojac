@@ -328,14 +328,15 @@ sessions.
   project servers and their agents running. Open the desktop again to return to an
   active conversation, including any question or permission request waiting for you.
   Once all turns finish, the app exits if no window is open. Stop and close ends the
-  turns and any app running in a project’s App card. Cancel leaves the window open.
+  turns, project shells and any app running in a project’s App card. Cancel leaves
+  the window open.
   A project server started separately from a terminal keeps its own lifetime.
 - **A release that is ready is said at the top of every window:** `Neojac <version> is ready.
   Restart to use it: it takes over when no other neojac command is running.`, with **Restart**.
   The app looks for one as it starts and once a day while it runs ([update](update.md#an-app)).
 - **Restart** closes the app's windows, ends its servers and starts the app again on the
   projects the windows showed, the one in front last, so its window shows that one; the release
-  takes over as that start begins. Where a turn or an app is running it
+  takes over as that start begins. Where a turn, project shell or app is running it
   asks first, as closing does. Where another neojac command is still running, the app comes
   back as it was and the line stays: the release takes over once none is.
 
@@ -646,6 +647,29 @@ shows now:
 | **Swarm** | [The swarm](#the-swarm): the sessions' conversations side by side, in place of both |
 | **Repo** | [The repository](#the-repository): its changes, history and branches, and its host's pull requests, issues and runs, in place of both |
 | **Docs** | [The docs](#the-docs), in place of the picture |
+
+## Project terminals
+
+In **Code**, choose **Toggle terminal** next to the image button in the prompt, or
+press **Ctrl + backtick**. The first time you open it, a shell starts in the
+project directory. The panel slides up under the prompt and leaves the architecture
+in view. Press the shortcut again to hide it and return to the prompt.
+
+- **+** opens another shell. Each tab keeps its own working directory and history.
+  **Hide terminal** leaves the shells running. The **×** on a tab ends that shell.
+- Drag the divider or focus it and press the up and down arrows to change the height.
+  **Maximize terminal** fills the conversation column. **Restore terminal** brings
+  the prompt back.
+- Select terminal text and choose **Add to prompt** to put it in the current draft.
+  Check it for secrets before you send it. The terminal doesn't send its contents
+  to the agent automatically.
+- Choose **View command output** on a command in the conversation to read the
+  agent's output in a separate tab. Opening that tab never runs the command.
+
+Terminals belong to the open project. Switching conversations keeps the same
+shells. Switching projects takes you to that project's shells. Ending the
+project server ends its shells. The terminal is available in Desktop and on a
+local project page served on loopback. A recording has no shell.
 
 ## The swarm
 
@@ -1421,9 +1445,10 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 | `turns(said, reads)` | One message of the [turns protocol](turns.md), as text: with `reads` true a method that changes nothing, which one who watches may ask; without it, any |
 | `lsp_taken(client)`, `lsp_send(client, said)` | The language server's messages for a client of it, and one sent to it |
 | `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
+| `terminal_told(said)` | The local [project terminals](#project-terminals). A driver can list, start and stop shells, send input, resize a terminal and read its output by offset |
 | `signin_told(said)` | An agent's own sign-in, on a terminal |
 | `repo(said)`, `repo_told(said)` | [The repository](#the-repository): what `said` asks to read of it or of its host (`ask`), which one who watches may ask too; and what it is told to do (`do`): a change to the repository, a sign-in to its host or a sign-out, a repository published, an act on the host |
-| `projects()`, `projects_told(said)` | The projects this machine has opened, each with whether it is `open`, whether a `neojac code` serves it and, of an open one that is served, what that one is doing (`busy`: how many sessions are `working`, how many `asks` wait for an answer, whether its `app` runs, and the `states` of the sessions that work or wait); with the repository that is being cloned and how far it is (`cloning`). And one opened (`open`, on a `session` where one is named), closed (`shut`), made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`). `leave` is what a server tells the one that serves a project that was closed: one started for a page ends, and any other goes on |
+| `projects()`, `projects_told(said)` | The projects this machine has opened, each with whether it is `open`, whether a `neojac code` serves it and, of an open one that is served, what that one is doing (`busy`: how many sessions are `working`, how many `asks` wait for an answer, whether its `app` runs, how many `terminals` are running, and the `states` of the sessions that work or wait); with the repository that is being cloned and how far it is (`cloning`). And one opened (`open`, on a `session` where one is named), closed (`shut`), made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`). `leave` is what a server tells the one that serves a project that was closed: one started for a page ends, and any other goes on |
 | `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows` (its view, its theme, its project and whether it is in `front`; the answer `goes` where the window was told to go), that it `close`, that the app `restart`, from the welcome that the app `choose` a folder to open, and that it `pick` a directory for a field |
 
 A server that shows [the welcome](#the-welcome-no-project) answers `docs_nav`, `docs_page`,
