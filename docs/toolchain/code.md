@@ -590,8 +590,8 @@ opens [the welcome](#the-welcome-no-project) and no project.
   and a click on a box shows it in the picture. The address keeps it (`weigh=1`).
 - **Changes** always carries the lines added and removed since the revision it compares with,
   whatever is shown. Pressed, it marks [what has changed](arch.md#what-has-changed---diff) on the
-  picture, and says at its top right how many modules and layers that is. The code then follows the picture: it
-  shows the changes of whatever is open, a layer's or the whole project's as much as a module's.
+  picture. Hover over **Changes** to see the comparison point and file count. The code pane
+  shows the changes for the open module, layer or project.
   - **The code is a diff:** the lines added in green, the lines removed in red where they stood,
     and the unchanged code between changes folded to a line that a click opens (**Whole file**
     shows it all).
@@ -691,7 +691,7 @@ revert that stopped part way is said there, with **Go on** and **Abort**.
 
 | Tab | Shows, and does |
 |---|---|
-| **Overview** | Of the host: the pull requests that wait for your review, your own, the issues assigned to you, and the runs on this branch. A repository with no remote is [published](#publishing-a-repository) from here |
+| **Overview** | [Save or share a repository](#saving-and-sharing-a-repository), inspect the project architecture and see the current branch. When connected to GitHub, review pull requests, assigned issues and runs on this branch |
 | **Changes** | The files staged, changed, not tracked and in conflict, each with the lines it adds and takes away, and the change of the one chosen. A file, a module, a layer or all listed files can be staged and unstaged, a change is discarded, the changes are stashed. **Commit** makes a commit of what is staged with what you wrote (Ctrl or Cmd with Enter does too), and **Amend** changes the last one |
 | **History** | The commits of every branch, or of this one, newest first, each with the branches and tags at it, narrowed by text in their messages. A commit chosen shows its message and what it changed, file by file |
 | **Branches** | The branches, each with what it follows and how far apart they are: one is switched to, made (**New**), merged into this one, and deleted, one whose commits are nowhere else only by **Delete unmerged**. Below them the stashes (**Apply**, **Drop**), the work trees, the remote branches and the tags |
@@ -708,8 +708,9 @@ file list. The project name above the diagram restores the whole list. **Stage s
 staged, including files outside the current selection.
 
 Select a connection to inspect it. Expand the changed wires to see which names were added
-or removed. **Actual size** switches between a scrollable diagram and a view that fits the
-pane. **Open in Code** takes the selected revision and focus to the source view.
+or removed. **Overview** opens the diagram at actual size. Scroll to explore it or
+choose **Fit diagram** to see it all at once. **Actual size** restores the scrollable
+view. **Open in Code** takes the selected revision and focus to the source view.
 
 - In **History**, select a commit or use the slider to move through the listed commits.
   The diagram compares a commit with its first parent.
@@ -778,14 +779,21 @@ A commit is by a name and an email address. Where git has none, the Changes tab 
 above the message, filled in from the account signed in to the host where there is one, and keeps
 them as git's own (`user.name` and `user.email`, for every repository of yours) as it commits.
 
-### Publishing a repository
+### Saving and sharing a repository
 
-A repository with no remote is offered **Publish this repository** on its Overview: sign in, and
-the card names the repository, says who it is published as (you, or an organization you are in)
-and whether it is private. **Publish** makes the repository at the host, names it `origin` here
-and pushes the branch, which then follows it. It publishes to github.com unless another host is
-named under **Something else**, where a repository that exists already is named `origin` by its
-address instead.
+On **Repo → Overview**, choose **Save to Neojac** to save the committed branch to your
+developer account. You can also select **Connect GitHub** to sign in and create a repository
+under your account or organization. Review the owner, name and visibility before choosing
+**Create and push**. To use an existing repository, connect its Git URL and review the
+destination before pushing. A push to a public GitHub repository is public on GitHub.
+
+Use **Share** in the top bar to release a specific version of the project. Use **Publish**
+to distribute an app built from it. See [Sharing and discovery](community.md) and
+[Publishing](publish.md) for visibility options and how to prepare a draft.
+
+The architecture in Repo groups changes by module. The Space and app labels come from the
+project's archwire. Selecting a module narrows the list of changed files. A commit includes
+every staged file, including staged files outside the selection.
 
 ## The docs
 
@@ -920,8 +928,13 @@ below the picture.
   |---|---|
   | **Needs you** | Waits for your answer: its agent asked before it acts |
   | **Working** | Has a turn running |
+  | **Pinned** | An open session you starred on this device |
   | **Open** | Is idle with its agent still held. A green bar marks a finished turn you have not seen |
-  | **Earlier** | Was put away: its agent is stopped and its conversation kept |
+  | **Archived** | The agent has stopped and the conversation is kept |
+
+  Use the search field inside a project to filter sessions by title or agent. The star pins
+  a session in that project. When an agent reports child sessions over ACP, expand the
+  child’s name in the conversation to follow its work, including in Swarm.
 
   A row says the session's title, its agent, what it is doing or how many turns it has had, and
   when it last did anything. A click shows that conversation beside the pane, opening the session
@@ -964,7 +977,7 @@ below the picture.
   for as long as the line is there: a turn whose agent has stopped ends, and says so.
 - **Each step shows what the agent did.** Click a step to see the command, its inputs and
   output, the files it touched or the diff of an edit. Click a file to open it in the code.
-  A failed command opens automatically with its output first. The agent can also report
+  Failed commands stay collapsed until you open them. Their output appears first. The agent can also report
   an exit code or a signal, even when the command printed nothing.
   When the agent continues, a group of more than three steps folds into a count by kind
   unless a step is open or you have already toggled the group. Click the count to expand it.
@@ -1490,6 +1503,10 @@ run for good and any other read for a second.
   `--app-address`: a gateway gives it an address of its own, apart from the server's.
 
 ## A recording: a project with no server
+
+Recordings include session logs and images. To let visitors explore the architecture and
+committed source of a public project, [share a project version](community.md#explore-a-shared-version).
+Sharing generates the diagrams separately and does not upload a Desktop session recording.
 
 `neojac code --record <directory>` writes what the page shows of the project into a directory, as
 files that the page reads with no server behind them:

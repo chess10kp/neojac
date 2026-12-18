@@ -9,6 +9,24 @@ spaces in `archwire.jac`, offers delivery options, and shows a summary before yo
 Desktop uses the same local builds and publishing service. [Share the project](community.md)
 separately if you want people to remix it.
 
+## Prepare the listing
+
+Once signed in, use **Share** for project source or **Publish** for an app. Choose
+**Ask agent** to prepare a prompt in your conversation. Review and send the prompt,
+then choose **Refresh draft** to see the agent’s edits. The CLI and the
+`platform_draft` tool in `neojac mcp --platform write` edit the same local draft.
+
+```sh
+neojac draft --title "Arena" --about "A multiplayer game starter"
+neojac draft web --title "Arena Online" --notes "Added a practice mode"
+neojac draft web --json
+```
+
+Omit the target for a project draft. Drafts are saved per account, project folder and app.
+They can contain title, description, tags, cover path and release notes. Review visibility,
+license, delivery options and terms in Desktop before releasing. You can close the panel
+during a build and reopen it from the toolbar. Keep Desktop running until the release finishes.
+
 ## Signing in
 
 Run `neojac login` and open the displayed link. Sign in or create an account, check the device
