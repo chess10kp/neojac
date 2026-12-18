@@ -98,6 +98,7 @@ A local's type is the type of its first binding, unless the binding is annotated
 | `d = {"k": [1]}` | `dict[str, list[int]]` |
 | `t = (1, "a")` | `tuple[int, str]` |
 | `mixed = [1, "a"]` | `list[any]`: items of different types make the element type `any` |
+| `joined = [1] + ["a"]` | `list[int \| str]` for the [freshly joined list](types-any.md#an-any-reaching-a-typed-place) |
 | `r = f()` | What `f` is declared to return |
 | `c = Cat()` | `Cat` |
 | `sq = [x * x for x in range(3)]` | `list[int]` |

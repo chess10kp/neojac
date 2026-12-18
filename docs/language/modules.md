@@ -64,7 +64,7 @@ The second error is an import that names no module: The reference design's `impo
 
 ```ebnf
 import_stmt ::=
-    "include" "{" any_word "as" NAME ("," any_word "as" NAME)* ","? "}"
+    ("include" | "import") "{" any_word "as" NAME ("," any_word "as" NAME)* ","? "}"
     | ("lazy" ("include" | "import") | "comptime"? ("include" | "import" "type"?)) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 from_path ::= ("." | "...")* (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*)?
@@ -97,6 +97,7 @@ modules.
 | `import from .sibling { name }` | `name`, from a module found relative to this file |
 | `import from . { sibling }` | `sibling`, the module beside this file, whole |
 | `import from util {}` | Nothing: `util` is imported for what its code does, which a JavaScript or CPython space runs when the module is imported ([Module code](#module-code-with-entry)) |
+| `import { counter as count }` | A second name for a binding, visible only in this module |
 | `include util;` | Every name `util` declares or imports, as if written here |
 | `include from util { pad, trim as strip }` | `pad` and `strip`, as names of this module's own |
 
@@ -288,10 +289,15 @@ module's too);
 `include from util { twice, counter as count }` takes those named, under the names given. A
 relative path takes no items for all of it: `include from .util`, with no `;`.
 
-A module can give its own binding a second name with `include { counter as count }`.
-An assignment through either name changes the same global. A private `counter` can have
-a public `count`. This form creates no dependency on another module. It is unavailable
-in a cpython space.
+A module can give a binding a second name with `import { counter as count }`.
+The new name is visible only in the module. Use `include { counter as count }` to
+publish it too. A private `counter` can have a public `count`.
+
+Both forms refer to the same declaration. An assignment through either name changes
+the same global, and a function keeps its signature and identity. The alias adds no
+initialization step or dependency on another module. The original name must resolve
+in the module, and each alias needs a fresh name. Both forms are unavailable in a
+cpython space.
 
 - **It takes what the module itself says.** `include pkg;` takes what the package's
   `__init__.jac` declares and imports, and never a module of the package that some other module's
@@ -396,6 +402,16 @@ function is:
   lambda among them, it is E2386. Where the start does not await, the import is synchronous: a
   JavaScript host starts the module at the statement, as a native program and a `cpython` space
   do.
+- **Concurrent imports in native programs and JavaScript and CPython spaces** wait for the same startup
+  attempt. If two tasks import a module that suspends before assigning a global, both
+  read the assigned value. If startup raises, both imports receive the exception.
+  A later Jac import starts a fresh attempt. In native programs and CPython spaces,
+  cancelling the task that runs startup also allows a later import to retry. On CPython
+  the import runs on the caller's event loop and Python removes a failed module from
+  `sys.modules`.
+- **An import cycle** on the same call chain can see bindings already made, as in Python.
+  If separate tasks starting different modules would wait for one another through their
+  imports, the import that closes the cycle raises `RuntimeError`.
 - **A module the importing module also imports at its top** starts as a top-level import starts
   it, before the importing module's code; the import in the body binds its names there. Only a
   module that no top-level import names starts where a body's import runs. In module code,
@@ -460,7 +476,7 @@ units starts
 ### A module's default
 
 ```ebnf
-default_element ::= "default" (global_vars | decorated)
+default_element ::= "default" (ability | global_vars | decorated)
 ```
 
 `default` before a declaration makes it the module's default: a function, a class of any kind, an
@@ -478,6 +494,11 @@ decorators. A module has at most one (E2250), and `default` marks one declaratio
   and `count` to JavaScript. An ES module sees later assignments to the global through
   either import. Write `:pub` on a default function, class or enum to export its
   name too.
+- **`default glob def:pub handle(n: int) -> int { return n; }`** exports one
+  [reassignable function](variables.md#reassignable-functions-with-glob-def) as both
+  `default` and `handle`. An ES module can call the initial function during a cycle.
+  Either import sees a later assignment. As with other public globals, this declaration
+  does not register an app endpoint.
 
 `greet.jac`:
 
@@ -631,6 +652,9 @@ The host can also start a module when it is imported, as described below.
   ([Enums](enums.md)).
 - **Order within a module:** globals are given their values in the order written, and `with entry`
   blocks run in the order written. Declare a global above the entry blocks that read it.
+  In a JavaScript space, global initializers that run code, `with entry` blocks and
+  [classes over values](../interop/npm.md#a-class-over-a-value) run in their combined
+  source order. A hoisted function binding is available before these statements.
 - **Imports for side effects.** In a JavaScript space, `import from registry {}` and
   `import registry;` start the provider before the importing module runs its own code.
   The corresponding wire is `registry ++> main;`. An import of selected names or an

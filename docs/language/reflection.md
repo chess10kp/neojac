@@ -217,6 +217,7 @@ Author Guest | Post
 | `T.__name__` | A class's name, as a str, where `T` is a type known as the program compiles: a type parameter, or a type from `fields`, `type_args` or `subclasses` |
 | `bits(T)`, `signed(T)` | A number type's width in bits (8 for `u8`, 64 for `int` and `float`, 32 for `f32`), and whether it holds negative values; see [Compile-time values](compile-time-values.md) |
 | `sizeof(T)` | The bytes a value of `T` takes as C lays it out, for the target being built: a number, a `bool`, a `ptr`, a C record, a struct of those or an `array` of them (E1636 for any other type); see [Compile-time values](compile-time-values.md#bits-signed-and-sizeof) |
+| `alignof(T)` | The target ABI alignment of `T` in bytes. It accepts the same types as `sizeof(T)`. See [Compile-time values](compile-time-values.md#alignof) |
 | `sendable(T)` | Whether a value of `T` may be sent to another thread or space; see [Crossing](../accel/crossing.md) |
 | `only_reads(f)` | Whether the function `f` was declared [`@reads`](decorators.md#the-facts): calls of it may run at the same time as one another. It is answered once every decorator has run, and not while one runs (E0108) |
 | `nullable(T)` | Whether `None` is a value of `T`, as the checker has it where `None` is given for a `T`: a str, bytes, a list, a set, a dict and a class (whose types `\| None` adds nothing to), a union one of whose members is `None` or one of those, and `None`'s own type. Never an int, a float, a bool, an enum's, a struct's or a tuple's |

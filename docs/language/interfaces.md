@@ -63,6 +63,11 @@ interface stands for the conforming class itself, so `-> Self` is satisfied
 by `-> Self` or by the class's own name. A method a base class gives counts,
 and is checked the same way.
 
+In a static requirement, `Self` can also appear inside a parameter or
+return type. If `Shape` implements `Factory[int]`, a requirement returning
+`tuple[Self, T]` promises `tuple[Shape, int]`. Naming the interface explicitly
+as `tuple[Factory[T], T]` keeps the first item an interface type.
+
 A method left out is E1281, and one given with other parameters or another
 return type is E1282, both reported at the class. A class may conform to
 several interfaces, and an interface may extend others: a class conforming to
@@ -359,11 +364,14 @@ with entry {
 ```
 
 - **Where it stands.** An impl that conforms a type stands in the module that
-  declares the type or in the one that declares the interface, an annex of
-  either included (see [Impl blocks](impl.md)), and nowhere else (E2108). A
-  type conforms to an interface once, by its bases or by one impl (E2109); to
-  a generic interface at each of several arguments, by an impl for each
-  (below).
+  declares the type or the interface. For a concrete class and an interface
+  with one concrete class argument, the module that declares the argument
+  may also provide the impl. For example, the module that declares `Span`
+  can supply `impl Source(Into[Span])`. A type alias for a closed class
+  identifies that same class and confers no ownership. Annexes belong to
+  their module (see [Impl blocks](impl.md)). An unrelated module gets E2108.
+  Each combination of a type, an interface and its arguments has at most
+  one conformance (E2109).
 - **Its methods belong to the conformance.** Through a bound (`[T: Shown]`)
   and through `dyn Shown` the conformance's methods run, and so they do when
   called by the interface's name, `Shown.show(x)`, which is never ambiguous.
@@ -480,6 +488,11 @@ with entry {
   conform, so `Duo(a=1, b=2)` has no `show` (E1030) and is no value of a bound
   `T: Shown` (E1283). A type that has a bounded conformance is copied for every
   argument it is given.
+- **An interface bound can use the type's own parameters.** In
+  `impl Crate[T: FirstItem[T]](FirstItem[T])`, the compiler checks the
+  implementation with `first()` returning `T`. For `Crate[Count]` to
+  conform, `Count` must provide `FirstItem[Count]`. A `first()` returning
+  `int` through `FirstItem[int]` cannot satisfy that bound.
 - **The impl restates every parameter, in order, by its own name**, and with
   nothing but a bound: `impl Duo[U: Shown](Shown)` is W3010. A list that bounds
   none (`impl Pair[T](Shown)`) says what `impl Pair(Shown)` says, W3057, and
@@ -647,9 +660,51 @@ with entry {
 ['b!', 'c'] ['#7', 'x'] [150.0, 2.5]
 ```
 
+A concrete type can implement a static interface for a family of inputs.
+In `impl Mark[T: Ordered](BuiltFrom[T])`, the argument to `make` determines
+`T`. The result always has type `Mark`. A bound such as `BuiltFrom[int]`
+selects this implementation because `int` satisfies `Ordered`.
+
+```jac
+obj BuiltFrom[A] {
+    static def make(data: A) -> Self abst;
+}
+
+obj Mark {
+    has text: str;
+}
+
+impl Mark[T: Ordered](BuiltFrom[T]) {
+    static def make(data: T) -> Mark {
+        return Mark(str(data));
+    }
+}
+
+def number[C: BuiltFrom[int]] -> C {
+    return C.make(42);
+}
+
+with entry {
+    print(Mark.make("ready").text, number[Mark]().text);
+}
+```
+
+```output
+ready 42
+```
+
+Each input parameter must occur in an interface argument. The implementation
+must provide its static methods directly. It cannot also define associated
+members, inherit a default method or coexist with another implementation of
+the same interface on that type.
+
 - **A type conforms to a generic interface at several arguments, an impl for
-  each** (`impl Span(Plus[Span])` beside `impl Span(Plus[float])`). A call
-  takes the conformance its arguments decide: the one whose parameters they
+  each** (`impl Span(Plus[Span])` beside `impl Span(Plus[float])`). An explicit
+  call such as `Plus[u8].plus(s, 2)` selects the implementation for `u8`
+  before checking the literal `2`. The same rule applies to `s.plus(2)` when
+  the declared type of `s` is `T` with a bound `T: Plus[u8]`. The receiver
+  must implement that instance. In a call without a specified instance,
+  the arguments select the conformance whose parameters they
   match exactly, else the one they fit. Where they do not decide (the
   interface's parameter stands in the result alone, `def toward -> T`), the
   type the result is given to decides: an annotated binding, a `return` of a
@@ -1102,6 +1157,15 @@ with entry {
 [1, 2, 3] ['p', 'q']
 ```
 
+A conditional implementation can also name the item type of its input.
+For example, in `impl Wrapper[S: Source](Source)`, the declaration
+`comptime Item: type = S.Item;` forwards the input's item type. A bound
+can also appear in an implementation such as
+`impl Wrapper[S: Source](Projected[tuple[int, S.Item]])`. Each concrete
+wrapper gets the methods of that implementation only when its input
+satisfies the bound. The method signatures and the interface's defaults
+use the same concrete item type.
+
 A class that leaves the member out is E1281, one that gives it what is no type
 E1053, and a method whose signature differs once the member is the class's
 type E1282. Where a declaration is checked, each type parameter's member is a
@@ -1166,6 +1230,13 @@ with entry {
 ```output
 first 3.0 m 3.0 m
 ```
+
+A generic class can use its type parameter as a type member. For example,
+in `struct Single[T: Shown](Graph)`, declaring `comptime Node: type = T;`
+makes `first` return `T`. The checker requires the declaration to establish
+every bound on `Graph.Node`. A separate `impl Single[T: Shown](Graph)` can
+supply that bound when the class itself accepts any `T`. Then only instances
+whose `T` implements `Shown` implement `Graph`.
 
 A parameter may borrow a type parameter's value, `def lent[J: Joinable](a: &J)`,
 or a type member, `def weight(n: &Self.Node) -> int abst;`, by one rule: where
@@ -1462,9 +1533,12 @@ so a call on the value, through a bound, by the interface's name and
 through a `dyn` runs them there as natively. A builtin type's conformance
 is built in a `cpython` space, where each call the compiler binds to it
 calls its function, and refused in a JavaScript space, where a builtin value
-is JavaScript's own (E5090). A sum is native code's on every host. A default there is compiled once for every conformer, so its call of
-a static function the interface requires, `Self.zero()`, is refused (E5090);
-`T.zero()` under a bound is compiled for each type, as natively.
+is JavaScript's own (E5090).
+
+A [sum](enums.md#sums-members-that-hold-fields) with an interface bound
+gets a concrete implementation for each type it takes. This lets a method
+call `T.zero()` under the bound. A default method calling a static function
+the interface requires as `Self.zero()` is refused (E5090).
 
 ## What is rejected
 
@@ -1488,7 +1562,7 @@ a static function the interface requires, `Self.zero()`, is refused (E5090);
 | E1188 | A static function an interface requires, called through a `dyn` or through the interface itself |
 | E1189 | `dyn` of an interface that requires static functions alone |
 | E1293 | A call of a method that several conformances of one interface at different arguments give, which nothing decides |
-| E2108 | An impl conforming a type stands in neither the type's module nor the interface's |
+| E2108 | The module does not declare the type, the interface or an eligible sole argument |
 | E2109 | A second conformance of a type to an interface at one argument |
 | E2110 | An impl that names several interfaces |
 | E2112 | An impl conforming a type holds what is neither a method nor a compile-time member |

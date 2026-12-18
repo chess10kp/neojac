@@ -430,7 +430,7 @@ Its guide: [toolchain/fmt](../toolchain/fmt.md) (`neojac docs toolchain/fmt`).
 Translate source in another language into Jac.
 
 ```sh
-neojac port [--strict] [--check [--json]] [-o <out>] [options] <path>...
+neojac port [--strict] [--check [--json] [--target <platform>]] [-o <out>] [options] <path>...
 neojac port --mapping <language>
 ```
 
@@ -438,6 +438,7 @@ neojac port --mapping <language>
 |---|---|
 | `--strict` | Refuse incomplete files without producing drafts |
 | `--check` | Preview complete translations, drafts, refusals and the project plan without writing files |
+| `--target <platform>` | With --check, preview Rust sources for one native platform only |
 | `--json` | With --check, print what would port and the plan as data |
 | `--explain` | Explain reuse of C and C++ source trees and interfaces, Rust import graphs and lowering, and Cargo plans |
 | `-o <out>` | Where to write, for sources outside a project: a .jac file for one source, else a directory (default: beside each source) |

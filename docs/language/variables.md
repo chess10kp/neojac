@@ -29,9 +29,15 @@ An assignment statement is an expression (the target) followed by `assignment`.
 | `(a, b) = e;` | Unpack: bind `a` and `b` to the two items of `e` |
 | `obj.field = e;` | Set a field |
 | `xs[i] = e;`, `d[k] = e;` | Set an item of a list or a dict |
-| `x += e;` | Augmented assignment: `x = x + e` |
+| `x += e;` | Read `x`, then evaluate `e` and update `x` |
 
 A target is a name, a field, an item, or a parenthesized tuple of targets. Anything else is E0142.
+
+Plain `=` evaluates the value once, then visits the targets from left to right. In
+`items()[key()] = value();`, the calls run in the order `value()`, `items()`, `key()`.
+This also holds when a setter handles the write. An augmented assignment such as
+`items()[key()] += value();` evaluates `items()` and `key()` once, reads the old item,
+then runs `value()` and writes the result to that same item.
 
 Assignment binds a name to a value; it never copies the value. After `ys = xs`, both names refer to
 the same list.
@@ -67,7 +73,10 @@ assignment, a branch, a loop's target, an unpacking, `:=`, `with ... as`, or aft
 
 - A local that holds either of two types is declared as their union: `v: int | str = 1`.
 - One that holds an `int` and a `float` is declared `x: float`.
-- `x = None` alone gives `x` no type (W1051). Declare it: `x: Point | None = None`.
+- `x = None` alone gives `x` no type (W1051). Use `x: Point | None = None`
+  if `x` can later hold a point. Use `x: None = None` if the only permitted
+  value is `None`. The same restriction applies to parameters, fields and
+  generic arguments declared as `None`.
 - An empty `{}` gives no element types (W1051). Declare them: `d: dict[str, int] = {}`.
 - A second annotation of a different type is E1196.
 
@@ -256,9 +265,46 @@ with entry {
 11 n 22 7 7
 ```
 
+### Reassignable functions with `glob def`
+
+A module-level `glob def` declares a global and the function it initially holds. The function
+is available before ordinary global initializers run. Assigning another value changes what future
+reads and calls of that name see. A value saved earlier still calls the original function.
+
+```jac
+glob original = handle;
+
+glob def handle(n: int) -> int {
+    return n + 1;
+}
+
+def replace(n: int) -> int {
+    return n + 3;
+}
+
+with entry {
+    handle = replace;
+    print(original(2), handle(2));
+}
+```
+
+```output
+3 5
+```
+
+The binding above has type `Callable[[int], int]`. A replacement must match the signature.
+This form takes a fixed set of positional parameters. For a dynamic binding, write
+`glob def:priv handle: any(n: int = 0) -> int { return n + 1; }`. The `any` applies to the
+global. The compiler still checks the initial function's parameters and return type. Use this
+form for defaults, variadic parameters, keyword-only parameters or an async function.
+
+The declaration belongs at the top of a hosted module. It can take an access tag on `def`
+and can have a separate `impl` body. It cannot be generic, decorated or delegated with `by`.
+A plain `def` still declares a function whose name cannot be reassigned.
+
 ### Initialization order
 
-A module's globals and the static fields of its archetypes (see [Fields](fields.md)) are given
+A module's remaining globals and the static fields of its archetypes (see [Fields](fields.md)) are given
 their values when the program starts, in the order they are written in the module, before its
 `with entry` code runs. An initializer may call functions and construct objects, and whatever it
 reads must already have its value: a global or static declared above it, or one that only a
@@ -379,8 +425,9 @@ with entry {
   later assignments, and its own assignments are seen outside. See [Functions](functions.md).
 - **Parameters are locals.** Assigning one rebinds it inside the function only; changing the object
   it refers to (`xs.append(1)`) is seen by the caller.
-- **An `except ... as e` name belongs to its clause.** Two clauses may use the same name for two
-  classes, and a name the function already uses as a local is refused there (E1453).
+- **An `except ... as e` clause can reuse a local in a cpython space.** The handler clears
+  that binding on exit. Other spaces require a fresh name (E1453). Two separate clauses
+  may use the same fresh name. See [Exceptions](exceptions.md).
 
 ```jac
 glob calls = 0;
@@ -563,5 +610,5 @@ with entry {
 - **Unpacking needs parentheses**, on the target and on a tuple value: `(a, b) = (b, a);`.
 - **Module globals are declared** with `glob`. An assignment at a module's top level is not a
   statement the grammar has.
-- An `except ... as` name does not replace a local of the same name; it is refused.
+- Outside a cpython space an `except ... as` name must be fresh.
 - `int`, `str`, `list` and the other type words cannot be assigned (they are keywords).

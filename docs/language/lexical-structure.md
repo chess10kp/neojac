@@ -368,7 +368,8 @@ def count -> int {
 
 ```ebnf
 stmt ::=
-    type_alias
+    "asm" asm_block
+    | type_alias
     | jsx_element ";"?
     | comptime_stmt
     | import_stmt

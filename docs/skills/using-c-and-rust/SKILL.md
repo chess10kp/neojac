@@ -86,7 +86,8 @@ Buffers and pointers, as above: a `bytearray` argument lets C write in place; `&
 variable's address for one call to a pointer C may write through, and `&x` does to one it only
 reads through (`ptr[T] | &T`, a header's `const T *`); `None` is C's `NULL` for any pointer
 parameter; memory from `calloc` is a `ptr[T]`, indexed unchecked, freed by
-C's `free`, its size `sizeof(T)` (`import from jaclang.comptime { sizeof }`); `p.view(n)` is a bounds-checked view, indexed (never iterated) with
+C's `free`. Import `sizeof` and `alignof` from `jaclang.comptime` for a type's size and alignment
+in bytes on the target. `p.view(n)` is a bounds-checked view, indexed (never iterated) with
 `range(len(v))`. A Jac `list` is not a C array: copy into C memory. Where C keeps an address
 after the call, use `pin(x)` (`neojac docs pin`); to give C a Jac object as a callback's user
 data, `hold(obj)`, taken back in the callback by `held[T](p)` (a `TypeError` for an address C
@@ -183,6 +184,12 @@ whose drop runs code is dropped where an `own` local's scope ends; a local or a 
 ownership annotation holds one as a managed place, from which no `own` binding takes it (E1637). A call that waits in C or Rust is written as a task, `wait flow gate.pass(ms)` or
 `flow nap(ms)`, so that the program's other threads run meanwhile: called with no `flow`, foreign
 code keeps the program's lock. `neojac docs Rust module` has what crosses.
+
+For an imported trait's static method, put the trait bound on the type parameter.
+With `import from std.default { Default }`, write
+`def made[T: Default] -> T { return T.default(); }`. Calling `made[u32]()` returns
+zero. Use a conditional implementation such as `impl Meter[T: Default](Default)`
+when a generic type needs the same bound on its field.
 
 4. **Call Jac from C.** A wire gives a C module a Jac function by name
    (`jhelp --> shapes.shapes { jhelp_scale }` for the project's own C file), and the C includes

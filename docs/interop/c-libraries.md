@@ -487,14 +487,21 @@ j a c -1
 
 A width after a field's type makes it a **bit-field**, as C's `unsigned ready : 1;`. Its type is
 an integer type, or `bool`, at least that wide (E2263), and its width an integer literal (E0181).
-A run of bit-fields packs into units of their type, and one that would cross its unit's end starts
-the next, as the Itanium and AAPCS layouts place it. Reading one gives its bits as its type,
-sign-extended for a signed type; writing one writes its bits and keeps the rest of its unit,
-truncating the value as C does. A bit-field named `_` only pads, as C's unnamed one does:
-`_: u32: 3` is `unsigned : 3;` and `_: u32: 0` is `unsigned : 0;`, which closes its unit. Any
-number of them stand in one record, and none is a field a program reads or makes the record with.
+The target's C layout determines how fields share a storage unit. Windows reserves
+whole units and starts a new one when the storage size changes. On Linux AArch64,
+unnamed bit-fields contribute to the record's alignment. Reads sign-extend signed
+fields. Writes truncate the value to the field width and preserve neighboring bits.
+An unnamed field only pads. For example, `_: u32: 3` corresponds to `unsigned : 3;`,
+and `_: u32: 0` to `unsigned : 0;`. A record can have several unnamed fields.
 A struct and a union have bit-fields too, laid out the same way
 ([Structs](../language/structs.md#bit-fields)); any other archetype has none (E2262).
+
+In a record declared with `@packed` or `@packed(n)`, the target also determines
+whether bit-fields may cross a storage unit. For example, a three-bit field followed
+by a 64-bit field under `#pragma pack(1)` occupies nine bytes on Linux x86-64.
+Reading or writing the second field preserves the first three bits. Windows starts
+a separate unit when the field type changes size. The C module reader and
+`neojac port` check every offset, the size and the alignment against Clang.
 
 A field of type `array[T, N]`, `T` a number, a pointer, a C function pointer
 (`Callable[[P], R] | None`), a C record, a Jac struct of plain C data or an array of these,
@@ -727,7 +734,7 @@ memory from C's allocator. See [pointers and native memory](pointers-and-native-
 
 ## Callbacks
 
-A `Callable[[P, ...], R]` parameter or record field is a C function pointer. A named Jac
+A `Callable[[P, ...], R]` parameter, C global or record field is a C function pointer. A named Jac
 function of that signature is passed as it is, and C calls it:
 
 ```jac
@@ -974,6 +981,11 @@ function-pointer field is: a read gives the function C holds there, or `None` wh
 address. The item's type must admit `None`, since C memory may hold `NULL`, and its signature must
 be one C has: `ptr[Callable[[i32], i32]]` or `ptr[Callable[[list[int]], int] | None]` indexed is
 E1152.
+
+A global declared in an `import from c` block holds the same pointer as its C counterpart.
+For `glob:priv hook: Callable[[i32], i32] | None = None;`, assigning `hook = tripled;`
+writes the C address of the named function. A read of `addressof(hook)[0]` then gives the
+function. Writing `None` through that pointer makes `hook is None` true.
 
 ```jac
 import from c {

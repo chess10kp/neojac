@@ -54,6 +54,12 @@ Between the colons of a typed form goes one of:
    destination's incoming edges. A node keeps both lists in the order the
    edges were made, which is the order edge references return.
 
+In a two-way connection the first edge is attached before the second
+constructor runs. Both constructors use the same two node values. A
+`return` in a constructor argument's `do` block leaves the enclosing
+function. If it runs during the second construction, the first edge
+stays attached.
+
 **The value of a connect expression is its right operand,** with the right
 operand's type, in every form (`a <++ b` is `b`, not `a`). That makes two
 idioms work:

@@ -557,11 +557,15 @@ Spot(name='s0', marks=[0, 0]) Spot(name='s1', marks=[1, 1]) s2 None
 [(0, 'a'), (1, 'b')] ['b', 'a']
 ```
 
-Natively and on wasm32 an iterator of structs is not yet given where its items would be read as
-words (E5090): an `any` converted to an `Iterator[P]`, an `Iterable[P]`, `iter()` of a set or a
-dict's view of structs, and an async generator of structs. In a node and a cpython space a struct is an object,
-and an iterator of structs is an iterator of objects, each item copied where the language copies:
-every form above is built there.
+An `Iterable[P]` parameter can take a list or generator of structs. A loop such as
+`for point in points { total += point.x; }` reads each struct by value. An item supplied
+through `any` must be a `P`. A different type or `None` raises `TypeError` at the step that
+reaches it. A struct with a borrowed field keeps that borrow when passed through a loop.
+
+Natively and on wasm32, E5090 still applies to converting an `any` to an `Iterator[P]`,
+calling `iter()` on an `Iterable[P]` parameter, a set or a dict's view of structs, and
+using an async generator of structs. In a node or a cpython space a struct is an object.
+Those spaces support each of these forms and copy each item where the language calls for a copy.
 
 ## Generator expressions
 

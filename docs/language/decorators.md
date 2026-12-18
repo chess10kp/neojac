@@ -46,7 +46,14 @@ with entry {
 ```ebnf
 decorators ::= ("@" atomic_chain)*
 
-decorated ::= global_vars | test_decl | ability | enum_decl | impl_def | archetype
+decorated ::=
+    ("@" atomic_chain)* (archetype | ability)
+    | global_vars
+    | test_decl
+    | ability
+    | enum_decl
+    | impl_def
+    | archetype
 
 global_vars ::= decorators "glob" ("*" | access_tag global_var ("," global_var)*) ";"
 ```

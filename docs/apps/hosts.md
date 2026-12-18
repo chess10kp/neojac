@@ -564,8 +564,12 @@ What differs from a native space:
 
 - **Imports are CPython's.** `import os;` is CPython's `os`, a Python package from the project's
   environment is imported as Python, and a `.py` file in the space is a module of it, wired in and
-  shipped as it is (`space svc: cpython { api | helper; }` with `helper.py`): `helper ++> api
-  { shout }` binds its `shout`, and `helper ++> api;` the module, read as `helper.shout`.
+  shipped as it is. For `space svc: cpython { api | helper; }` with `helper.py`,
+  `helper ++> api { shout }` binds its `shout`, and `helper ++> api;` binds the module,
+  read as `helper.shout`. A function in `helper.py` can import a Jac module in the same space
+  when it runs. Importing `pkg.child` runs a retained `pkg/__init__.py` before `child.jac`.
+  CPython reuses the package after a successful import and retries a failed initializer on
+  the next import.
 - **A name of Python's `builtins` is Python's.** `compile`, `exec`, `eval`, `breakpoint`, `__import__`,
   and `__builtins__`, which every Python module has, are read and called as Python reads and calls
   them, where nothing of the program declares the name. Natively and on a JavaScript host they are
@@ -580,9 +584,9 @@ What differs from a native space:
   calls is made just above that code, and one a global's value or another module's code reaches
   is made with the module. So `importlib.reload` of a module runs its code again as Python does: a
   `def` below code that raises is left as it was, one above it made anew. Natively and on a
-  JavaScript host every declaration is made before any of the module's code. A module the space's
-  loader makes when it is first imported (`importlib.import_module("kit.drawer")`) reloads; one
-  the program starts with has no `__spec__` yet, so its reload raises `ImportError`.
+  JavaScript host every declaration is made before any of the module's code. The space's
+  loader supplies a `__spec__` for modules loaded at startup and for those first loaded by
+  an import. Both support `importlib.reload`.
 - **A module is a value**: a name bound to a module, or a submodule named through its package, is
   Python's module object, so `getattr(m, "f")`, `vars(m)` and `mock.patch.object(m, "f", ...)`
   take the module itself, and a dunder the module does not declare (`m.__doc__`, `m.__file__`)
@@ -602,7 +606,10 @@ and jobs. A call it makes of another space blocks until the reply, and a stream 
 with `for`, as in a native one ([Crossings](crossings.md)).
 
 `neojac emit-py <space> -o <dir>` writes a cpython space's code objects and, in `<dir>/py/`, each
-module as Python source.
+Jac module as Python source. Python files kept in the project travel with the space at their
+import paths under `<dir>/`, with their source encoding and line endings intact. The compiler
+follows the project's import wires through these files and includes package initializers. A
+function-local import still runs only when Python reaches it.
 
 An app that runs a cpython space alone is `dist/<app>/`: the launcher `dist/<app>/<app>`, and
 beside it `dist/<app>/@app/`, which holds the code (`@app/py/`, `@app/__main__.py`), CPython

@@ -86,8 +86,8 @@ The same functions run in the kernel and in ordinary code.
   reads the items that follow it, as C++'s `f(ps)` does. Such an array is held
   by a local: a field of a struct, an `obj` or a sum's member that would hold
   one is `E1651`, and `in` over it is `E1111`, as over any array.
-- `N` is a compile-time int above 0 (`E1421`): a literal, a `comptime` name, or
-  arithmetic on them, as a tensor's dimension is. A run-time value is `E0033`.
+- `N` is a nonnegative compile-time int (`E1421`). It may be a literal, a `comptime`
+  name or arithmetic on them. A run-time value is `E0033`.
   A global whose value is compile-time data counts it, written `_`
   ([below](#data-in-the-image)).
 
@@ -118,6 +118,31 @@ that works everywhere.
 A literal index outside the array is a compile error (`E1412`). Any other index
 is checked when the program runs (`IndexError`), and a negative one is out of
 range, as in a tensor.
+
+An empty array such as `array[u32, 0]` has size zero and the alignment of
+its element type. It has no valid index. This makes an empty field useful
+for aligning a record. The field takes no space and the next field can
+start at the same offset. The type `array[u32]` omits the length entirely
+and follows the [C rules for an array of no length](#an-array-of-no-length).
+
+```jac
+import from jaclang.comptime { alignof, offsetof, sizeof }
+
+struct AlignedBytes[T] {
+    has marker: array[T, 0],
+        payload: array[u8, 3];
+}
+
+with entry {
+    print(alignof(AlignedBytes[u32]), sizeof(AlignedBytes[u32]));
+    print(offsetof(AlignedBytes[u32], "payload"));
+}
+```
+
+```output
+4 4
+0
+```
 
 ```jac
 struct V2 {
@@ -481,7 +506,8 @@ with entry {
   is `E1235`.
 - **The length is counted where it is written `_`**: `array[u8, _]` is as long as the value.
   `_` is for such a global alone: a global with no value or with a value made as the program
-  runs, an empty list, and a parameter's or a local's type each need the number (`E1421`).
+  runs and a parameter's or a local's type each need the number (`E1421`).
+  An empty list or empty bytes give length zero.
 - **An address is data too.** `addressof(g)` of a global held in place, `ptr(f)` of a named
   function whose parameters and result are numbers and pointers, and `None`, no address, are
   compile-time values in such an array, so the image holds a table of strings or a table of
@@ -525,7 +551,7 @@ with entry {
     b = array[f32, 3](1.0, 2.0);
     c = a[4];
     s = array[simd[f32, 4], 2]();
-    z = array[f32, 0]();
+    z = array[f32, -1]();
     n = 3;
     r = array[f32, n]();
     pair()[0] = 3.0;
@@ -539,7 +565,7 @@ with entry {
 | `E1235` | `array[f32, 3](1.0, 2.0)` | an array is made of no value, one value, or as many as it holds |
 | `E1412` | `a[4]` | a literal index outside the array |
 | `E1420` | `array[simd[f32, 4], 2]` | an array holds numbers, structs of plain data or arrays |
-| `E1421` | `array[f32, 0]` | an array holds at least one element |
+| `E1421` | `array[f32, -1]` | the length cannot be negative |
 | `E0033` | `array[f32, n]` | the length is a compile-time int |
 | `E1504` | `pair()[0] = 3.0` | the call's result is a temporary copy |
 | `E1110` | `a < a` | arrays compare with `==` and `!=` alone |

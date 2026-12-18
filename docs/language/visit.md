@@ -36,11 +36,13 @@ visit_stmt ::= "visit" (":" expression ":")? expression (else_stmt | ";")
 1. The target expression is evaluated. It is a node, an edge, or a list of
    nodes or edges. Most often it is an edge reference such as `[-->]`
    ([Edge references](edge-references.md)).
-2. Its items are added to the queue of the walker the ability is running for:
+2. If a position is present, its expression runs once after the target.
+   If that expression leaves the ability, nothing is queued.
+3. Its items are added to the queue of the walker the ability is running for:
    `self` in a walker's ability, `visitor` in a node's or an edge's ability. A
    list's items are added in list order. A single node or edge is added as one
    item. An optional node that is `None` adds nothing.
-3. The ability carries on with its next statement. `visit` does not move the
+4. The ability carries on with its next statement. `visit` does not move the
    walker and does not end the ability.
 
 The walker moves when every ability for the place it is at has finished. It

@@ -14,7 +14,7 @@ that is one of its members with that member's fields.
 ## Syntax
 
 ```ebnf
-enum_decl ::= decorators "enum" access_tag NAME ("[" type_params "]")? (":" atomic_chain | "(" atomic_chain ("," atomic_chain)* ")")? ("{" (enum_member "," | module_code)* "}" | ";")
+enum_decl ::= decorators "enum" access_tag NAME ("[" type_params "]")? (":" atomic_chain | "(" conformance_list ")")? ("{" (enum_member "," | module_code)* "}" | ";")
 
 enum_member ::= NAME ("(" member_fields ")")? ("=" expression)?
 
@@ -516,14 +516,17 @@ with entry {
 [3.0, 6.0, 0.0] Shape.Circle(r=1.0) True True
 ```
 
-- **A sum is a value, held in place and copied where it goes, exactly as a
-  [struct](structs.md) is**: assigning, passing, returning and storing one
-  copies it, and a field of an `obj` or a struct, or an item of a list, of a
-  sum's type holds it in place. A member's fields are typed, owned and dropped
-  as a struct's fields are: a reference one holds is counted in every place
-  that holds the sum. Natively a sum is a 4-byte tag followed by the storage
-  of its largest member, laid out as C lays out a tag followed by a union of
-  structs.
+A sum has a tag identifying its member and the fields of that member.
+Native, JavaScript and CPython spaces all use the same value semantics.
+Assigning, passing by value, returning or storing a sum copies it as a
+[struct](structs.md). Given `b = a;`, changing `b.r` inside a
+`Shape.Circle` case leaves `a.r` alone. A nested struct also copies by
+value. A field holding an object reference still refers to the same object.
+
+Native code stores a 4-byte tag followed by space for the largest member,
+laid out as C lays out a tag followed by a union of structs. JavaScript and
+CPython use private tagged records. Their storage has no foreign ABI
+guarantee.
 - **Making one**: `Shape.Circle(r=1.0)` or by position, `Shape.Circle(1.0)`,
   checked as a struct's construction is, a field with a default left out as
   it may be. A member with no fields is `Shape.Empty`, with no parentheses.
@@ -538,7 +541,11 @@ with entry {
 - **A `match` whose subject is a sum covers every member, or ends with a case
   that takes what is left** (`case _:` or a capture); one that does not is
   E1292, which names the members left out. A case covers its member when it
-  has no guard and its sub-patterns take every value.
+  has no guard and its sub-patterns take every value. Several unguarded
+  cases can also cover a member together. For fields that hold sums, the
+  checker considers each combination of their members. Matching both
+  `Pair.Both(Label.Blank, _)` and `Pair.Both(_, Label.Blank)` still leaves
+  `Pair.Both(Label.Mark(_), Label.Mark(_))` uncovered.
 - `==` and `!=` compare the member and then its fields, as a struct's equality
   compares its fields, and a sum is hashed likewise, so it is a dict's key or a
   set's member where its fields hash. `str` and `repr` give `Shape.Circle(r=1.0)`
@@ -551,8 +558,8 @@ with entry {
   looked up by name (`Shape(1)`, `Shape["Empty"]`, E1184). `members(Shape)` of
   `jaclang.comptime` gives its members at compile time, as any enum's, each
   with its `.name`.
-- Methods are written in a sum's body as in any enum's, and `self` there is
-  the value.
+- Write methods in a sum's body as in any enum's. A parameter `self: Self`
+  receives a copy. To change the caller's value, write `self: &mut Self`.
 - **A member's field is written in place where the subject is narrowed to
   it**, `case Shape.Circle(): s.r = 2.0;`, exactly where it may be read, as a
   struct's field is written: what the field held is let go of, and the value
@@ -608,10 +615,53 @@ the type given derives from it (E1053 otherwise), and by an interface, the sum
 is checked where it is declared against its bounds and copied for each type it
 is given, which must conform (E1283).
 
-A sum is built natively: in a `cpython` or JavaScript space it is refused
-(E5090), as are a compile-time value parameter on a sum's type parameter, a
-`Callable` or borrowed field of a member, and a sum in a
-[kernel](../accel/kernels.md).
+### Shared borrows in members
+
+A member can borrow a record through a field such as `item: &T`. Copying
+the sum keeps that reference. The record must live until the last use of
+every copy that borrows it.
+
+```jac
+struct Gauge {
+    has n: int;
+}
+
+enum Selection[T] {
+    Found(item: &T),
+    Missing,
+}
+
+def select_gauge(g: &Gauge) -> Selection[Gauge] {
+    return Selection.Found(&g);
+}
+
+with entry {
+    gauge = Gauge(42);
+    selected = select_gauge(&gauge);
+    other = selected;
+    match other {
+        case Selection.Found():
+            print(other.item.n);
+        case _:
+            print("missing");
+    }
+    gauge.n += 1;
+    print(gauge.n);
+}
+```
+
+```output
+42
+43
+```
+
+Moving the increment before the match would change the gauge while
+`other` still borrows it (E1303). Assigning through `other.item.n` would
+write through a shared borrow (E1320). Returning a selection that borrows
+a local gauge would let its reference escape (E1306).
+
+E5090 rules out a compile-time value parameter on a sum, a `Callable` or
+`&mut` field of a member, and a sum in a [kernel](../accel/kernels.md).
 
 ## What is rejected
 

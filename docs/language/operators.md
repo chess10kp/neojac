@@ -375,9 +375,10 @@ None None
 7 [8] 3
 ```
 
-A call through `?.` is `None` where the object is, and the method's call otherwise:
-`n?.show(1)` calls `show` only on a node. Each `?.` guards its own step alone: `n?.next.val` is
-`(n?.next).val`, so write `n?.next?.val` to stop at the first `None`.
+The receiver runs once. When it is `None`, `n?.show(value())` skips both `value()` and
+`show`. Likewise `xs?[index()]` skips the index, and a slice skips its bounds and step.
+Each `?.` guards only its own step. Write `n?.next?.val` to stop at the first `None`.
+The expression `n?.next.val` means `(n?.next).val`.
 
 ## A value or a default: `??`
 

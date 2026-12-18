@@ -325,14 +325,15 @@ frameworks = ["CoreFoundation"]    # macOS frameworks its code calls
   lists its Jac here. They are the module's code as its C was, never a space's: a program, an
   extension module or a Node addon built from the module links them with the sources that stay,
   and no npm tree's space takes them, whatever the tree's `files` names. A program built from
-  the module itself (`neojac build <dir>`, `neojac run <dir>`), whose `main` is its C, starts
-  the Jac runtime in the program's constructors, before `main` runs, and has no `main` of Jac's:
-  the Jac modules' state is made as a Jac program's is, and C calls them as it calls any
-  function. Once its `main` is Jac (port writes C's `main` as a function its module's
-  `with entry` calls), the program is entered by the one module of `jac` that has an entry, as
-  a Jac program is by its main module, and `neojac run <dir>` runs it as it ran the C: the same
-  arguments, output and status. Two modules of `jac` with an entry, or none in a table with no
-  source left, is E5132. C modules are not built for wasm32 (E5090).
+  the module itself (`neojac build <dir>`, `neojac run <dir>`) starts the Jac runtime before
+  a native `main`. Bare `with entry` blocks in the listed Jac modules run at startup. Clang
+  identifies the definition of `main` for the selected target.
+  When port translates `main`, it writes a function and calls it from `with entry:__main__`.
+  This identifies the program's entry even when other modules have startup blocks.
+  A native `main` and a named Jac main together, or named main blocks in multiple modules,
+  produce E5132. If neither is present, one module with a bare entry can start the program.
+  Ambiguous bare entries and a table with neither sources nor an entry also produce E5132.
+  C modules are not built for wasm32 (E5090).
   Port preserves the language of the module’s public headers. If a source uses a different
   language, port writes `language = "c++"` or `language = "c"` under the translated file’s
   table. For example, `[files."embed.jac"]` can read `<memory>` as C++ while Jac callers keep
@@ -627,13 +628,13 @@ of it.
   copy and its destructor; and each class a bound member's signature names, by the same rule,
   so that what a call gives has its class. A Jac class deriving a C++ class has every virtual
   function a subclass may define.
-- **Dynamic access to a bound C++ static method** (including a constructor's factory)
-  uses the names looked up dynamically across the Jac program. For example, calling
-  `cls.make_i32(42)` through an `any` keeps that bound overload available without requiring
-  a definition for an unused default constructor. A computed attribute name can select any
-  public factory, so all bound factories must then be linkable. Shared libraries and programs
-  that expose Jac objects to Python also keep every bound factory. A name computed at runtime
-  cannot add declarations to the C++ module's interface.
+- **Dynamic access to bound C++ methods** uses the names looked up across the Jac program.
+  Calling `cls.make_i32(42)` and then `item.get()` through `any` keeps that factory and
+  instance method available. Other bound methods need definitions only if the program uses
+  them, for example through a direct call or virtual dispatch. A computed attribute name
+  can select any public method, so all bound methods must then be linkable. Shared libraries
+  and programs that expose Jac objects to Python also keep every bound method. A name
+  computed at runtime cannot add declarations to the C++ module's interface.
 - **A C++ union with a constructor or other C++ members** uses the same native object
   interface as a C++ class. C++ constructs and copies it, and a function can take or return
   the union by value. Read only its active member. A union cannot serve as a base class.
@@ -693,7 +694,7 @@ Nothing needs to be `extern "C"`.
 | C++ | Jac |
 |---|---|
 | A class | An `obj`, its methods called as Jac's: `r.area()`, `Figure.alive()` for a static one |
-| A constructor | `C.make(args)`; a class that declares none has `make()`. A class with a static method `make` of its own keeps that name for the method, and names its constructors by their parameters, always: `make_()` for the default one, `make_i32(n)` for `C(int)`. `C()` is the default constructor, where the class has one the interface binds, one C++ declares as a template whose parameters all have defaults among them (`std_unique_ptr[C]()` is an empty one); a call of the class with arguments, where it is no aggregate (below), or of one with no default constructor, is E1621 |
+| A constructor | `C.make(args)` calls a constructor. If a static method already has the name `make`, constructors take names such as `make_()` and `make_i32(n)`. For `C()`, Clang selects the constructor for a call without arguments. It can be a template such as the one that makes an empty `std_unique_ptr[C]()`, or a constructor such as `explicit C(unsigned reserve = 0)` whose defaults the interface can supply. E1621 reports an unavailable or ambiguous default, or arguments passed directly to a class outside the aggregate case below. |
 | An aggregate: a class with no constructor of its own and no base, whose fields each have a name and are neither bit-fields nor arrays (`struct Entry { std::string name; bool on; int weight = 3; };`) | A call of the class with its fields' values, in their order or by their names, as a Jac `obj` is made: `Entry(name, True, i32(30))`, `Entry(name=n, on=True, weight=i32(30))`, which C++ makes as `Entry{name, true, 30}` does. Every field is given: one C++'s list leaves out is given the value its initializer has. A field of class type is passed by value (below). A reference field can take an lvalue of class type. The aggregate borrows the object for its lifetime, so the object must outlive it. A temporary cannot supply the reference. An aggregate that borrows a field cannot change owners through `disown()` or `adopt()` because the raw handle would lose the borrow’s lifetime (E1306). It is bound where the program names the class; where a field's type is one the interface does not bind, the class is made by `Entry()` alone |
 | A constructor template a call deduces a parameter of, of a class of a library's own | A member template named `make` (named by its parameters' pattern where the class has several), its how `c`: a program writes its instance with every template argument, `Global[Object].make[Object](isolate, o)`, which the asking module's unit declares as a function that gives `own Global[Object]`, made by `new` from the arguments; in a constructor's opening statement (`self.f = Global[Object].make[Object](...)`) the unit that defines the constructor's shim makes the member from the arguments in place, C++ choosing the instance. When the constructor takes a pack and default construction supplies no arguments, write the ordinary constructor call, for example `Wrap[i32].make()` |
 | Any other constructor template | Each instance the program's C++ or its port names, a constructor named by its parameters, `make_` and their pieces, even where it is the class's one constructor: `std::string s(p)` is `std_string.make_ptr_i8(p)`; the constructors the class declares are named among themselves, so an instance a reading makes changes none of their names |
@@ -717,6 +718,7 @@ Nothing needs to be `extern "C"`.
 | A fixed array field of a class (`unsigned table[4]`, `int rows[2][3]`) | A getter lends a pointer to the first element in the object (`ptr[u32]`, `ptr[array[i32, 3]]`). Writing `book.table[i] = n` changes the object's element. The array itself cannot be replaced. Const and volatile arrays and arrays whose elements have no typed pointer binding are left unbound. |
 | A `va_list` or `va_list *` parameter | `VaList` or `ptr[VaList]`, including when a member takes the active list from a variadic function. Pass `ap` for `va_list` or `addressof(ap)` for `va_list *`. The list belongs to that invocation. |
 | A pointer parameter or result | Typed as C++ types it: `int *` is `ptr[i32]`, `napi_value` (`struct napi_value__ *`) `ptr[napi_value__]`, `X **` `ptr[ptr[X]]`; a C record no header of the module declares is declared by the interface (`obj napi_value__;`), one type across the program with C's |
+| An integer or floating-point reference parameter of a C++ method implemented in Jac | Both `int&` and `const int&` use `ptr[i32]`. Pass `addressof(n)` and read the value with `p[0]`. A `const` reference can observe writes to the same variable through a mutable argument. Only write through the mutable parameter. For an imported method with a native body, the ordinary binding takes a `const int&` by value. |
 | A parameter that is a reference to a class (`const C&`, `C&`, or an alias such as `using Ref = C&;`) | A borrow, `c: &C`. C++ receives the original object with the reference’s declared qualifiers. Assignment through the reference is `op_assign`. |
 | A parameter that is a class by value (`int take(Mark m)`) | A borrow, `m: &Mark`, of which C++ takes its copy. A class a program cannot copy (`void keep(std::unique_ptr<Mark> m)`) is moved from, as a parameter that takes it by `&&` is given: the Jac object is left as C++ leaves one moved from. A member that takes by value a class a program neither copies nor moves is not bound |
 | A record C could declare (a C struct, or a record of an `extern "C"` block), by value, reference or pointer | The C record, one type across the program by its tag and members. Pass the record by value for `R`. For `R *`, `R &`, `const R &` and `R &&`, pass its address, `addressof(record)`, as a `ptr[R]`. A `const R &` parameter can observe updates through another parameter. A mutable reference can change the original record. Keep the storage live for every use |
@@ -733,6 +735,15 @@ Nothing needs to be `extern "C"`.
 | A `constexpr` function a header declares and does not define (`constexpr bool IsSep(const char c) noexcept;`, defined in one source file) | Not bound: it is inline, so C++ calls it only in the file that defines it, and no definition written elsewhere can be `constexpr`. A ported source that defines it has it as its own function |
 | A function template of a header library | `f_[A, B](args)`, the instance `f<A, B>`, made for the program ([below](#function-templates)) |
 | A class template of the module | `T[A, B]`, the class `T<A, B>` by its template form, made for the program ([below](#class-templates)); a Jac class may derive one made with itself (CRTP, below); the standard library's are `libcxx`'s |
+
+If two overloads would have the same Jac name because a class pointer
+and a reference both name the class, the differing parameters keep the
+way C++ passes them. For example, the overloads of `pick(int, ...)` on
+`Item *`, `const Item *`, `Item &` and `const Item &` become
+`pick_i32_ptr_Item`, `pick_i32_ptr_const_Item`, `pick_i32_refmut_Item` and
+`pick_i32_ref_Item`. A typedef of `const Item` has the same effect.
+The port calls the overload Clang selected, including when constructing
+an object.
 
 When a C++ overload returns a reference to a const number or character, port uses
 the address of that element in the original object. For example, `&text[i]` on a
@@ -764,6 +775,10 @@ as a call of a Jac generic method may ([Generics](../language/generics.md)): `o.
 - **Its type arguments are Jac types**, as the interface writes C++ types: a class of the module, a
   `libcxx` class, a number type (`i32` for `int`, `int` for a 64-bit integer, `float` for
   `double`), or `None` for `void`: `c.settled[None](True)` is `c.settled<void>(true)`.
+- **An enum argument keeps its declaring namespace.** If Clang deduces
+  `alpha::Reloc::ID` and `alpha::Code::ID` for a parameter pack, `port` can write
+  `reader.combine[alpha_Reloc_ID, alpha_Code_ID](a, b)`. This selects the same
+  specialization even when both enums use the same integer type.
 - **A type argument says what C++ instantiated**: `T` is the type by value, `&T` is
   `const T &` and `&mut T` is `T &`, as a def's parameter given to C++ is read.
   `said.emplace_back[std_string](s)` is the instance for an rvalue, which moves `s` into the
@@ -772,7 +787,7 @@ as a call of a Jac generic method may ([Generics](../language/generics.md)): `o.
   for a `const` string. A number given by reference is its place, a `ptr`:
   `duos.emplace_back[&mut i32, &mut i32](addressof(a), addressof(b))` takes the addresses of
   two `i32` locals, as port writes an `int` local whose address C++ takes.
-- **A `const` in a type argument is written `const[T]`**, there and nowhere else
+- **A `const` in a type argument is written `const[T]`**
   ([E1652](../reference/diagnostics/e16.md#e1652)), and names another instance, as in C++:
   `b.data[const[i8]]()` is `data<const char>`, `b.data[i8]()` is `data<char>`. What the instance
   gives is typed as Jac types it, `ptr[i8]` for a `const char *`. A type argument whose const
@@ -795,6 +810,10 @@ as a call of a Jac generic method may ([Generics](../language/generics.md)): `o.
   and a call with none the plain member. With `void reset()` beside `template <class S> void
   reset(const Box<S> &)`, as v8's `PersistentBase<T>` has `Reset()` beside `Reset<S>(...)`,
   `g.reset()` is the plain one and `g.reset[i32](b)` the template's instance.
+  If two templates still have the same name after including their parameter types,
+  a different template argument count distinguishes the later one. For example,
+  `make_T0_args_1_to_4` takes one required template argument and up to three more
+  with defaults. A trailing template parameter pack adds `_pack` to this suffix.
 - **An operator template and a conversion template are member templates too.** An operator
   template is named `op_`, the operator's word and its parameters' types as the template writes
   them: `template <class U> Box &operator=(const U &)` is `b.op_assign_T0[float](3.5)`. A
@@ -1025,12 +1044,25 @@ type, or `None` for `void`: v8's `Maybe<void>` is `Maybe[None]`). It is the modu
 constructors, methods and operators bound as any class's are. The program's build makes each
 instance the program names, whether or not the module's C++ reaches it.
 
+Before exposing an operation that destroys an instance or passes it by value,
+neojac asks Clang to check the destructor, including cleanup of members and bases.
+For example, a header can declare `Stock` without defining it and still provide
+`Item<Stock>` with a `Stock *` field. If `~Item()` calls `ptr->release()`, that
+operation needs the definition of `Stock`. The interface skips overloads that
+need this destruction and can still bind an overload taking `const Item<Stock> &`.
+
 A class in an anonymous namespace belongs to its translation unit. A class or function
 template instantiated with that class belongs to the same unit. For example, the C++ code
 for `Wrap[Entry].make()` and `std_make_unique_T1[Entry]()` shares the unit that defines
 `Entry`'s virtual methods. Two sources that include the same header declaring such a class
 each get their own `Entry` and instances, under their own C++ standard and preprocessor
 definitions.
+
+Two translation units that include the same installed header share a Jac enum for each
+externally visible C++ enum it declares. For example, a method that takes `Base::Linkage`
+accepts a value of that enum from another file. If preprocessor settings give a member
+different values in the two units, neojac reports E5133. An enum in an anonymous namespace
+has internal linkage, so each translation unit gets its own type and values.
 
 An instance has the members of the class body C++ picks for its arguments: the template's, or a
 specialization's the header writes, partial (`template <Weighed T, int N> class Buf<T, N>`) or
@@ -1277,11 +1309,11 @@ figure/4/9 4
   class has no `init`, the base's constructor that takes no arguments makes the part, before
   `init`'s body runs (after the fields' defaults and before `postinit` where there is no
   `init`); where the base has none, that too is E2335.
-- **The C++ part is a subclass of `C`** whose overrides of every virtual method of `C` and its
-  bases call the Jac object's method of that name. A method the Jac class does not override, and
+- **The C++ part is a subclass of `C`** whose overrides call the Jac object’s method of
+  the same name. A method the Jac class does not override, and
   `super.area()`, run C++'s own definition. A pure virtual method the Jac class does not
   override raises `NotImplementedError` when called.
-- **A virtual method that is not public is forwarded too.** A `protected` one, pure or with a
+- **Protected virtual methods are forwarded too.** A `protected` one, pure or with a
   definition of its own (napi's `AsyncWorker::Execute` and `OnOK`), is overridden as a public one
   is (`override def run`), and C++'s own calls of it reach the Jac method; `super.done(r)` runs
   C++'s definition. Jac has no `protected`: a program may call such a method on an object of a
@@ -1291,15 +1323,13 @@ figure/4/9 4
   such as `int count(int n) const`, `self.count(n)` selects the overload through the native
   subclass. Calling that method on a native object without a Jac subclass raises
   `RuntimeError`. This covers instance methods without a `&` or `&&` qualifier.
-- **A class whose `private` virtual has a definition of its own cannot be derived**: that
-  definition is one only the class itself calls, which no Jac override may take the place of. Nor
-  can a class with no virtual method. An `obj` that names such a class as its base is E5133
-  where it is declared, with the reason (`'Plan.init' of the C module 'tally' cannot be bound: a
-  Jac class cannot derive it: its virtual method step: it is private, and its definition is one a
-  class deriving it cannot call`, or `it has no virtual method, and a Jac class derives only a C++
-  class C++ calls through one`); the class itself is bound, and Jac makes and uses it as it is. A
-  class a Jac class may derive is derived the same way from any header, one that declares no
-  template among them.
+- **A private virtual method with a concrete implementation stays in C++.** For example,
+  `obj Planned(Plan) {}` inherits `Plan.go()`, which still calls its private `step()`.
+  A Jac method named `step` in this subclass is refused with E5133. A private pure
+  virtual method can receive a Jac override.
+- **The base must be polymorphic.** Jac can use a class with no virtual methods directly,
+  and reports E5133 if an `obj` names it as its base. When a local header and a source
+  file both import the same installed base, callbacks use the same class in both places.
 - **The Jac object owns its C++ part**, which is deleted when the Jac object is dropped: a class
   whose destructor runs code makes the deriving class an owned value too, bound `own`.
 - **The Jac class's `destroy` is its C++ part's destructor's body.** It runs once, when the part
@@ -1550,8 +1580,10 @@ native signature. Jac functions still take scalar parameters by value.
 - **A task passed to LLVM's `ThreadPoolInterface::async` can enter Jac on a pool worker.**
   The binding follows the inherited method on `StdThreadPool`, including the overload
   that takes a task group before the task. A submission may return while the task still
-  runs. Keep the task's inputs alive through completion and call `pool.wait()` before
-  reading its results.
+  runs. Keep the task's inputs alive through completion. Before reading the results,
+  call the pool's zero-argument `wait()`. If C++ also declares a group overload, the
+  Jac binding may name the all-jobs method `wait_()`. Clang identifies the override
+  that joins the whole pool. Waiting for a single group leaves other jobs running.
 - **An owned pool can join a worker that borrows its receiver.** For example, a Jac
   object can declare `has n: i32 = 42, pool: own StdThreadPool = StdThreadPool();`
   and end a parameterless method with
@@ -1575,6 +1607,61 @@ native signature. Jac functions still take scalar parameters by value.
   The handoff must be unconditional. The worker can copy a scalar field. The
   method cannot share the job, view or list with anyone else. The caller gives
   up access to the receiver until its pool has joined at scope exit.
+
+  A task can call a receiver method with the job view, as in
+  `lambda { self.count(view); }`. The method can add a job's integer
+  field to an atomic counter with `fetch_add`. For an ordinary integer
+  counter, it can hold a `std_lock_guard[std_mutex]` on a mutex the
+  receiver owns. Declare the guard at the beginning of the block and
+  update the counter in that block. For example, the worker can add
+  `job.value` to a total or increment a completion count with `done += 1`.
+  A guard used to protect the list append must leave scope before the task starts. A guard cannot
+  authorize clearing the list or sharing the job. The compiler still
+  checks that the pool joins before the receiver releases its fields.
+
+  A worker can compute the number it adds or the index of a result
+  slot. For example, `total.fetch_add(scaled(job.value, 2))` can call a
+  translated helper that does arithmetic. The compiler checks the
+  expression and every helper it reaches. The computation can read scalar
+  job fields. A read from the receiver, access to mutable global state,
+  or a call to a native function with unknown effects prevents the proof.
+
+  A worker can wake waiters with `notify_one()` or `notify_all()` on a
+  `std::condition_variable` or `std::condition_variable_any` the receiver
+  owns. It can do so after releasing the guard. The notification alone
+  does not tell the caller that the task has finished.
+
+  Within the guard a worker can assign a literal such as `"done"` to a
+  `std::string` the job owns. A pointer to shared storage needs a separate
+  lifetime and synchronization check. A worker can also copy a string into a result slot,
+  as in C++ `object[job.index] = job.path;`. The receiver owns the
+  `std::vector<std::string>`, constructed with its count and the standard
+  allocator. The job owns the string and supplies the integer index.
+  The caller must keep the index in range, as for C++ `operator[]`.
+  A separate alias to the storage or a write after the guard ends
+  prevents this proof.
+
+  The receiver's destructor runs before its fields are destroyed. It
+  can use a separate scalar field, such as an integer file descriptor
+  passed by value to a C cleanup function. The compiler checks that it
+  leaves the worker's fields, the pool and the list of jobs alone. A
+  receiver alias or a call that can expose those fields prevents this
+  proof (E1306).
+
+  A branch can call that same verified method directly and return before
+  submitting a task. When the pool is created on demand, the caller can
+  check its owning pointer before waiting. For example,
+  `if self.pool.op_to_bool() { self.pool.op_arrow().wait(); }` immediately
+  after `self.submit(take(item));` joins the pool on the path that needs it.
+  Checking a different pointer leaves the call unverified (E1306).
+
+  A pool created with `std::make_unique` can receive a configuration
+  such as `llvm::hardware_concurrency(4)`. Clang checks which constructor
+  the forwarded arguments select. Each argument must match a parameter
+  of the same type by value. Arithmetic and enum values qualify, as do
+  trivially copyable aggregate records without bases that contain only
+  such values. A reference parameter or a pointer inside the configuration
+  prevents the compiler from proving that the pool is independent (E1306).
 - **A loop ported as a batch on LLVM's `StdThreadPool` borrows its callback until the pool
   joins.** In a C++ source compiled without exceptions, the loop must follow construction of
   the local pool, submit one task per item, and end at `pool.wait()` or the end of the block.
@@ -1783,6 +1870,12 @@ one reference to it, each copy the library makes holds one more, and each copy d
 its one back. So a closure, and what it captured, stays while the library keeps any copy of it,
 though nothing in Jac names it, and ends when the last is destroyed, once.
 
+- **A callback can lend a pointer into its storage.** For example, a C++
+  lambda can resize a captured string and return `text->data()`. When porting
+  that lambda with its caller, the generated signature on x86-64 is
+  `Callable[[u64], &ptr[i8]]` for a `size_t` argument and a signed `char`.
+  Finish using the pointer before the next resize can invalidate it.
+
 - **The library keeps what it is given, so what it is given may not borrow.** A closure that
   captures an `own` local or a `&` parameter, or a `&Callable` parameter given on, would be
   called after what it borrows has ended: it is
@@ -1855,12 +1948,17 @@ though nothing in Jac names it, and ends when the last is destroyed, once.
   holds, so the value `OnScopeLeave[Callable[[], None]](...)` gives borrows what the closure it
   keeps borrows: a local that owns it ends where its block ends, and what the closure borrows
   may not be moved or deleted before then
-  ([E1304](../reference/diagnostics/e13-1.md#e1304)). A standard library container of `std::function`s
-  (`std::vector<std::function<void()>>`) and a class by reference among the callable's
-  parameters are not done yet.
-- A `std::function` the library gives back, names as a class template's argument
-  (`std::vector<std::function<void()>>`), or takes by a non-const reference to fill, is not bound:
-  a call of such a member is [E5133](../reference/diagnostics/e51.md#e5133), saying which.
+  ([E1304](../reference/diagnostics/e13-1.md#e1304)).
+- A standard container can name a callback with the same Jac type. For example,
+  `std::unordered_map<int, std::function<int(int)>>` becomes
+  `std_unordered_map[i32, Callable[[i32], i32]]`. Iterating this map lets a ported method
+  test and call the stored target in place. A mutable callback retains its state between
+  calls. A callback taking an object by value uses the header that defines the object.
+  For `handlers[key] = f;` the port checks the exact specialization of the native
+  parameter `f`. It lends that parameter to the assignment, which copies its target once,
+  including any state it holds. Assigning an empty callback clears the entry.
+- A member returning a `std::function` by value or taking one by non-const reference to fill
+  is unbound. [E5133](../reference/diagnostics/e51.md#e5133) identifies the unsupported member.
 - A class that holds a `std::function<int(int)> on_step` exposes a method named `on_step`.
   Calling `t.on_step(v)` invokes the target stored in the C++ object. In a ported method,
   `if (on_step)` and `on_step == nullptr` test that same field without copying the target.
@@ -1986,6 +2084,15 @@ on it.
   subclass the handle has the type of its nearest imported C++ base. Calls through that
   base still reach the Jac overrides. A managed place could end the object while the handle
   is used, so taking its handle gives E1333.
+- **A handle keeps its owner in place through the handle's last use.** When
+  `entry.option` owns a C++ string, `view = addressof(entry.option)` borrows that
+  field. Copying the handle keeps the same loan. You can update `entry.index`
+  while using `view`. Finish using all copies of the handle before replacing
+  `entry.option` or moving `entry` into an owning collection.
+- **The address of a C++ reference member points to its referent.** For a translated
+  `const Source &fixed` member, `port` writes `(&fixed)->value()` as `self.fixed.value()`.
+  The field already borrows the object. The call keeps the const overload and the loan
+  still depends on the original owner.
 - **`addressof(items[i])` gives a handle to an inline C++ object** when a fixed array stores
   the class's objects in place. Replacing that item updates the value observed through the
   handle. The handle borrows the array's storage and cannot escape it or take ownership.
@@ -1999,6 +2106,13 @@ on it.
   address is taken to hold a `Wrap`. For a typed data pointer such as `unsigned char *bytes`,
   `port` translates `reinterpret_cast<Wrap *>(bytes)` to `held[Wrap](ptr(bytes))`. The cast
   preserves the address and leaves ownership with the original owner.
+- **An opaque C handle can carry a C++ loan.** If a wrapper returns
+  `reinterpret_cast<Module *>(handle)`, Clang can follow the pointer back to the argument
+  when the wrapper's definition is visible. A ported constructor can store a reference to
+  that module through an unchanged handle parameter. The caller must keep the module alive
+  for as long as the reference is used. Passing a wrapped local to a function that keeps
+  the reference can let the local escape its scope (E1306). Adopting the borrowed module
+  as an owner gives E1334.
 - **`disown(o)` gives an owner up and is its handle; `adopt(h)` makes an owner of a handle's
   object**, for an object whose end C++ decides (one that deletes itself, one a C++ function keeps
   and deletes later), and one the program is to end that C++ gave as a pointer
@@ -2019,12 +2133,162 @@ A mutating C++ method needs a mutable receiver. For example, while a pointer fro
 the call. Read accessors can share a receiver, so a range can use both `begin()` and
 `end()` on the same vector.
 
-A pointer a C++ class's non-static member gives may point into the object it was called on. Where
-C++ declares that it does, the result is a shared loan of the object, as `&s` is
-([Borrows](../language/ownership-borrows.md)): a member marked `[[clang::lifetimebound]]`, and the
-accessors of `std`'s strings and containers that Clang's own lifetime analysis follows (`c_str`,
-`data`, `begin`, `operator[]`, `front` and the rest). That holds for a `ptr[T]` result, a
-reference result and a pointer to a class alike. A reference to a number, a pointer, an enum or a
+When a local C++ aggregate holds a mutable reference to a native object, the
+aggregate borrows that object for its lifetime. For example, after
+`Reading r{s}` binds a `Stream &in` field, `port` can write a call to `s.next()`
+as `r.in.next()`. This works for an aggregate translated to Jac or kept in C++
+when the two locals still denote the same objects and later calls only need
+them as receivers. Taking an alias of `r` or capturing it in a lambda prevents
+that proof. A `const Stream &` field cannot grant mutable access.
+
+For mutable global storage, using `name.c_str()[0]` immediately keeps the pointer
+inside one expression. Saving the pointer in a local or returning it from a
+function requires a lifetime guarantee. For example, an exported getter that
+returns `records[i].label.c_str()` lets a caller keep that address across
+`records.clear()`. Even if callers usually finish reading before the next
+mutation, the ABI cannot express that limit. `port` reports E4001 at the source
+and keeps the operation in the draft. This also applies to a saved local pointer
+with no intervening writes, because Jac cannot yet prove the lifetime of that
+borrow from a mutable global.
+
+A private collection of separately owned objects can provide a longer lifetime.
+When appending leaves those objects in place and the compiler can prove no one
+can mutate a label or remove its owner, the lookup can return a borrowed
+`&ptr[i8]`. Each arm of a conditional return must have a valid lifetime.
+
+An inline non-virtual C++ method can also share its receiver when it returns
+a number, a Boolean or an enum by value and the compiler can prove it only
+reads the object. For example, `consume(p, p->count())` can read a count while
+the first argument borrows `p`, even when `count` lacks a `const` qualifier.
+The proof checks calls inside the method. A helper that writes to the object
+or a method returning a mutable alias cannot use this rule.
+
+A function that returns a read-only handle to a native C++ class can declare
+`def lookup(depth: i32) -> const[Level] | None;`. This is how `port` can preserve
+the pointee's `const` in a result such as `const Level *`. Once the caller rules
+out `None`, calling `level.get()` selects the `const` overload. Local aliases keep
+this restriction. The caller cannot write through the handle, pass it to a
+mutable parameter or return it as a mutable handle. Calling the function by name
+keeps the result contract. Taking it as a function value loses that contract and
+is rejected.
+
+A parameter like `p: const[Level] | None` accepts either a mutable or a read-only
+handle. Both select the read-only overload inside the function. An override must
+also accept a read-only handle, so a call through the base method preserves the
+same restriction. For a C++ `const Level *` parameter, `port` can use `&Level`
+when it proves the pointer stays within the call. For a virtual method or a
+function that retains the pointer, `const[Level]` preserves the access restriction
+while allowing the usual lifetime checks to follow the handle.
+
+A type assertion such as `p as Level` keeps this access restriction. Jac rejects
+boxing the read-only handle as `any` or placing it in an unqualified collection.
+Both would let another reader obtain a writable handle. If callers need to
+share the object, pass the read-only handle directly.
+
+When a native method returns a pointer by reference, the object's qualifier
+determines which methods a caller can use. For example, `const Level *&`
+gives read-only access to the level. With `Level *const &` the pointer slot
+is fixed and the level can still be updated.
+
+When translating a C++ function that returns a reference to a class pointer,
+`port` keeps the address of the original pointer slot. For example, a
+`Level *&pick(Level *&a, Level *&b, bool first)` that returns
+`first ? a : b` lets `pick(x, y, false) = p` change `y`. A local reference
+bound to the result observes later writes to that same slot. The Jac boundary
+uses `ptr[ptr]`, so a caller working directly with the raw address must
+respect the C++ qualifiers and the lifetimes of both the slot and the object.
+
+Each reachable return path needs storage that survives the call. A reference
+parameter names the caller's slot, and a function-local `static` pointer has
+its own persistent slot. A pointer passed by value lives in a separate local
+slot. Returning a reference to that slot is refused even when the object it
+points to has static storage.
+
+The qualifier describes access. A borrowed result such as `&Level` also carries
+a lifetime requirement. Neither `const[Level]` nor an unqualified `Level` lets
+a function return the address of a local owner that will be destroyed on return.
+
+A C++ function can tie a returned class pointer or reference to a parameter with
+`[[clang::lifetimebound]]`. For example, in
+`Entry *find(Table& t [[clang::lifetimebound]])`, the result borrows `t`. This also applies to
+parameters of static and instance methods. The returned handle cannot be passed to
+[`adopt`](pointers-and-native-memory.md#disown-and-adopt) to delete the entry.
+
+A non-static C++ method can return a pointer or reference into its receiver. The result
+[borrows](../language/ownership-borrows.md) the receiver when the method declares
+`[[clang::lifetimebound]]`. The same rule applies to standard string and container accessors
+that Clang tracks, including `c_str`, `data`, `begin`, `operator[]` and `front`.
+
+For class pointers and references, neojac also checks method definitions visible in a
+project source or header. A return path through the receiver, an embedded field or a
+tracked accessor on that field makes the result a loan. For example, if `rows` is a
+`std::vector<Entry>` field, the result of `Entry &first() { return rows[0]; }` borrows
+the receiver. This holds through local reference aliases and when just one branch returns
+the field. A declaration that port keeps in C++ retains the inferred lifetime bound when
+the method body moves to Jac.
+
+When a C++ header declares a method implemented in Jac, callers also track the loans
+in its Jac body. Suppose `Window.data` returns `self.values.data()`, a pointer into
+the window's storage. While that pointer is in use, `w.count()` can increment a
+separate `hits` field if the checker can prove the call leaves `values` alone.
+Changing the implementation to lend storage or to stop lending it updates callers
+even when the header stays the same. An explicit lifetime bound still applies.
+
+For a native `std::deque` of plain records, `front_at()` and `back_at()` return
+pointers to elements. Inserting at either end keeps those records at the same
+addresses, even when a helper performs the insertion. An iterator from `begin()`
+expires on insertion. Clearing the deque invalidates both pointers and iterators.
+
+A visible helper can forward a loan through a class pointer or reference argument.
+For example, `return identity(&member);` borrows the receiver if `identity` returns
+its argument. When a helper always returns its second argument, the first argument
+can be used again independently. A method implemented outside the class keeps the
+same parameter dependencies when port separates its definition from the declaration.
+
+For a local pointer, the compiler checks the assignments that can reach the returned
+value. If a branch sets `p = &member` and another sets `p = new Entry()`, `return p`
+can still lend the receiver. Passing that result to `unique_ptr::reset` is refused.
+An unconditional assignment of a fresh allocation before the return ends the earlier
+loan. A write through an escaped pointer slot can change the result again, so the
+compiler treats that result as a possible loan. Declare the bound explicitly when
+the implementation is elsewhere or the relationship passes through code the compiler
+cannot follow.
+
+A temporary array of pointers can go away while an object it points to survives.
+For example, after copying caller-provided pointers into a local buffer, a function
+can return `buffer.data()[0]` if the caller keeps the object alive. Returning
+`&buffer.data()[0]` would leave the caller with the address of a dead slot.
+The compiler can prove this distinction for a wrapper whose only field is a
+`std::unique_ptr<Item*[]>` and whose destruction only releases the array. It also
+recognizes a deleter that just deallocates the array with `std::allocator`.
+Copying a pointer to a local object with `memcpy` or `memmove` still leaves it
+bound to that object. If the deleter may destroy the objects, the compiler keeps
+the buffer's lifetime bound on the loaded pointer.
+
+If a function receives a caller's buffer, it cannot leave a pointer to a local
+object in that buffer. Jac checks indexed writes and follows the contents
+through a defaulted move assignment. A setter in an installed header can also
+keep a pointer. When the receiving class has a pointer array and the setter's
+effects are opaque, pass only pointers that may outlive the call. The same
+check applies when a second translated function makes the write.
+
+Two local closures can share a sequence of pointers while both read it. In
+`visible(items[i])`, a C++ parameter of type `Item *const &` receives the address of the
+pointer slot in `items`. For a standard vector or deque with its usual allocator, or a
+standard array, the compiler can follow that reference through visible helpers to a
+read of the pointer value. This includes a helper that returns the reference for its
+caller to read immediately. A helper that saves the address, writes through it, or
+has no visible body leaves the capture exclusive. Indexing a map can insert an entry,
+so this rule does not apply to its `operator[]`.
+
+If a visible function returns the address of a static or thread-local object, that
+object keeps its own lifetime. For example, a method that returns `&stable` for a
+function-local `static Entry stable;` leaves its receiver free for other uses. The
+result can be read, but port rejects handing it to `unique_ptr::reset` or deleting it
+through a local pointer. This restriction also follows a call to a visible helper
+that returns the static object's address.
+
+A reference to a number, a pointer, an enum or a
 C record is read where the member returns (`int &operator[](size_t)` gives the `int`), so the
 result is a copy, which lends nothing, a `const` reference's as any other's: `std::vector<T *>`'s
 `op_index(0)` is the pointer the vector holds, kept or given by value as any pointer is, and
@@ -2059,12 +2323,10 @@ An `own` owner given away while such a pointer is used is E1304, as with any bor
 use is `'l' is destroyed while still borrowed`. A public field of class type read through such a
 loan carries it on, since the field is a place inside the object: with
 `e = v.op_index(u64(0))` of a `std_vector[std_pair[std_string, i32]]` and `f = e.first`, giving
-`v` away (`give(v)`, to a parameter `own`) before `f`'s last use is E1304 too. A member C++
-declares no such thing of gives its pointer under C++'s own contract, with no loan: a managed
-local's object goes at its last use, an `own` one's where its scope ends, and the pointer then
-dangles; keep the object in a local read after the pointer, or in an `own` local, as long as it
-is used. What a loan does not cover is C++'s own contract too, as it is in C++, and nothing checks
-it:
+`v` away (`give(v)`, to a parameter `own`) before `f`'s last use is E1304 too. When the compiler has no declared or
+inferred bound, the caller must keep the receiver alive. A managed local can release its object
+at the last use. An `own` local keeps its object until its scope ends. Even a checked loan has
+limits at the native boundary.
 
 - **a member that changes the object** (`s.append_ptr_i8(...)`, a vector's `push_back` past its
   capacity) called while the pointer is used may leave it dangling;
@@ -2201,6 +2463,19 @@ with entry {
   `Counter`, `Counter.__neojac_static_hits()` returns a `ptr[i32]` to the same location
   C++ reads and writes. For a `thread_local` member the address belongs to the calling thread.
   This binding excludes volatile members.
+- **A static member of a C++ class type keeps its original storage.** For a declaration
+  such as `static const Level High;`, `port` reads `Level::High` through
+  `Level.__neojac_static_High()`. The handle keeps the same address and selects const
+  methods. Initializing a local value from the member copies the object. An expression
+  such as `options().current` still evaluates `options()` once.
+- **A handle to a const object remains read only through local aliases.** A native method
+  that returns `const Level &` lets you call `get() const` on the result. Passing the handle
+  to `resetLevel(Level &)` or calling a non-const method on it fails the check. A const
+  method returning `Level &` can still give you a mutable handle to another object.
+  A translated function returning `const Level &` declares `-> &Level`. The borrow may
+  come from a parameter or from a const object with static storage duration. For a
+  native getter, Clang must establish that origin on every return path. A thread-local
+  object lives only as long as its thread, so it cannot supply a permanent borrow.
 - **A class's public number and `bool` fields are properties**, read and, unless `const`, written
   as Jac's: a `std_pair[i32, i32]`'s `p.first` and `p.second`. A bit-field is one too, of its
   type: `bool loud : 1;` is `o.loud`, a `bool`, and `unsigned level : 3;` is `o.level`, a `u32`,
@@ -2429,6 +2704,11 @@ is `std::pair<iterator, bool>`, is `s.insert_move(...)` in a program that never 
   local's or a parameter's. A header's field, parameter or free function whose type is a
   container's iterator, where nothing the program calls gives that iterator, is refused when the
   program compiles (E5133), and the reason says the type to write.
+- **A nested iterator type belongs to its container specialization.** For example, when
+  `Cell` is a project class and `Entries` names `std::map<std::string, Cell*>`, the result
+  of `entries.find(key)` has the same type as a local declared with `Entries::iterator`.
+  In Jac both use `std_map_iterator[std_string, ptr[Cell]]`. A conversion from that
+  iterator to `Entries::const_iterator` uses the constructor provided by the same map.
 - **An iterator is walked with its own members**, as C++ finds them: `pos != stop` and
   `pos == stop` compare two as C++ does, `op_deref()` reads the item and `op_deref_at()[0] = x`
   stores through it, `op_inc()` steps. A comparison's function is no name a program calls
@@ -2441,8 +2721,28 @@ is `std::pair<iterator, bool>`, is `s.insert_move(...)` in a program that never 
   `j.op_assign_move(items.erase_std_set_iterator_i32(j));`. The checker needs proof that
   the earlier iterator still points to a different entry. A backward step, an intervening
   call that can change the iterator, or another live copy of the erased position can
-  prevent that proof. Vector erasure can also invalidate later positions and keeps its
-  exclusive borrow requirement. As in C++, check for the end before advancing or erasing.
+  prevent that proof. As in C++, check for the end before advancing or erasing an element.
+- **A sequence can consume an iterator at its last use.** For example, the C++ expression
+  `s.erase(std::unique(s.begin(), s.end()), s.end())` removes the tail of a string after
+  `std::unique` compacts adjacent duplicates. The returned position still borrows `s`,
+  even when the tail is empty. The erase call can use both positions before it changes
+  the string. A vector erase can invalidate later positions as well as the erased one,
+  including copies converted to const iterators. Use the new position that `erase`
+  returns and check for the end before reading it. That position in turn borrows the vector.
+- **A pointer can supply the new size before a C++ container resizes.**
+  For example, in `buf.resize(p - &buf[0])`, the difference is an integer.
+  The call evaluates the receiver and its arguments before changing the buffer.
+  Taking the address of another element of a standard string or vector keeps
+  the existing pointer valid. A pointer comparison or null test also produces
+  an independent value. Passing the pointer itself, keeping an alias for
+  later or using it after the resize keeps the borrow live across the call.
+- **A raw cursor into a C++ array borrows the array’s owner.** For example, a table can
+  store its cells in a `std::unique_ptr<Cell[]>` and return a `Cell*` from `begin()`. In
+  ported code, both `++it` and `it++` keep the borrow. The latter gives the old position
+  while `it` advances. A call that can replace the array conflicts with a later use of
+  either position (E1302). A loop can append cells within capacity when the checker can
+  verify that the call preserves the allocation and that the owner and cursor stay local
+  and unaliased. As in C++, the caller must stay within bounds.
 - **A method and its `const` twin share a name** (`begin()` and `begin() const`). Through a
   shared borrow (`v: &std_vector[i32]`) or a `const[T]`, `v.begin()` returns a
   `std_vector_const_iterator[i32]`. Through an owner or a `&mut` it returns a
@@ -2453,6 +2753,10 @@ is `std::pair<iterator, bool>`, is `s.insert_move(...)` in a program that never 
   inherited methods and to methods returning references, pointers or scalars. In a chain such
   as `args.values().begin()`, a result of type `const Values &` from `values()` selects the
   `const` overload of `begin()` even when both overloads give the same Jac type.
+  When port translates both definitions, it gives each body a separate `impl` target.
+  For example, a class declaring `read(int)` followed by `read(int) const` can have
+  `impl Table.read` and `impl Table.__neojac_twin_read`. Callers still write `table.read(i)`
+  and the receiver selects the overload.
 - **An overload set is named as any member's**: `std::unordered_map`'s `begin()` and `end()` have
   a bucket's overload beside them, so the container's are `begin_()` and `end_()`.
 - **`std::atomic<T>` is `std_atomic[T]`**, its members C++'s: `store`, `load`, `fetch_add` and the
@@ -2873,6 +3177,11 @@ impl Stock.scaled(k: i32) -> i32 {
   namespace's scope in a header of the module (`const int kBase = 2;`) is a global of its value
   in the header's interface, as a C header's `static const` is, and the module binds it with
   the header's classes.
+  When `use.cpp` includes `local.h` and both files port, `use.kept.h` can include
+  `local.kept.h` where the original include stood. This lets the retained declarations use
+  macros, names and types from the header. An inline function translated to Jac has one
+  implementation. The generated C++ shim calls it without including the original body.
+  Sources still compiled as C++ can continue to include `local.h`.
   If a retained member template calls a file-local helper, port keeps the helper and the
   file-local numeric storage it uses in this header. For example, a retained function that
   increments `static int count;` and a Jac caller that reads the counter use one address
@@ -3191,6 +3500,17 @@ graph import {
   comes from.
 - A function or a variable belongs to the file that defines it, whichever header declares it. A
   type, an enumerator and a macro belong to the file that holds them.
+  When you add a C caller after porting a source, run `neojac fmt --fix archwire.jac`.
+  For each target, the compiler looks up the function or data symbol among the C sources
+  and the Jac replacements listed for that target. For example, if `api.h` declares
+  `int advance(int);` and `part.jac` defines it, the call in `driver.c` needs
+  `m.part --> m.driver { advance }`. A file-local C function becomes a private definition
+  in the Jac replacement. The lookup skips private definitions and requires a unique
+  Jac provider to infer a wire.
+- An include inside a C function contributes statements to each function that includes it.
+  A block-local `static` variable keeps its value across calls. When two sources include
+  the same fragment, port keeps the file available to the remaining C source. Porting both
+  sources together moves the fragment once when no reader needs it.
 - **A header under the include path of a C module wired whole into the module is that
   module's**: a directory of its own, or one its table's `include` names (through `{lib}` too).
   What a ported source uses of such a header, a record, a function, a `static inline` function,

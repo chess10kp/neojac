@@ -53,20 +53,20 @@ graph_layers ::= "graph" "layers" "{" (layer_decl | STRING layer_decl | module_p
 type_alias ::= "lazy"? "type" access_tag (KEYWORD | NAME) ("[" type_params "]")? (":=" | "=") pipe ";"
 
 import_stmt ::=
-    "include" "{" any_word "as" NAME ("," any_word "as" NAME)* ","? "}"
+    ("include" | "import") "{" any_word "as" NAME ("," any_word "as" NAME)* ","? "}"
     | ("lazy" ("include" | "import") | "comptime"? ("include" | "import" "type"?)) ("from" from_path import_items | (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)? ("," (STRING | (NAME | KEYWORD) ("." (NAME | KEYWORD))*) ("as" NAME)?)* ";")
 
 archetype ::= decorators "async"? ("union" | "struct" | "class" | "walker" | "edge" | "obj" | "node") access_tag NAME ("as" NAME)? ("[" type_params "]")? ("(" inherit_list ")")? (":" pipe "-->" pipe)? where_clause? ("{" archetype_member* "}" | ";")
 
-enum_decl ::= decorators "enum" access_tag NAME ("[" type_params "]")? (":" atomic_chain | "(" atomic_chain ("," atomic_chain)* ")")? ("{" (enum_member "," | module_code)* "}" | ";")
+enum_decl ::= decorators "enum" access_tag NAME ("[" type_params "]")? (":" atomic_chain | "(" conformance_list ")")? ("{" (enum_member "," | module_code)* "}" | ";")
 
 test_decl ::= decorators "test" STRING* block
 
-docstring_target ::= STRING (test_decl | enum_decl | type_alias | global_vars | comptime_element | asm_template | impl_def | module_code | default_element | decorated)
+docstring_target ::= STRING (test_decl | enum_decl | type_alias | ability | global_vars | comptime_element | asm_template | impl_def | module_code | default_element | decorated)
 
-default_element ::= "default" (global_vars | decorated)
+default_element ::= "default" (ability | global_vars | decorated)
 
-ability ::= decorators "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (PRIVATE_NAME | NAME | "init" | "postinit")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
+ability ::= decorators "glob"? "comptime"? "override"? "class"? "static"? "async"? ("def" | "can") access_tag (PRIVATE_NAME | NAME | "init" | "postinit")? (":" "any")? ("[" type_params "]")? (event_sig | func_signature) where_clause? (block | ("by" expression | "abst")? ";")
 
 global_vars ::= decorators "glob" ("*" | access_tag global_var ("," global_var)*) ";"
 
@@ -79,13 +79,20 @@ comptime_element ::=
 
 asm_template ::= "asm" access_tag NAME "(" (NAME ("," NAME)*)? ")" asm_block
 
-impl_def ::= decorators "impl" (conformed_builtin | impl_target_name ("." impl_target_name)*) ("[" type_params "]")? (func_signature | "(" (atomic_chain ("," atomic_chain)*)? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
+impl_def ::= decorators "impl" (conformed_builtin | impl_target_name ("." impl_target_name)*) ("[" type_params "]")? (func_signature | "(" conformance_list? ")" | event_sig)? ("asm" NAME asm_block | "{" ((NAME (":" pipe)? ("=" expression)? ",")* "}" | block_rest) | "by" expression ";")
 
 sem_def ::= "sem" impl_target_name ("." impl_target_name)* "=" STRING+ ";"
 
 module_code ::= "with" ("entry" | "exit")? (":" NAME)? block
 
-decorated ::= global_vars | test_decl | ability | enum_decl | impl_def | archetype
+decorated ::=
+    ("@" atomic_chain)* (archetype | ability)
+    | global_vars
+    | test_decl
+    | ability
+    | enum_decl
+    | impl_def
+    | archetype
 
 async_element ::= ability | archetype
 
@@ -123,9 +130,11 @@ inherit_list ::= (call_arg ("," call_arg)* ","?)?
 
 where_clause ::= "where" expression ("," expression)?
 
-archetype_member ::= (type_alias | STRING? (ability | has_stmt | members_if | members_try | comptime_global | archetype | enum_decl | impl_def | module_code | stmt))?
+archetype_member ::= (type_alias | STRING? (decorated | has_stmt | ability | members_if | members_try | comptime_global | archetype | enum_decl | impl_def | module_code | stmt))?
 
 atomic_chain ::= atom ("?" (("<." | "." | ".>")? attr_name | index_slice) | ("<." | "." | ".>") attr_name | "(" ("=" (kw_arg ("," kw_arg)* ","?)? | call_args) ")" | "[" filter_body | index_slice)*
+
+conformance_list ::= atomic_chain ("," atomic_chain)* ","?
 
 enum_member ::= NAME ("(" member_fields ")")? ("=" expression)?
 
@@ -185,7 +194,7 @@ block_rest ::= stmts "}"
 
 wired_name ::= ARCHWIRE_KEYWORD | NAME
 
-wire_payload ::= "{" (("*" | any_word | wired_name) ("as" wired_name)? ("," ("*" | any_word | wired_name) ("as" wired_name)?)* ","?)? "}"
+wire_payload ::= "{" (("*" | any_word | wired_name) "?"? ("as" wired_name)? ("," ("*" | any_word | wired_name) "?"? ("as" wired_name)?)* ","?)? "}"
 
 wire_target ::= wire_module_path ("|" wire_module_path)* wire_payload?
 
@@ -206,7 +215,8 @@ members_if ::= "comptime"? "if" expression members_block ("elif" expression memb
 members_try ::= "try" members_block ("except" expression members_block)* ("else" members_block)? ("finally" members_block)?
 
 stmt ::=
-    type_alias
+    "asm" asm_block
+    | type_alias
     | jsx_element ";"?
     | comptime_stmt
     | import_stmt
@@ -317,7 +327,9 @@ open_stmt ::= "in" expression block
 
 forever_stmt ::= "forever" (":" NAME)? block
 
-for_stmt ::= "comptime"? "async"? "flow"? "for" (":" NAME)? atomic_chain ("=" expression "while" expression "with" atomic_chain assignment? | "in" expression) block else_stmt?
+for_stmt ::=
+    ("comptime" | "flow") for_head atomic_chain for_in_tail
+    | "async"? for_head ("shared" atomic_chain for_in_tail | atomic_chain ("=" expression "while" expression "with" atomic_chain assignment? block else_stmt? | for_in_tail))
 
 with_stmt ::= "async"? "with" with_item ("," with_item)* block
 
@@ -381,7 +393,7 @@ asm_operand ::= ("int" | "float" | "i8" | "u8" | "i16" | "u16" | "i32" | "u32" |
 
 logical_and ::= logical_not ("and" logical_not)*
 
-compr_clause ::= "async"? "for" (":" "shared")? atomic_chain "in" pipe ("if" walrus)*
+compr_clause ::= "async"? "for" (":"? "shared")? atomic_chain "in" pipe ("if" walrus)*
 
 accessor ::= ("deleter" | "getter" | "setter") func_signature? (block | ";")
 
@@ -394,6 +406,10 @@ jsx_attributes ::= (JSX_NAME ("=" ("{" expression "}" | STRING)?)? | "{" ("**" |
 elif_stmt ::= "elif" expression block (elif_stmt | else_stmt)?
 
 else_stmt ::= "else" block
+
+for_head ::= "for" (":" NAME)?
+
+for_in_tail ::= "in" expression block else_stmt?
 
 with_item ::= expression ("as" expression)?
 

@@ -216,6 +216,28 @@ table determines which sources, headers and ported Jac files belong to it. For e
 that crosses into another module still reports E2204, even if it returns through
 a different file of `duo`.
 
+For sibling modules in one `cpython` space, E2204 checks **module initialization**.
+For example, `orders` can import `catalog` in a function while `catalog` imports
+`Order` from `orders` at module level. Keep both wires. The architecture shows
+both dependencies and checks the names and visibility of each import.
+
+- A module-level import counts, including one in a class body, a conditional
+  or a `try`. Repeating the import inside a function keeps the module-level
+  dependency.
+- A function-local import runs when that call reaches it. A call made during
+  startup can still encounter a partially initialized module. CPython can
+  supply an attribute already bound there and raises its normal exception if
+  a requested name is still missing.
+- In Python source a direct `if TYPE_CHECKING:` in the opening imports can
+  guard a type-only import. The reader follows aliases of the flag imported
+  from the standard `typing` module. Local shadowing, rebinding or a detected
+  change to the flag in the project's dependencies prevents that proof.
+  This assumes the standard module and normal Python import machinery.
+
+A cycle crossing a layer or a space, or involving an unhosted module, still
+counts every dependency. This applies to function-local and type-only imports
+as well.
+
 The message gives the cycle as the wires that make it:
 
 ```text

@@ -342,6 +342,11 @@ UnpicklingError | invalid load key, 'n'.
 base class
 ```
 
+A handler can also name a class you declared with a Python exception as its base, such
+as `class Invalid(builtins.ValueError) {}`. A tuple of handler classes is checked in full.
+For example, `except (builtins.ValueError, builtins.int)` raises a `TypeError` even when the
+active exception is a `ValueError`. The `TypeError` keeps that exception as its `__context__`.
+
 A Jac exception raised in a Jac function that Python called reaches Python as a Python exception
 of the Jac class's name, deriving from its base's, with its own arguments (`raise
 KeyError(b"k")` is Python's `KeyError(b'k')`, its `args` `(b'k',)`), and comes back to Jac as

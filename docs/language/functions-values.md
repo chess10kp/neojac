@@ -78,7 +78,10 @@ keyword, since a `Callable` names no parameters. A default of the function the v
 therefore not used, whether the value is a function's name or a bound method, and the refusal
 names no parameter: `g() is missing 1 argument` (E1050), `g() takes 1 argument, found 2` (E1051).
 A lambda or a nested `def` bound once to a local is called as it is written, with its own
-parameter names and defaults.
+parameter names and defaults. When separate arms of an `if` bind the same local, a call
+after its definition inside one arm can use that arm’s parameter names and defaults. This
+requires a single binding on that path. A call after the arms join follows the `Callable`
+rule, as does a call through a local that another closure can replace.
 
 ```jac
 # expect: E1050 x2, E1051, E1052
@@ -100,6 +103,29 @@ with entry {
     print(g(3));
     bump = Counter().bump;
     print(bump(), bump(1, 2), bump(step=2));
+}
+```
+
+```jac
+# expect: E1050 x2
+def choose(large: bool) -> int {
+    if large {
+        size = lambda (width: int = 20) -> int { return width; };
+        print(size());
+    } else {
+        size = lambda (width: int = 10) -> int { return width; };
+        print(size());
+    }
+    return size();  # Either function can reach this call. Supply a width here.
+}
+
+def changed -> int {
+    size = lambda (width: int = 10) -> int { return width; };
+    def replace {
+        size = lambda (width: int) -> int { return width * 2; };
+    }
+    replace();
+    return size();  # The replacement takes a width.
 }
 ```
 

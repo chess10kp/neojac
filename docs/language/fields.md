@@ -128,7 +128,9 @@ with entry {
   `glob`s, in the order they are written, and before its `with entry` code. A
   static's value may read a `glob` or a static declared above it; one declared
   below has no value yet (E2200). See [Variables](variables.md#initialization-order).
-- A static property (a `static has` with accessors) is not built yet (E5090).
+- A [JavaScript class](../interop/npm.md#private-names) can declare a `static has`
+  with accessors. Use `cls` in place of `self` for the receiving constructor. Other
+  hosts and Jac objects reject static properties (E5090).
 
 **A callable static field is a method.** A static field reached through an
 instance and called is called with the instance first, and read through an
@@ -257,6 +259,21 @@ with entry {
 7
 ```
 
+The same distinction applies to `postinit`. When porting Python, keep the
+original spelling in strings passed to `getattr`. The backtick belongs to
+Jac source and never becomes part of a method's name.
+
+| Original name | Jac call | Call on the base |
+|---|---|---|
+| `__init__` | `t.init(7)` | `super.init(7)` |
+| `init` | `` t.`init() `` | `` super.`init() `` |
+| `__post_init__` | `t.postinit()` | `super.postinit()` |
+| `postinit` | `` t.`postinit() `` | `` super.`postinit() `` |
+
+For the `Tank` above, `getattr(t, "init")()` resets the level.
+`getattr(t, "__init__")(7)` sets it to seven. A subclass can override
+the reset method with `` override def `init `` and inherit the constructor.
+
 ## `postinit`
 
 `def postinit`, declared without parameters, runs at the end of the
@@ -338,11 +355,14 @@ with entry {
 refused: below absolute zero
 ```
 
-- **`getter`** takes no parameters and returns a value of the property's
+- **`getter`** takes no arguments and returns a value of the property's
   type. `x.name` calls it, each time it is read.
 - **`setter(v: T)`** names its parameter. Written without a signature
   (`setter { ... }`), the parameter is named `value`. `x.name = e` calls it,
   and `e` must be of the property's type (E1001).
+- In a [Python class](../interop/python-classes.md#properties), the first parameter
+  of an accessor can name the receiver explicitly, as in `getter(me: "Box")` and
+  `setter(me: "Box", value: int)`. Elsewhere the receiver is implicit.
 - A property can use the enclosing type's parameters. For example,
   `has current: T` in `Crate[T]` reads and accepts an `int` on a `Crate[int]`.
 - **`deleter`** is in the grammar and not built yet (E5090).
@@ -506,7 +526,7 @@ a property in the base, and give the subclass its own accessors.
 | W3004 | `def __init__` or `def __post_init__` |
 | W3043 | `@property` on a method |
 | W3013 | A `;` after a property's `}` |
-| E5090 | A `deleter`, a static property, one field name in two bases |
+| E5090 | A `deleter`, a static property outside a JavaScript class, one field name in two bases |
 
 ```jac
 # expect: E2103, E0077

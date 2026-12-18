@@ -319,12 +319,11 @@ function's variables.
   on assigning: `i = 99` after the loop changes what the last closure returns. A comprehension's
   variable is new at each item too: `[lambda -> int { return x; } for x in range(3)]` holds three
   functions returning 0, 1 and 2.
-- **`for:shared` gives a comprehension one target variable for all its iterations.**
-  `[lambda -> int { return x; } for:shared x in range(3)]` saves three functions that
-  all return 2. Evaluating the comprehension again creates a separate variable.
-  Each clause chooses independently. This also works for `async for:shared` and for
-  generator expressions, where a saved closure reads the current value as the generator
-  advances.
+- **`for shared x in xs` gives closures one variable for all items in that clause.**
+  `[lambda -> int { return x; } for shared x in range(3)]` saves three functions that
+  all return 2. Each evaluation creates a fresh variable. Each clause chooses independently,
+  including `async for shared` clauses. In a generator expression, a saved closure reads
+  the current value as the generator advances.
 - **A variable the body assigns, other than the target, is one variable of the function.**
   Closures made in successive passes all see its last value.
 - A `lambda` or a `def` inside a module's `with entry` block reads and assigns that block's
@@ -395,9 +394,10 @@ True False False False True True
 
 ## Recursion and `return tail`
 
-A function may call itself, directly or through others. Each call takes stack space; a recursion
-too deep for the stack raises `RecursionError: maximum recursion depth exceeded`. The limit is the
-thread's stack, not a count of calls: there is no recursion limit to set.
+A function may call itself, directly or through others. Each call takes stack space.
+In native code, exhausting the thread’s stack raises
+`RecursionError: maximum recursion depth exceeded`. There is no call count to set.
+JavaScript spaces follow the [host error rules](../interop/npm.md#exceptions-in-a-javascript-space).
 
 `return tail f(args);` returns the result of a call that reuses the current call's frame, so a
 recursion written with it runs in constant stack space at any depth. What follows `tail` must be a

@@ -507,11 +507,17 @@ is warned of (W0060), which fails nothing.
 
 ## comptime parameters
 
-A parameter marked `comptime` in a function's parameter list takes a
-compile-time value: an int, a bool, a str, a float or a struct of plain
-data. The function is compiled once for each value it is called with, and
-in each copy the parameter is that value: usable in `comptime if`,
-`comptime for` and types.
+A parameter marked `comptime` takes a compile-time value such as an int,
+a bool, a str, a float, an enum member or a struct of plain data. The
+compiler specializes the function for each value, which the body can
+use in `comptime if`, `comptime for` and types.
+
+A parameter of an enum type requires a member of that enum, even when a
+different enum has the same integer values. Add `| None` to allow `None`
+as well. A default expression sees the names in the declaring module
+and earlier compile-time parameters. For example, you can use the
+[default compare-exchange orders](numbers-atomics.md#compare-exchange-orders)
+without importing `MemoryOrder`.
 
 ```jac
 def scaled(comptime k: int, x: int) -> int {

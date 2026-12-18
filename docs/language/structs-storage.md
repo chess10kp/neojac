@@ -286,6 +286,13 @@ A generic class given a struct holds it in place (`Cell[P]`), and a generic
 struct (`struct Duo[T]`) is an instance for each type. See
 [Generic classes](generics-classes.md).
 
+On native and WebAssembly targets, a struct can use its type parameter as
+the element type of a fixed array. For example, a field declared as
+`has items: array[T, 2];` in `struct Pair[T]` holds two elements in place.
+Each instance checks the array's element type and uses its size and alignment.
+`Pair[i64]` can store those two integers. `Pair[str]` is rejected with E1420
+because a string holds a reference. A copy of the struct copies both elements.
+
 ```jac
 struct P {
     has x: float = 0.0;
@@ -404,8 +411,8 @@ These are refused with E5090:
   a type argument, and a `&mut` field of a struct type
   ([Borrows](ownership-borrows.md#a-struct-that-holds-a-borrow));
 - an iterator of structs where its items would be read as words, natively
-  and on wasm32: an `any` converted to an `Iterator[P]`, an `Iterable[P]`,
-  `iter()` of a set or a dict's view of structs, and an async generator of
+  and on wasm32, including an `any` converted to an `Iterator[P]`,
+  `iter()` of an `Iterable[P]` parameter, a set or a dict's view, and an async generator of
   structs ([Generators](generators.md#iterators-of-structs));
 - a struct as the type of a shared generic method that subclasses override,
   which is called through its class.

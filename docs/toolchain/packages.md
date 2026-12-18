@@ -840,9 +840,20 @@ writes a wire for every import between the project's files, as each language's o
 them ([Declared wires](../language/modules-wiring.md#declared-wires---)), which is what
 `neojac fmt --fix archwire.jac` does.
 
-A level holds 10 boxes at most, so a repository of more than 10 modules reports E2380 until its
-layers are drawn: `absorb` prints it among what still stands (below), and the layers that group
-the modules are yours to write ([Layers](../language/modules-layers.md)).
+After `absorb`, review the [layers](../language/modules-layers.md) and run
+`neojac arch` to check the result. Two diagnostics can appear together.
+
+- **E2380** means a level holds more than 10 boxes. Group related modules
+  into layers and add a rule at each level a wire crosses. A wildcard such
+  as `pkg.*` still places one box per module.
+- **E2204** identifies a dependency cycle. Grouping modules can resolve a cycle
+  between layers. Sibling modules in one `cpython` space are checked for
+  [cycles in module initialization](../language/modules-layers.md#the-boxes-of-a-level-do-not-take-from-each-other).
+  A function that imports `pkg.b` on demand can coexist with an import in
+  the other direction. Both imports still need wires. Outside that scope
+  both count toward E2204. To break a cycle, consider moving a shared type
+  into a third module. Run `neojac fmt --fix archwire.jac` to refresh the
+  wires after changing the imports.
 
 It declares a space for each npm tree that is a program's
 ([A space of a tree](../apps/archwire.md#a-space-of-a-tree)), named for its package, in the
@@ -1029,7 +1040,7 @@ neojac writes these from jac.toml and jac.lock now, and git still tracks them
   ([A lock another tool wrote](#a-lock-another-tool-wrote)). One neojac does not read stays.
 - **The folder is no part of the project.** A manifest in it is no tree, a program in it is no
   source and has no wire, `neojac port` reads nothing there, and
-  [`neojac publish`](publish.md#publishing-an-app) does not send it: the platform builds an
+  [`neojac publish`](publish.md#release-from-a-script) does not send it: the platform builds an
   extension module from its `[extensions]` table alone, so its `recorded` must name the
   platform's machines (E5172 otherwise).
 - **`--check` moves nothing** and lists what an absorb would move. `--json` has `replaced`, each

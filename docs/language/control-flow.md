@@ -1,7 +1,7 @@
 ---
 description: The statements that choose and repeat: if/elif/else, while, for over an iterable, the for-while-with loop, forever, switch with fallthrough, break and continue, the else clause of a loop, defer, named loops and switches left or continued by break:name and continue:name, and the do block, an expression that runs statements and gives a value.
 keywords: control flow, if, elif, else, while, for, for loop, while loop, forever, switch, default, fallthrough, break, continue, loop else, for else, defer, cleanup, scope exit, named loop, labelled break, label, break:name, continue:name, do block, block expression, statement expression
-grammar: if_stmt, elif_stmt, else_stmt, while_stmt, for_stmt, forever_stmt, switch_stmt, switch_case, defer_stmt, do_block, do_stmts
+grammar: if_stmt, elif_stmt, else_stmt, while_stmt, for_stmt, for_head, for_in_tail, forever_stmt, switch_stmt, switch_case, defer_stmt, do_block, do_stmts
 ---
 # Control flow
 
@@ -80,7 +80,13 @@ with entry {
 ## `for`
 
 ```ebnf
-for_stmt ::= "comptime"? "async"? "flow"? "for" (":" NAME)? atomic_chain ("=" expression "while" expression "with" atomic_chain assignment? | "in" expression) block else_stmt?
+for_stmt ::=
+    ("comptime" | "flow") for_head atomic_chain for_in_tail
+    | "async"? for_head ("shared" atomic_chain for_in_tail | atomic_chain ("=" expression "while" expression "with" atomic_chain assignment? block else_stmt? | for_in_tail))
+
+for_head ::= "for" (":" NAME)?
+
+for_in_tail ::= "in" expression block else_stmt?
 ```
 
 The rule has two loops: `for x in iterable` and the counting loop `for x = a while c with step`.
@@ -93,14 +99,24 @@ The body runs once for each item of the iterable, with the target bound to the i
   in insertion order), `range(...)`, a generator, or an object with `__iter__`. Anything else is
   an error (E1021).
 - The target is a name, or a parenthesized tuple of targets that unpacks each item:
-  `for (k, v) in d.items()`. The parentheses are required.
+  `for (k, v) in d.items()`. The parentheses are required. A cpython space also accepts
+  attributes and subscripts, including in unpacking targets such as
+  `for (box[0], *rest) in rows`. The loop writes each item directly to its target.
 - The target is a local of the enclosing function. After the loop it holds the last item. It may
   be a local declared before the loop (`d: int = 0; for d in shape`); each item is then stored as
   that local's type, so the items of an `any` are checked as they arrive (`TypeError: expected
   int, found str`).
 - A list that grows while it is iterated yields the new items too. A dict or a set that changes
   size while it is iterated raises `RuntimeError`.
-- A closure made in the body captures that pass's own variable; see [Functions](functions.md).
+- A closure made in the body normally captures that pass's own variable. Write
+  `for shared x in xs` to update a single binding across all iterations. For example,
+  closures returning `x` from `for shared x in range(3)` all return `2` after the loop.
+  If a previous loop bound `x`, the shared loop updates its last binding.
+  See [Functions](functions.md).
+- The modifier goes before the target, including a tuple such as `shared (i, item)`.
+  In `for shared in xs`, the target is a variable named `shared`. In
+  `for:shared x in xs`, `shared` is the loop's label for `break:shared` or
+  `continue:shared`. Both forms keep the usual per-iteration capture.
 
 ```jac
 with entry {
@@ -126,9 +142,11 @@ a b x y 0:p 1:q 10 7 4 1 1
 
 ### `for x = start while cond with step`
 
-The counting loop of C, written with words. `x = start` runs once; `cond` is evaluated before each
-pass, and the loop ends when it is false; `step`, an assignment such as `i += 2`, runs after each
-pass, including one that `continue` ends.
+The initializer `x = start` runs once. Jac tests `cond` before each pass and stops when it
+is false. The update can be an assignment such as `i += 2` or a call. It runs after the body
+finishes, including any cleanup on the way out, and before the next test. A `continue` runs
+the update after cleanup. A `break` skips it. A `do` block in the initializer runs once and
+one in the update runs each time the loop reaches that update.
 
 ```jac
 with entry {
@@ -513,12 +531,39 @@ big (15) small (2)
   ordinary name.
 - **Some places hold no block.** A `do` block among a generator expression's items leaves none of
   the loops around the expression, whose items are made apart from them (E0058).
-- **In native, Wasm and JavaScript spaces**, a parameter or field default can contain a `do`
+- **In native, Wasm, JavaScript and CPython spaces**, a parameter or field default can contain a `do`
   block. It runs once for each omitted argument or field. The block can declare local variables
   and exit by its own label. It cannot return, yield, await or jump outside the default.
-  CPython spaces refuse `do` in defaults (E5090).
-- **Where ownership is tracked**, a `do` block that uses an `own` local which the rest of its
-  statement moves is refused (E5090): `f(take(x), do { x.n })`.
+- **Unpacking takes the items when it runs.** With `xs = [1, 2]`, evaluating
+  `[*xs, do { xs.append(4); 3 }]` gives `[1, 2, 3]` and leaves `xs` equal to `[1, 2, 4]`.
+  The same rule applies to `**` in dictionaries and to unpacked call arguments.
+- **A lambda runs its body when called.** In
+  `lambda (n: int) -> int { 10 + do { if n > 2 { return n; } n + 1 } }`,
+  calling the lambda with 2 gives 13. Calling it with 4 gives 4 because `return` exits the lambda.
+  A block in a lambda parameter default runs only on calls that omit that argument.
+- **A skipped expression skips its block.** An `elif` condition runs only after all earlier
+  branches fail. The message in `assert condition, do { ... }` runs only if the assertion fails.
+  In `case x if do { ... }`, the block runs after the pattern matches and binds `x`.
+  A false guard tries the next case without evaluating the subject again. A `return`
+  in the guard leaves the enclosing function.
+- **A block runs when its operand is needed.** In `raise problem() from do { ... }`,
+  `problem()` runs first. In `with first(), do { ... } { ... }`, the block runs after entering
+  the first context. An early return from that block still closes the first context.
+  In `del xs[0], xs[do { ... }]`, the block sees the list after the first deletion.
+  In `node_expr spawn do { ... }`, Jac evaluates `node_expr` first. If the block returns
+  from the enclosing function, the walk never starts. In `report do { ... }`, a `skip`
+  in the block leaves the ability without appending a report.
+  A block in an assignment target follows [assignment order](variables.md).
+- **Ownership follows evaluation order.** In `f(do { x.n }, take(x))` the block reads `x`
+  before the move. Reversing the arguments reads a moved value (E1301). The two arms
+  of a conditional expression may each move the same value because only one arm runs.
+- **A borrow can leave a block only if its owner lives long enough.** In
+  `held: &mut Buffer = do { &mut outer };`, the mutable borrow of `outer` lasts
+  through the last use of `held`. Reading `outer` before then gives E1302. The same
+  rule applies when a labelled `break` supplies the borrow, even through a local
+  alias. A value owned inside the block cannot be borrowed outside it. If the
+  block returns an independent value, a temporary borrow used to compute it can
+  end inside the block.
 
 ```jac
 def scaled(n: int) -> float {
@@ -542,12 +587,22 @@ with entry {
 AB
 ```
 
-On a JS host and in a cpython space, a `do` block runs before its statement where it is the
-statement's first value: a statement of its own, the whole value of an assignment, a return, a
-global or a `break` (a `do` block's final expression among them), or a statement's condition,
-iterable or subject. On a JS host one elsewhere in an
-expression runs as a function called in place, and is refused (E5090) when its statements return,
-yield, await, or leave a statement around it; in a cpython space one elsewhere is refused (E5090).
+In `pair(first(), do { log.append(2); 3 })`, Jac calls `first()` once before appending to
+`log`. If the block returns from the enclosing function, `pair` is never called. A block in a
+skipped operand of `and` or `or`, or in the unchosen branch of a conditional expression,
+does not run. A `defer` in the block runs when the block exits, including on an early return.
+
+In `while do { ... }` and `for ... while do { ... } with ...` the block runs on every test,
+including the final false test. A `continue` in the body goes through the counting loop’s step
+before the next test. A jump in the test itself targets an enclosing statement, since the loop
+being tested has only its body in scope.
+
+In a comprehension, each filter runs before the item it guards. For example,
+`[do { log.append(x); 2 * x } for x in xs if x > 0]` logs only positive values.
+A dictionary comprehension evaluates the key before the value for each item. A block
+in an eager comprehension can return from the enclosing function. A generator expression
+runs its item and filters as it is consumed, in the generator's own scope. Both forms
+allow a block to suspend where `await` is permitted.
 
 ## What is rejected
 

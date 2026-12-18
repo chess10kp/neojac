@@ -279,6 +279,18 @@ value cannot carry it (E5090), and a parameter with a default cannot
 require it. If the compiler cannot establish a unique origin, for example
 through a custom initializer or an opaque factory, it reports E1311.
 
+A function that returns `imm Buffer` must give back a frozen value or one
+it can freeze at the return. The caller can read the result and pass it
+to another immutable parameter. Writing through the result or an alias
+of it is E1309. A callback keeps this guarantee in its type, as in
+`Callable[[], imm Buffer]`. A callback returning a mutable `Buffer`
+cannot fill that slot, and the reverse is also an error.
+
+A field declared `has value: imm Buffer;` follows the same rule. A writable
+holder can replace the field with a fresh or already frozen buffer. Reading
+the field keeps the buffer frozen, including after narrowing an optional
+field to its present value.
+
 A reference to a field or item of a frozen object stays read-only. Saving
 that reference in a local, taking it through a loop or passing it along
 does not grant permission to write. Pass it to a shared reader with an
@@ -342,6 +354,49 @@ with entry {
 8080
 ```
 
+### Consuming an owner after taking its value
+
+A native object's static method can use `finish_without_drop` when the
+method itself has completed the work of the object's `__del__`. The call
+consumes its argument. Only that object's hook is skipped. Managed fields
+are still released, and closing a region cannot call the skipped hook later.
+An exit before the call still runs normal cleanup.
+
+```jac
+import from jaclang.ownership { finish_without_drop }
+
+obj Pending {
+    has n: int;
+
+    def __del__ {
+        print("cancelled", self.n);
+    }
+
+    static def accept(item: own Pending) -> int {
+        n = item.n;
+        finish_without_drop(item);
+        return n;
+    }
+}
+
+with entry {
+    item: own Pending = Pending(42);
+    print(Pending.accept(item));
+}
+```
+
+```output
+42
+```
+
+The method takes an explicit `own` parameter of its exact class. The class
+defines its own hook and has no subclasses, concrete base, custom construction
+hooks, or owned, borrowed or interior fields. Use a direct constructor or
+a factory that directly returns one. You can bind its result to an `own`
+local and read a value field first. Passing an alias, lending the owner
+first, or forwarding it through another parameter fails the exclusivity
+check (E1319). The method cannot be used as a function value.
+
 ### Values whose drop runs code: dropped where their scope ends
 
 A class is **scoped** when dropping one does something a program can see: a Jac class with a
@@ -358,6 +413,25 @@ code its drop runs:
 - on a `return` and as an exception passes, as every owner is;
 - not at all once it is moved: `b = a`, an `own` parameter and a Rust parameter taken by value
   empty it, as Rust's drop flags do.
+
+A generic function that takes an `own T` argument or declares an `own T` local uses the
+concrete type's cleanup rules. For example, passing a temporary `Tag` to a function that takes
+`own T` runs `Tag.__del__` on exit if the function still owns it. Deleting the owner explicitly
+runs that cleanup at the deletion.
+
+An `own T` field follows the same rule, even inside nested generic holders. When a function
+returns a number read from such a holder, its scoped field drops before the caller uses the
+number. Moving the holder transfers that responsibility to its new owner.
+
+If `T` is an inline struct, an `own T` parameter, local, field or result holds a copy of the
+value. Passing a struct to that parameter leaves the original available. The same generic
+declaration can take ownership of a reference when `T` is a class. In a declaration that
+names the struct directly, write its name alone. For example, use `point: Point` for a
+struct named `Point`. Writing `point: own Point` gives E1507.
+
+An owner typed as a base class keeps the same scope guarantee. For example, if a factory
+returns `own Reader` and the actual reader owns a file, the file stays open through the
+owner's last statement in the block, even if `Reader` declares no fields or destructor.
 
 A local and a field are each one of two places:
 

@@ -31,11 +31,26 @@ except_clause ::= "except" "*"? expression ("as" NAME)? block
    one unwinds, and when a `return`, `break` or `continue` leaves the `try`, `except` or `else`
    block.
 
+In a CPython space, `except any` catches every exception, including `SystemExit`
+and `KeyboardInterrupt`. It works like Python's bare `except:` even when a local
+name hides `BaseException`. Use `except any as value` to bind the original
+exception. A bare `raise` rethrows that same object.
+
+In CPython and JavaScript spaces, put `except any` last. A typed handler
+can match first. An `except*` handler needs an exception class to select
+a subgroup, so it cannot use `any` (E2126).
+
 In a JavaScript space, `except any as value` catches the original value JavaScript threw.
 It may be an object, a number, `null` or `undefined`. A sole `except any` clause does no
 conversion, even when the handler ignores the value. A preceding typed clause still tests the
 Jac exception. If it misses, `except any` receives the original value. A bare `raise` inside
 that handler throws the same value again.
+
+A typed Jac handler receives a wrapper for a value thrown by JavaScript. The wrapper reads
+the value's `message` or converts it to text when you first ask for the exception's message or
+arguments. It keeps that result for later reads. This lets a context manager clean up and
+propagate the original value without invoking its message getter. Engines with `Error.isError`
+also classify a thrown proxy without asking it for its prototype.
 
 <!-- example: node -->
 
@@ -139,11 +154,17 @@ finally runs
 1
 ```
 
-- **An `except` clause always names a class.** To catch every error, write `except Exception`.
+- **Use `except Exception` for ordinary errors.**
   `except BaseException` also catches `SystemExit` and `KeyboardInterrupt`, which `Exception` does
   not.
-- **The `as` name belongs to its clause.** Two clauses may bind the same name to different classes.
-  A name the function already uses as a local is refused (E1453).
+- **Two clauses may bind the same fresh name to different classes.** Outside a cpython space,
+  reusing a local as the `as` name is an error (E1453).
+- **In a cpython space, a handler may rebind an existing variable.** The target can be a local
+  or parameter, a module variable selected with `glob e;`, or an enclosing variable selected
+  with `capture e;`. Its type must accept the exception. CPython clears the binding when the
+  handler exits, even on a return or a raise, before an enclosing `finally` runs. Reading a
+  cleared local raises `UnboundLocalError` until another assignment. A handler that never
+  runs leaves the binding alone.
 - **The class is checked**: one that is not an exception class is an error (E1206).
 - `try ... awaiting { ... }`, which the grammar takes, is refused today (E5090).
 
@@ -440,7 +461,7 @@ program with status `n` and prints nothing.
 | E1161 | `from` with something that is neither an exception nor `None` |
 | E0150 | `raise from e;` with nothing to raise |
 | E2125 | A bare `raise;` outside an `except` clause on a host other than cpython |
-| E1453 | `except ... as name` where `name` is already a local |
+| E1453 | `except ... as name` where `name` is already a local outside a cpython space |
 | E5090 | `try ... awaiting` |
 
 ```jac
@@ -471,9 +492,9 @@ with entry {
 
 ## Differences from Python
 
-- An `except` clause names a class; there is no bare `except:`.
+- Write `except any` in a CPython space for Python’s bare `except:`.
 - `raise ValueError` without a call is refused; write `raise ValueError()`.
-- `except ... as e` cannot reuse the name of a local.
+- Outside a cpython space, `except ... as e` cannot reuse the name of a local.
 - An uncaught exception's traceback leaves out the runtime's own frames, and shows a source line
   only where the program can read its file from where it runs. An exception raised while another
   was being handled, with no `from`, is shown alone: Python would show the one being handled first

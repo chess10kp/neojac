@@ -45,22 +45,92 @@ moves.
   Given `item: own Job | None` and `view: &Job | None = &item` (or a
   mutable borrow), the statement `jobs.append(take(item))` transfers
   ownership to `jobs`. The list must come from a local list literal with
-  no earlier aliases or escapes. Until the last use of `view`, use the
-  object through that view and leave the list alone. If the append is
-  conditional, both `item` and `jobs` must remain valid after the branches
-  join. A transfer whose failure can resume inside the function is refused.
+  no earlier aliases or escapes. Until the last use of `view`, access
+  the object through that view. Growing the list with `append` or
+  `reserve` preserves the separately allocated object. A borrow of a
+  list slot such as `&jobs[0]` still prevents growth. Removing or
+  replacing an item, clearing the list and passing it to another
+  consumer all require the view's last use to have passed.
+
+  A helper may perform the transfer. For example, this function takes
+  the owner and appends it to its caller's list.
+
+  ```jac
+  def enqueue(jobs: &mut list[own Job | None], item: own Job | None) {
+      jobs.append(take(item));
+  }
+  ```
+
+  The compiler follows the transfer through functions that directly
+  forward those arguments, including across modules. Before or after
+  that call, a helper may reserve a literal capacity on the destination
+  or append `None`. A helper can branch on a Boolean parameter if
+  every normal return transfers the same owner to the same list.
+  For example, it can raise an exception on failure and call `enqueue`
+  on success. A plain `return;` before the transfer breaks this
+  guarantee, even inside a `do` block computing the exception.
+  A helper that may discard the owner, clear the destination or let
+  the list escape has no such guarantee.
+  If the caller makes the append conditional, both `item` and `jobs`
+  must remain valid after the branches join. A transfer whose failure
+  can resume inside the function is refused.
   Each assignment to the view must borrow directly from a local owner.
   A view that also borrows a managed temporary or an unowned local cannot
   follow the move.
 
   A method can also use `self.jobs.append(take(item))` when the class
-  declares `has jobs: own list[own Job | None] = [];` and this append
-  is the method's only use of `self`. The compiler checks the caller too.
+  declares `has jobs: own list[own Job | None] = [];`. The method may
+  call another method that appends the owner to that field. It can also
+  grow the field with `self.jobs.reserve(8);` or acquire a separate
+  `own std_mutex` field with `std_lock_guard[std_mutex].make_std_mutex`.
+  A borrow of the job survives the end of that guard's scope because
+  the list keeps the job alive. The compiler checks each statement in
+  that scope. A helper that clears the list while holding the mutex
+  still invalidates the borrow. The compiler checks the caller too.
   Construct the receiver in an `own` local with the default constructor,
   give no arguments and call the method directly before sharing or
   otherwise using that local. This keeps another reference from clearing
   the field while the view is live. A bound method value cannot carry
   this requirement.
+
+  A private C++ vector of unique pointers can stay native. Before a
+  function returns a stored object's `label.c_str()`, the compiler
+  checks every append and lookup in the module. A fresh
+  `std::make_unique` result can go straight into the vector or move
+  there from a local owner. With an implicit default constructor the
+  caller can set the string before the move. The compiler checks the
+  defaults of the other fields too. Empty standard vectors and unique
+  pointers with their usual allocator or deleter, mutexes and standard
+  strings can sit beside the label. For nested objects, the compiler
+  checks each default initializer and follows direct constructor and
+  helper calls to make sure they do not publish a pointer to the object
+  or one of its fields.
+
+  A private helper can assign the string and return an owned result,
+  such as an error message, to a local.
+  The caller and helper may also initialize a separate field when the
+  compiler can prove that access leaves the string alone.
+
+  A later lookup may update a separate field such as `seen`. The
+  compiler checks which fields a method or a helper taking a mutable
+  reference touches. A module-private pointer initially set to null
+  can remember a lookup result when all its uses test for null or
+  operate only on those separate fields. Copying that pointer into
+  another global prevents the loan.
+
+  An internal C++ class can hold that reference in a private field.
+  For example, a factory can forward a packet to a viewer whose methods
+  update only its counter. Clang must establish that the factory hands
+  its argument straight to the constructor. The compiler checks that
+  the constructor uses it only for that field, then checks every use
+  of the field. A factory that also saves the argument elsewhere cannot
+  provide this guarantee. Dynamic attribute lookup hides private
+  and protected native fields and their generated accessors.
+
+  Publishing the object during construction, saving another pointer
+  before the move, clearing the vector or resetting a stored pointer
+  prevents the proof. So does a second lookup that
+  could change the string (E1306).
 
   A final [owned LLVM thread pool](../interop/c-modules.md) can also take
   a worker that reads the view. The pool joins at scope exit before the
@@ -83,6 +153,10 @@ moves.
   conditional, the final expression of a `do` block and a value carried by
   `break` to that block. A shared borrow can only lend a shared result.
   Writing through an `&mut` result changes the original struct.
+  A shared loan can also select a struct at a fixed tuple position.
+  For example, `def second(row: &tuple[int, Spot]) -> &Spot { return &row[1]; }`
+  lends the stored item. Replacing or deleting the tuple while the
+  result is live gives E1303 or E1304. Tuple items cannot be lent mutably.
 - **A result that borrows from an argument is as long-lived as what was
   lent.** `return lend_back(&p)` of an `own` local `p` returns a borrow of
   `p`, and is E1306 as `return &p` is; so is a chain of such calls
@@ -146,6 +220,15 @@ moves.
   not a second loan of its owner, and does not conflict with the borrow's
   own: a range `for` over a C++ container whose `begin()` lends begins its
   two iterators through its `&mut` range, and both live.
+- A method may update its receiver and return an exclusive view of a field.
+  The returned loan starts after the update. Packing the view in an enum and
+  extracting it in a pattern continues the same loan. While the extracted view
+  is in use, the original owner and intermediate views are still off limits.
+- Evaluation order matters at the last use. Suppose `view.item` exclusively
+  borrows `data`. If the last use of `view` is in the left operand of
+  `view.item.n == 0 and data.n == 0`, the right operand can read `data`.
+  Reversing the operands is E1302 because the view can still be used after
+  the read. The two arms of a conditional expression are mutually exclusive.
 - **The loans one call's arguments make are held together for the call**,
   and conflict as any two loans do: `both(&a, &mut a)`, two `&mut a`, or a
   closure that captures `a` beside `&mut a` (or one that writes `a` beside
@@ -156,6 +239,17 @@ moves.
   E1303; an owner given to an `own` parameter after a loan of it in the same
   call (`take(&a, a)`) is E1304. Loans of different fields
   (`f(&mut t.left, &t.right)`) do not conflict.
+  The borrow of an argument stays live while later arguments run.
+  For example, `read_after(&a, a.change())` is E1302 when `change` takes
+  a mutable receiver. In `read_after(n=a.change(), r=&a)` the change
+  finishes before the borrow begins. Keyword arguments run in source order.
+  A borrow returned by a call on the way to a method's receiver is
+  already live when its arguments run. If `p.inner_mut()` lends
+  `&mut p.inner`, then `p.inner_mut().set_value(p.inner.n)` conflicts
+  with that loan. Reading a disjoint field like `p.other.n` is allowed
+  when the method lends only `inner`. A direct call on an owned field
+  can read it to compute the argument (`p.inner.set_value(p.inner.n + 1)`).
+  The argument cannot replace that field or move its owner.
 - **What is lent for a call is alive for the call.** Where what a call is
   lent, `f(&home.tag)`, `f(&xs[0])`, `f(&shown)` or a method's receiver, is
   read from a place the callee may assign another way (a field or an item of
@@ -219,13 +313,28 @@ moves.
   type is wanted takes its unannotated parameter the same way. A call through
   a value of the type, `f(&b)` or `f(b)`, lends `b` for the call, and
   `f(&mut b)` to a `Callable[[&mut Buffer], None]` lends it mutably (`f(&b)`
-  there is E1328). Kept or returned from the lambda, the parameter is E1306,
-  as from a def. A def with a `&` parameter is such a function value too; a
-  function that takes its argument by value is not (E1053), since it would
-  keep what is only lent.
+  there is E1328). Storing the parameter beyond the call or returning it
+  by value raises E1306. A function that takes its argument by value cannot
+  satisfy this signature (E1053).
+- **A callable can return a borrow.** A function or lambda of type
+  `Callable[[&Buffer], &Buffer]` can return its input. For example,
+  `lambda (b: &Buffer) -> &Buffer { return b; }` has this type. The result
+  must stay within the lifetime of the borrowed inputs and any loans the
+  callable captures. Returning a reference to a local owner through such
+  a callback raises E1306. Keep the result's `&` or `&mut` in the signature
+  when passing the callable on.
 - **A shared borrow is not lent on mutably** (E1331): with `b: &Buffer`,
   `bump(&mut b)` and `bump(b)` to `def bump(b: &mut Buffer)` would change
   what `b` was lent to read.
+- **A native reference member keeps its own loan.** Suppose a class declares
+  `has open: &mut Source;` where `Source` is a class imported from C++.
+  Through `self: &Inputs`, a direct call such as `self.open.next()` can
+  update that native object if the method returns a number, a Boolean or
+  no value. The field stays bound to the same object. Taking a new mutable
+  reference through the shared receiver is still E1331. A live reference
+  to the same native object conflicts with the update (E1302).
+  A second managed handle to that object follows the same rule. Rebinding
+  the second handle to a fresh native object lets you use it independently.
 - **A borrow read where its value is wanted is a copy**: a `&int`, a
   `&ptr[T]` or a `&` of a struct (`def n_of(s: &Slots) -> &int`) given to a
   parameter of that type taken by value (`plus_one(n_of(s))`), returned as
@@ -272,11 +381,11 @@ moves.
 - **A borrow of a struct is its place**: a local declared `&mut P` and a
   function declared `-> &mut P` reach the struct they lend, and change it,
   rather than a copy ([Places](structs.md#places)).
-  A closure that names a struct the function borrows (a struct's `self`, a
-  `&` or `&mut` parameter), a lambda or a nested `def`, has that struct, not
-  a copy: it carries the borrow, so what it writes, and what the function
-  writes, is the struct the caller lent. It may be called and lent on (given
-  to a `&Callable` parameter), and held in a local; it may not be returned,
+  A lambda or nested `def` can carry a borrow of a struct or fixed array
+  through `self`, a borrowed parameter or a borrowed local. It sees the
+  original storage. Writes through a mutable borrow change that storage.
+  You can call the closure, keep it in a local or lend it to a `&Callable`
+  parameter. The closure may never be returned,
   stored in a field, a global or a container, or given to a parameter that
   takes a `Callable` by value, which could keep it (E1306), and neither may
   a closure that holds it. A closure made inside a closure is judged as the
@@ -290,7 +399,10 @@ moves.
   T)` reaches it: a class's object, or the struct a variable holds. A borrowed
   parameter of a type that is no type parameter and no reference, `n: &int`,
   is E1159; lending `&mut` of a scalar to a `&mut T` is E1330 at the call,
-  as it is anywhere.
+  as it is anywhere. When a generic class is copied for a scalar type,
+  a method that would return `&mut T` cannot be called or taken as a
+  value on that copy (E1330). Other methods remain available. On a copy
+  for a struct, the same method can still lend its field for mutation.
 
 ```jac
 obj Player {
@@ -749,6 +861,12 @@ with entry {
 2 2
 22
 ```
+
+A closure that captures a borrowed local holds that binding until its
+last use. For example, after `at: &Meter = &first` and
+`read = lambda -> int { return at.n; };`, you can bind `at` to `&second`
+after the last call to `read()`. Rebinding earlier conflicts with the
+closure's loan (E1303 for a shared loan, E1302 for a mutable one).
 
 The closure lives no longer than the borrow: returning it, storing it in a
 field, a global or a container, giving it to a parameter that takes a
@@ -1588,6 +1706,9 @@ with entry {
   and leaves `None` there (E1316 otherwise), and two places are exchanged by
   `swap(&mut a, &mut b)`. The two places must agree in type and ownership.
   Both operations evaluate each field receiver once, in source order.
+  If your module defines its own `swap`, use
+  `import from jaclang.ownership { swap as exchange }` and call
+  `exchange(&mut a, &mut b)` with the same type and ownership checks.
   The place `take` empties must be able to hold
   `None`: `take(c.v)` of an `int` field is E1319.
 - **A container may own its elements**: `list[own T]`, `dict[str, own T]`.
@@ -1605,8 +1726,11 @@ with entry {
   and an `own` binding does not take it back out of one, nor out of a call
   that may give one's value (E1637). `o.f = None`
   ends the field's value at once ([Ownership](ownership.md#values-whose-drop-runs-code-dropped-where-their-scope-ends)).
-- A [packed list](packed-lists.md) of structs or narrow numbers owns its
-  elements by holding them, so `list[own P]` is E1521.
+- A [packed list](packed-lists.md) of structs or narrow numbers stores each
+  element inline. If `P` names a struct, write `list[P]`. Writing `list[own P]`
+  gives E1521. A generic `list[own T]` can take either kind of list. For
+  example, `items.pop()` moves out an owned class instance when `T` is a
+  class and returns the stored value when `T` is a struct.
 
 ```jac
 obj Cell {

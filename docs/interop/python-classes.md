@@ -200,6 +200,12 @@ with entry {
 slow 8
 ```
 
+A class inside a function can take its decorator from an argument or a local
+definition. A nested class can use a callable from the enclosing class namespace.
+Python evaluates the decorator expressions from top to bottom before executing the
+class body. It then applies them from bottom to top and binds the last result to
+the class name. If one raises, an enclosing handler can catch the exception.
+
 In a native or JavaScript space the same decorator is E1490: a decorator there is a
 compile-time function.
 
@@ -246,6 +252,13 @@ A static's value in a class Python makes reads the class's statics declared abov
 names, as a Python class body reads them: `static has big: int = small + 1;` after
 `static has small: int = 1;` reads the class's `small` ahead of any global of that name.
 Natively a class's statics are not names in its body (W2001).
+
+An unannotated assignment in a Python class body, such as `names = ["base"];`,
+creates the attribute before the next statement runs. A later augmented assignment
+to that name, such as `names += ["extra"];`, runs in place, including inside an
+`if` or `try`. CPython stores the result of the operation back into the class
+namespace, even when `__iadd__` returns a different object. This form requires
+an earlier plain assignment to the name in the class body.
 
 A class body can remove temporary names after using them. For example, after
 `static has small: int = 1;` and `static has big: int = small + 1;`, the statement
@@ -470,6 +483,44 @@ accepts `self` as a separate keyword. In a class method like
 The caller still supplies `cls`. Both names remain visible on the underlying
 function when inspected with `inspect.signature`.
 
+### Private Python names
+
+Python binds a method declared as `__read` in class `Secret` under the name
+`_Secret__read`. The function itself keeps `__read` as its `__name__`.
+To represent both names in a CPython space, import `python_private` from
+`jaclang.comptime` and put the original spelling on the declaration.
+
+```jac
+import builtins;
+import from jaclang.comptime { python_private }
+
+class Secret(builtins.object) {
+    @python_private("__read")
+    def _Secret__read -> any {
+        return 42;
+    }
+}
+```
+
+The same marker works on a function nested in a method. CPython sees the
+original name when it creates the function, before any Python decorators
+run. Without the marker, Jac uses the name as written. For example,
+`def _Secret__read` keeps that full name, and `def __read` binds `__read`.
+
+For a nested class, use the `"class"` role. For example, Python binds a
+class declared as `__Inner` inside `Secret` to `_Secret__Inner`. Write
+`@python_private("__Inner", "class")` on `class _Secret__Inner`. Its own
+method `__read` binds to `_Inner__read`, using the inner class’s original
+name. The rule also covers a class declared inside a method.
+
+For a property declared as `has _Secret__count`, put
+`@python_private("__count")` on the class. It applies to all declared
+accessors. If only the getter was spelled `__count` and the setter was
+spelled `_Secret__count`, use `@python_private("__count", "getter")`.
+Use `"setter"` for the reverse case. A mismatched binding, a missing
+accessor or an overlapping marker gives E1492. The marker records names
+only. It adds no access restriction.
+
 ## Annotations
 
 Every function's annotations are Python's, as `inspect.signature` and `typing.get_type_hints`
@@ -518,12 +569,45 @@ A Python name used as a type (`EmailStr`, `uuid.UUID`, `Literal["a", "b"]`) is `
 checker, on every host.
 
 In a cpython space, `import from jaclang.comptime { PythonAnnotation }` lets a signature
-carry a Python class or type parameter as metadata. For example, the return annotation
+carry a Python class, type parameter or factory call as metadata. For example, the return annotation
 `-> PythonAnnotation[Record]` gives Python the class `Record`. The function can return any
 value. The checker still resolves the name `Record`. The wrapper itself has no runtime
 representation. This lets `neojac port` preserve a Python abstract method whose body
 falls through and a generic decorator that writes an attribute on the function it receives.
-An ordinary Jac return type such as `-> Record` keeps its usual static checks.
+
+A builtin in a runtime annotation follows Python lookup too. In
+`` def read(items: PythonAnnotation[`list[`int]]) -> any ``, the escaped names refer to
+Python bindings. If a caller sets `module.int = str` before first reading
+`module.read.__annotations__`, the annotation for `items` is `list[str]`. An unbound name
+that Python does not supply is a compile error. A type parameter bound such as
+`` T: PythonAnnotation[`int] `` is evaluated when Python reads `__bound__`. Defaults
+and lazy type aliases follow the same lookup rule.
+
+A nested declaration can use an enclosing name in a runtime annotation. In
+`def read(value: PythonAnnotation[kind] := kind) -> any`, Python saves the default
+when the definition runs. It looks up `kind` for the annotation when code first
+reads `read.__annotations__`. For a method this lookup can see a class attribute
+defined later in the same class. An ordinary name in the method body still follows
+function scope.
+
+A nested function in a CPython space can also declare runtime type parameters.
+Write `def read[T](item: PythonAnnotation[T]) -> PythonAnnotation[T]` to refer to
+the parameter in its signature. Each execution of the declaration creates a new
+parameter object. Its closures share the object and its bound can refer to an
+enclosing local. Nested functions with static generic signatures or compile-time
+parameters are still unsupported.
+
+The same rule applies to Python classes imported from another module in the project.
+If `Report` is a Python class, a parameter annotated with `Report` accepts a test double
+that implements the methods the function calls. Python still sees the original class
+in the annotation. A parameter or result that names an imported Jac `obj` keeps its
+usual Jac type checks.
+
+In a signature such as `def read(value: PythonAnnotation[make_type()]) -> any`, Jac checks
+the call and leaves the parameter type as `any`. CPython calls `make_type()` when code
+first reads `read.__annotations__`. It caches a successful result. If the call raises,
+the next read tries again. A qualified name such as `web.Request` uses the module that
+the import actually bound, including an import inside a `try`.
 
 **An annotation may name a variable of the module, and may be a string**, as Python's may. A
 `glob` named where a type stands (`Annotated[Kind, "which"]`, where module code binds
@@ -555,6 +639,30 @@ with entry {
 ```text
 {'kind': typing.Annotated[typing.Literal['a', 'b'], 'which'], 'n': 'int', 'return': <class 'str'>}
 <class 'int'> bbb
+```
+
+### Module annotations
+
+In a cpython space a typed module declaration such as `glob count: int;` puts
+`count` in the module's `__annotations__`. It leaves the name unbound until the
+module assigns a value. A declaration with `any` leaves the annotation out.
+
+When execution determines whether the module annotates a variable, select it with
+`glob` in the module's entry code. CPython records the annotation only if that
+statement runs. The declared storage type still governs assignments.
+
+<!-- example: not checked: runs in a cpython space -->
+```jac
+import sys;
+
+glob encoding: any;
+
+with entry {
+    glob encoding;
+    if sys.stdout is not None {
+        encoding: str = sys.stdout.encoding;
+    }
+}
 ```
 
 ### A default made once
@@ -762,6 +870,13 @@ with the field's annotation as its result's and the field's doc string as its `_
 `@x.setter` taking the setter's annotated value. Read off the class, `C.x` is the `property`
 object, as Python's is.
 
+In a Python class you can write the receiver explicitly to keep its name, annotation or
+positional-only status. For example, `getter(me: "Box", /)` and
+`setter(me: "Box", value: int)` bind the instance as `me`. Python exposes those signatures
+on `Box.x.fget` and `Box.x.fset`. The property still takes no arguments on a read and one
+value on a write. For Python accessors with defaults or variadic parameters, `neojac port`
+keeps the decorated functions and their original signatures.
+
 ## A module's imported names
 
 A module holds the names its imports and wires bind as its attributes, as Python's import binds
@@ -827,6 +942,17 @@ a decorator or a default of the importer reads it while the importer is made. A 
 names stays one place, its module's: Jac lets a program write a global through the name an import
 gives it, and every name of it sees the write.
 
+A [ported Python module](../toolchain/port.md) keeps the Python binding rule for imported
+globals. For example, after `from stock import table as prices`, mutating `stock.table`
+in place also changes what `prices` sees. Replacing `stock.table` leaves `prices` pointing
+to the previous object. Replacing the importer's `prices` changes what its functions read.
+Reloading the importer takes the current `stock.table` again.
+
+The same rule applies to a module alias. After `import stock as inventory`, assigning
+a replacement to the importer's `inventory` changes which object its functions use for
+`inventory.table`. A dotted import such as `import shop.stock` loads the submodule and
+binds the package name `shop`.
+
 Every module of the space has its `__spec__` and `__loader__`, the module the program starts with
 too, so `importlib.reload(m)` runs a module's code again, and an importer's reload takes the
 current value of each name it imports.
@@ -878,6 +1004,12 @@ A Jac module starts where Python would start it: in the order of the space's imp
 the code of a Python file that imports it runs, so a Jac module that imports `helper.py` starts
 after the Jac modules `helper.py` imports. Its defs and classes are made where they stand in its
 code, so a reload whose code raises keeps what was made before the raise, as Python's does.
+
+For an entry such as `shop.use`, Python loads the package initializer
+(`shop/__init__.py` or `shop/__init__.jac`) first. When the initializer imports
+`shop.use`, a subsequent `import shop.use` sees the same module. Executing the
+entry as `__main__` has its own namespace. If package initialization raises
+before the child starts, a later import can retry.
 
 A module loaded by its path under another name (`importlib.util.spec_from_file_location("used",
 path)` of a module the space emitted) is a module of its own, as in Python: its code runs there,

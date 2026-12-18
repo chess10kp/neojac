@@ -58,7 +58,7 @@ can leave no draft at all. Fix the reported problem before retrying.
 |---|---|---|---|
 | C | `.c`, `.h` | Clang: in a project for every target its C module compiles it for, else for every target neojac builds C for | [Porting C](../interop/port-c.md) |
 | C++ | `.cc`, `.cpp`, `.cxx`, `.hpp` | Clang, the same way | [Porting C++](../interop/port-cxx.md) |
-| Rust | A standalone `.rs` program or a Cargo library or binary target | rustc, for every target neojac builds Rust for | [Porting Rust](../interop/port-rust.md) |
+| Rust | A standalone `.rs` program or a Cargo library or binary target | rustc, for [every Rust target by default](#preview-the-plan) | [Porting Rust](../interop/port-rust.md) |
 | Python | `.py` | CPython | [Porting Python](../interop/port-python.md) |
 | JavaScript, TypeScript | `.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`, `.jsx`, `.tsx` | TypeScript | [Porting JavaScript and TypeScript](../interop/port-javascript.md) |
 
@@ -165,7 +165,7 @@ with entry {
   Python object it names, which Jac reads as `any` ([Porting Python](../interop/port-python.md)).
 - **Closures keep the source language’s binding rules.** In Python,
   `[lambda: x for x in range(3)]` returns three functions that all read the last value, 2.
-  Port uses [`for:shared`](../language/functions.md) for this target. An ordinary Jac
+  Port uses [`for shared x in range(3)`](../language/functions.md#nested-functions-and-closures) for this target. An ordinary Jac
   comprehension gives each iteration a separate variable.
 - **Port flags translations that would change the meaning.** A Python integer literal
   keeps its full precision in a CPython space. Port reports E4005 for a literal outside
@@ -190,7 +190,11 @@ follow the order of the sources.
   target can give it a different meaning.
   Cargo also selects integration tests, including tests with a declared path. For a library
   in `src/lib.rs`, their `#[test]` functions join `src/lib.test.jac` and call the ported library.
-  Run them with `neojac test src/lib.jac`. In a package with only binary targets, the tests
+  Run them with `neojac test src/lib.jac`. When you select a test by its path, include the
+  source it joins in the same command, for example
+  `neojac port --check checks/contract.rs src/lib.rs`. The order of the paths does not
+  matter. If you omit the parent, [E4056](../reference/diagnostics/e40.md#e4056) names it.
+  In a package with only binary targets, the tests
   join the first binary's annex. Use `neojac test commands/tool.jac` for a binary declared
   at `commands/tool.rs`. Tests that use `CARGO_BIN_EXE_*` to launch a compiled binary
   still require Cargo.
@@ -300,11 +304,32 @@ reader checks the inputs of every program in a batch before reusing it. A change
 to a declaration, an inherited configuration, the files matched by a glob or a
 previously missing module can make the reader run again for the batch.
 
-For Rust, a `cargo` line names the package, target, Cargo command and plan identifier.
-It ends in `planned` when Cargo had to resolve the plan and `found` on reuse. Editing
-a function body can reuse the plan while rustc reads the new source. A `uses Rust:` line
-identifies an import graph for a crate. Reuse depends on the source files, Cargo
-configuration, environment and dependency inputs.
+The first time a checkout reuses a reading from another directory, TypeScript
+constructs the program to check resolution and module format. The reader also
+compares the declarations it would emit for a project. A successful check
+still reports `found`. Later runs in that directory can recheck the recorded
+inputs without constructing the program again. This includes missing files,
+such as a `package.json` above the checkout that could change strict mode.
+
+For Rust, each `cargo` line names a package, target, command and plan identifier.
+It ends in `planned` when Cargo resolved the build graph and `found` on reuse.
+A matching `cargo-metadata` line ends in `read` or `found`. Targets can share
+the same workspace metadata while each resolves its own dependencies and features.
+Cargo expands `members` and `default-members` again before reuse. A new matching
+directory or an edit to a member manifest invalidates the metadata and dependent
+plans. A function body edit can reuse both while rustc reads the new source.
+
+A `rustc-cfg` line reports how many build scripts in a Cargo plan shared one
+query for target settings. The compiler, target and flags must agree. Each
+script still receives its package's [features and profile](../interop/rust-modules.md).
+
+A `uses Rust:` line identifies an import graph for a crate. Reuse depends on the
+source files, Cargo configuration, environment and dependency inputs.
+
+A `metadata dep checked` or `metadata dep found` line reports Rust type
+information used to read a dependency. Build scripts, procedural macros and
+the crates they execute still need compiled code. The same dependency can
+therefore appear under both `metadata` and `crate` in one run.
 
 A `rust-modules` line names a crate whose source directory port scanned for
 module files. Port shares that file list across source discovery and import
@@ -328,9 +353,11 @@ require distinct Jac output.
 A port that writes files also accepts `--explain`. With `--check --json`, the lines are
 in the `explain` array.
 
-A completed `port --check` report keeps its readings in the [store](store.md) even for
-a partial or failed result. The next completed check replaces that set. A check leaves
-the readings from the last successful port that wrote files in place.
+The [store](store.md) keeps the readings used by the latest completed `port` report
+and the latest completed `port --check` report separately. This includes partial results
+and refusals, so retrying after collection can reuse unchanged sources. An edit causes
+the reader to check the new input. Neither a preview nor a refusal displaces the
+readings from the last successful translation.
 
 ### Preview the plan
 
@@ -338,9 +365,22 @@ the readings from the last successful port that wrote files in place.
 Modules that import each other form a single step. Add `--json` for a single JSON
 document on standard output. Diagnostics go to standard error.
 
+To investigate one Rust configuration, run
+`neojac port --check --target linux-aarch64 --json my_crate`. Choose
+`linux-x86_64`, `linux-aarch64`, `macos-aarch64`, `macos-x86_64` or `windows-x86_64`.
+The preview checks the selected platform's normal and test configurations.
+It checks Rust interfaces and generated adapters using crate metadata. Build
+scripts and procedural macros still run on the host. The preview skips linking
+for the target, so it cannot verify that every native library or symbol will
+resolve. Its status, counts and plan cover **only that platform**. A skipped
+target might work or fail. Run again without `--target` to check the full
+translation before installing it.
+The option requires `--check` and Rust sources.
+
 | Field | Contents |
 |---|---|
 | `status`, `summary` | The [outcome](#read-the-result) and counts of `complete`, `partial` and `refused` sources and `source_gaps` (unresolved source sites). |
+| `configuration` | Only with `--target`. Names the selected `target`, `skipped_checks` (currently `target-link`), `skipped_targets` and any `skipped_sources` outside the active modules in a crate directory. |
 | `ports` | Completed `source` and `out` pairs. One source can supply a module and an annex. Several sources can share an annex. |
 | `partial` | One record per draft source, with `source`, `outputs`, `preserved`, `unparseable` and `sites`. |
 | `refused`, `declarations` | Source paths without a translation or draft, and TypeScript declarations kept in place, respectively. |
@@ -399,6 +439,76 @@ E4012 too, naming that one: modules that import each other port together.
 - writes its imports of the project's modules as wires in `archwire.jac`: a module that
   `shop/use.py` imported, `from .mathx import gcd`, is the wire `shop.mathx ++> shop.use { gcd }`,
   naming what the Jac reads, and the module's Jac imports nothing of the project at its top level.
+  For a CPython space, `port` records the local names that top-level Python imports
+  bind on these wires in `jac.toml`. The key is the importer's Jac path from the project root.
+
+  ```toml
+  [port.python]
+  "shop/use.jac" = ["gcd"]
+  ```
+
+  Keep this table with the translated modules. When renaming a module or a binding, update
+  its path or local name here too. A listed name uses [Python binding rules](../interop/python-classes.md)
+  even when its provider is now Jac. Removing a name restores Jac's live binding for
+  an imported global.
+
+  Keep the names in source order. A nested list holds the names bound by
+  one `from` statement. For example, `from stock import cost as price, size`
+  followed by `from stock import sku` gives this entry.
+
+  ```toml
+  [port.python]
+  "shop/use.jac" = [["price", "size"], "sku"]
+  ```
+
+  Python calls the import hook with `("cost", "size")` together and then
+  `("sku",)` separately, even if the wire lists all three names. If you move
+  a name to another provider, change it to a whole-module import or give it
+  different lazy timing, that change splits the group. The current wires
+  determine the module and original name Python reads. Each local name
+  may appear only once.
+
+  A Python body import stays at its execution point. If every lookup
+  of a named member is in a `try` suite with handlers, the port can write
+  a [fallible wire](../language/modules-wiring.md) such as
+  `shop ++> shop.use { token? as value }`. Python decides whether a
+  raised error reaches a handler. A package member with a possible child
+  module keeps both dependencies and Python's package lookup order.
+
+  If a Python import from outside the project precedes a project import, the
+  table also records that order. For example, `import fractions as ratios`
+  followed by `from .mathx import gcd` gives this entry.
+
+  ```toml
+  [port.python]
+  "shop/use.jac" = { bindings = ["gcd"], after = { gcd = "ratios" } }
+  ```
+
+  `bindings` is the same list of names as above. Each key in `after` names a
+  wire binding and the value names the inline import it follows. If loading
+  `fractions` fails, Python never reaches the import of `mathx`. When editing
+  imports, keep the names in `after` in sync. A pair with a missing name
+  has no effect. Imports that follow executable code or rebind a name run
+  at their original position in the module's code.
+
+  When the source has no docstring or its first paragraph exceeds the
+  [summary limit](../language/modules-layers.md#what-a-box-says-it-is-for),
+  the Jac module opens with a generated summary. In a CPython space the
+  original value stays in the leading `glob __doc__: any` declaration.
+  The table marks this with `doc = true`.
+
+  ```toml
+  [port.python]
+  "shop/use.jac" = { bindings = ["gcd"], doc = true }
+  ```
+
+  A dependency can read the original docstring, or `None`, as soon as it
+  starts importing. The declaration does not run again after the imports,
+  so changes made by the dependency survive. Edit the string literal or
+  `None` in the Jac file to change the value. Set `doc = false` to give the
+  declaration ordinary Jac assignment order. An invalid flag or a missing
+  declaration with `doc = true` is E5158.
+
   An import in a function stays where it loads ([an import in a code body](../language/modules.md#an-import-in-a-code-body))
   and gets its wire too; a re-export (`export { total as summed } from "./total"`) is an `include`
   wire, `include web.total ++> web.gives { total as summed }`, naming every name it gives.
@@ -454,6 +564,11 @@ port: complete. 1 checked.
   of each target: of two parts of a source that define one function, each for the platforms
   that include it (CPython's `thread_pthread.h` and `thread_nt.h`), the C of a target calls the
   one its own build has.
+- **A C++ header can declare a function implemented in a different source file.** When the
+  function and its caller move to Jac, the header still connects the definition to any C++
+  callers. The implementation takes native types declared by that header from its C module.
+  For example, if `change.h` declares `count(const Range*, int)` and `bump.cpp` defines it,
+  the port of `bump.cpp` can use the native `Range` while `change.jac` calls `count`.
 - **Port keeps a header while another translation unit still needs it.** A header beside a
   source of its stem (`count.h` beside `count.c`) is, once the source is Jac, the Jac module's
   face to C, which the C that stays includes to call it. It moves to `replaced-by-neojac/`,
@@ -532,6 +647,46 @@ port: complete. 1 checked.
   An unrelated `lib/counter.d.ts` stays in place. The mapping travels with the
   project even if you leave `replaced-by-neojac/` behind. When you move a Jac file
   within the project, update its path here too.
+
+  For a Node `.js` file, port asks Node to classify the source without running
+  it. When the package has no explicit `type` or there is no `package.json`,
+  this preserves the difference between a CommonJS value returned by
+  `require("./lib/store.js")` and the namespace of an ES module.
+
+  ```toml
+  [port.javascript]
+  "lib/store.jac" = { extension = ".js", format = "commonjs", exports = ["get"] }
+  "lib/view.jac" = { extension = ".js", format = "module" }
+  ```
+
+  An explicit `"type": "commonjs"` or `"type": "module"` in the governing
+  `package.json` takes precedence when you build.
+- **ES imports of CommonJS keep Node's static names.** For a CommonJS `.js` or
+  `.cjs` file, `exports` lists the names Node detects in the source. For example,
+  `exports.get = get` allows `import { get } from "./lib/store.js"`. A key added
+  dynamically may be present on the default export alone. `reexports` records
+  module specifiers such as `"./store.js"` in `module.exports = require("./store.js")`.
+  If you change the public API in Jac, update those lists to match what you
+  want ES importers to see.
+- **CommonJS can load a file that stays in JavaScript.** A generated wire such
+  as `lib.half as required_2 ++> lib.twice;` connects the two modules. In the
+  `[port.javascript]` entry for `lib/twice.jac`, `requires = ["required_2"]`
+  tells Node to load that dependency when the binding is read. A load inside a
+  function waits for the call. An earlier local assignment keeps the value it
+  captured even after cache eviction. If you rename the alias on the wire,
+  update its entry in `requires` too.
+- **Node scripts keep their interpreter.** If a source begins with a hashbang
+  such as `#!/usr/bin/env node`, port saves that line and the file's execute bits
+  alongside its extension. A script executable by everyone has this mapping.
+
+  ```toml
+  [port.javascript]
+  "bin/tool.jac" = { extension = ".js", format = "commonjs", exports = [], hashbang = "#!/usr/bin/env node", execute = 73 }
+  ```
+
+  `emit-js` writes the hashbang at the start of `bin/tool.js` and on POSIX restores
+  the requested execute bits. The value `73` is octal `0111`. Use `0` to keep the
+  interpreter line without making the file executable.
 - **A ported npm tree keeps its source paths.** For tools that read the declarations
   themselves, see [file-based code generators](../interop/npm.md#a-projects-own-javascript).
   The project's tests, scripts and build run
@@ -575,16 +730,20 @@ port: complete. 1 checked.
   Runs that only read the project can share the claim. Give each its own `-o` directory
   outside the project. If a previous run needs recovery or the project needs generated
   manifests, the run still needs an exclusive claim. A run that dies releases its claim.
-- **A run that is stopped leaves nothing half made.** Each change is journalled
-  (`.jac/port/journal.json`: the texts it replaces, the files it makes, the sources it moves)
-  before it is applied. This includes the manifests generated from `jac.toml` while reading the
-  project. A dry run or a wholly refused port restores those files and removes any directories it
-  created that are still empty. A successful step keeps its headers and updated manifests.
-  Ctrl-C puts the change
-  back at once; after a kill, the next `neojac port` in the project undoes what the journal
-  holds, and says so, before it does anything else. Until then the project is neither as it was
-  nor as the port would leave it. Both `neojac check` and `neojac build` report E4013, even for a
-  source path the interrupted run has already moved.
+- **An interrupted port can be recovered.** Before changing the project, port records
+  the files it replaces, creates or moves in `.jac/port/journal.json`. This includes the
+  manifests it generates from `jac.toml` while reading the project. A dry run or a
+  wholly refused port restores those files and removes directories it created that
+  are still empty. A successful step keeps its headers and updated manifests.
+  Ctrl-C restores the project immediately. If the process is killed, run
+  `neojac port --check` on the original path. Port first undoes the interrupted
+  change and reports which files it restored.
+- **Recover before using the project.** Until recovery, `check`, `build`, `run` and
+  `test` report E4013, even if the interrupted run already moved the source.
+  The same guard applies to parsing, formatting, precommit checks, project queries,
+  architecture views, development builds and space emitters. You can still pass a
+  path in the interrupted project as an argument to an unrelated program after
+  `neojac run other.jac --`.
 - **Edits after a stop are protected.** The journal records the digest of each planned
   output before port writes it. Recovery checks the whole change first. A file that differs
   from both its original contents and the recorded outputs, or a source recreated alongside
@@ -634,7 +793,7 @@ To port a checkout's runtime, set `NEOJAC_CARRIED` to the directory containing `
 writes the Jac beside the source, sets the source aside and updates the module's `cmodule.toml`
 and `rt/archwire.jac` together. A check undoes those changes. The runtime is claimed and journalled as a project is, in `rt/.jac/port/`:
 a run on any path of it that a kill stopped is undone by the next `neojac port` on a path of it,
-and until then `neojac check` and `neojac build` of its files refuse them (E4013). The runtime a
+and until then `check`, `build`, `run` and `test` refuse its files (E4013). The runtime a
 release's store wrote out into the cache is never changed: a path in it is E4051, with
 `--check` too.
 The runtime's `node_helpers` space names the scripts neojac runs to read JavaScript, TypeScript,

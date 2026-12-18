@@ -33,6 +33,15 @@ How a generic declaration compiles is the compiler's choice:
   where it is declared first, so a use its bounds do not provide is E1284
   there, not an error in one copy.
 
+A local declared with a mutable loan of a type parameter, such as
+`slot: &mut T = &mut target;`, needs the concrete type of the storage.
+The compiler checks the function for each type a call gives. This also
+applies to a generic struct's methods on native and WebAssembly targets.
+For a struct that carries no borrows, `saved: T = slot;` copies the old
+value and `slot = item;` writes through the loan. The caller must lend
+writable storage. A scalar cannot be lent this way (E1330), and a shared
+borrow cannot supply a mutable one (E1331).
+
 A method that is copied for each call neither overrides nor is overridden
 (E5090); see [Generic methods](generics.md).
 [Generic classes](generics-classes.md) are compiled the same way: one class

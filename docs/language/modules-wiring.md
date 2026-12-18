@@ -36,6 +36,19 @@ A wire is `provider ++> consumer`, read "the provider feeds the consumer".
 A `lazy` wire in a cpython space defers the module or the listed names until first use.
 A second wire from the same module can still load a different name eagerly.
 
+A CPython import inside a function, a class or module code can look up a
+member that might be absent. Write `shop ++> shop.use { token? as value }`
+for a matching `import from shop { token as value }` in that body. The
+`?` belongs to the wire. CPython performs the lookup when execution
+reaches the import. If the member is missing, Python raises its usual
+exception and selects a handler at runtime.
+
+The wire still requires the provider, the matching import and its exact
+binding. It grants no other names. It counts toward layer, edge and cycle
+checks. A fallible member cannot supply a static binding or appear on a
+lazy wire, a reexport or a type import. A regular named wire requires the
+member as before.
+
 - **Unsure of a wire? Write the import** as in a loose file: E1144 rejects it and prints the exact
   wire. Add the wire, delete the import.
 - A payload `{ ... }` binds each local name once (E0090), and is never empty (E0044). One export
@@ -332,6 +345,19 @@ graph import {
   not ([What a command judges](#what-a-command-judges)).
 - Only imports between the project's own files are wires. An import of a package, or of the
   language's own library, stays in the file and is no wire.
+
+For a retained Python file that uses `from shop import token as value`,
+the corresponding fallible wire is `shop --> shop.use { token? }`. The
+alias stays in Python. When adding a missing wire, `fmt --fix` uses this
+form if every lookup of that name is in the body of a `try` with handlers.
+A function declared inside that body starts its own exception context.
+
+When `from shop import mathx` can also load a child module, both `shop`
+and `shop.mathx` are dependencies. The package can supply the value
+directly or through `__getattr__` before Python tries the child. For
+example a caller in `shop/use.py` needs `shop --> shop.use { mathx }`
+and `shop.mathx --> shop.use;`. The initializer itself needs only the
+child wire when it imports a sibling from its own package.
 
 Each language is read by its own engine, the one that runs or compiles the file:
 

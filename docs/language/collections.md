@@ -173,6 +173,8 @@ dict; the empty set is `set()`.
   enum members, and objects whose class defines `__hash__`. A list is not (a `TypeError` when the
   display runs); an `obj` without `__hash__` is refused at compile time (E1180). A borrowed
   key or set member uses the same hashability rule as the value it borrows.
+  In a generic implementation copied for each type argument, the compiler
+  checks a key of type `T` against the actual type used for that copy.
 - `d[k]` raises `KeyError` when `k` is absent; `d.get(k)` gives `None`, and `d.get(k, default)` the
   default.
 - A set display drops duplicates. Do not rely on the order in which a set's items are iterated.
@@ -304,11 +306,13 @@ with entry {
 ```ebnf
 compr_clauses ::= compr_clause+
 
-compr_clause ::= "async"? "for" (":" "shared")? atomic_chain "in" pipe ("if" walrus)*
+compr_clause ::= "async"? "for" (":"? "shared")? atomic_chain "in" pipe ("if" walrus)*
 ```
 
 A comprehension builds a collection from one or more `for` clauses, each with optional `if`
-filters.
+filters. A target with the same name as an outer variable leaves that variable unchanged,
+including after the last item of a generator expression. The filters and items can contain
+[`do` blocks](control-flow.md#do-blocks).
 
 | Form | Builds |
 |---|---|
@@ -325,6 +329,11 @@ filters.
 - **A closure made for an item captures that item's own variables**, in a generator expression as
   in a list comprehension and a `for` loop's body: `[f() for f in list(lambda -> int { return k; }
   for k in range(3))]` is `[0, 1, 2]`, where Python's closures all see the last.
+- **Use `for shared k in range(3)`** in that expression to get `[2, 2, 2]`.
+  In `for shared (k, v) in pairs`, each name has its own [shared variable](functions.md#nested-functions-and-closures).
+  The clause `for shared in xs` simply names its target `shared`.
+  The formatter rewrites the older comprehension spelling `for:shared k` to `for shared k`
+  and keeps `for:shared` as a [loop label](control-flow.md) on statements.
 
 ```jac
 with entry {

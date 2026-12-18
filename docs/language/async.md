@@ -134,9 +134,10 @@ result 13
 
 A module's code may `await`, and use `async for` and `async with`, as an `async def` does. Such
 a module's code, all its `with entry` blocks in order, runs as one coroutine when the module
-starts, to its end, on an event loop of its own: natively and in a `cpython` space as
-`asyncio.run` runs one, and on a JavaScript host as the runtime drives every coroutine there, on
-the host's promise jobs. Its names are still the module code's (see
+starts. A native program or a CPython space starts an event loop for the program's
+entry module, as `asyncio.run` does. An import that awaits in a coroutine uses that
+coroutine's loop. A JavaScript host drives the module's coroutine on its promise jobs.
+Its names are still the module code's (see
 [Modules](modules.md#module-code-with-entry)), and `return;` still ends it. A `StopIteration` it
 lets out ends the program as a coroutine's body does, as `RuntimeError: coroutine raised
 StopIteration`, whose `__cause__` it is; module code that does not await is no coroutine, and
@@ -175,10 +176,10 @@ tick 1 42
 ```
 
 A module whose start awaits, imported in a coroutine's body, is awaited there, on the loop that
-runs that coroutine ([Modules](modules.md#an-import-in-a-code-body)). Started inside a running
-event loop by a use that cannot await (a call of one of its functions from code that is not
-async), it raises `asyncio.run`'s `RuntimeError` there, as it does in a `cpython` space wherever a
-running loop starts it.
+runs that coroutine ([Modules](modules.md#an-import-in-a-code-body)). A synchronous function
+that imports such a module gets E2386. If a synchronous use requires startup while an event
+loop is running, native programs and CPython spaces raise `RuntimeError`. A CommonJS
+forwarder that would have to wait for startup gets E2392.
 
 - **On wasm32-wasi**, where asyncio cannot be loaded, the module's code runs on a driver of its
   one task, as asyncio's `Task` drives one: a bare yield is a turn. Nothing asyncio makes is

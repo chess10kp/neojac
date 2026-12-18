@@ -1,6 +1,6 @@
 ---
 description: atomics.Atomic[T], an integer that several threads read and change in one indivisible step each, its use from a parallel flow for, and the atomic intrinsics that work on an address.
-keywords: atomics, Atomic, atomic, compare_exchange, fetch_min, fetch_max, __atomic_fence, __atomic_xchg_i64, memory order, memory_order
+keywords: atomics, Atomic, atomic, MemoryOrder, compare_exchange, fetch_min, fetch_max, __atomic_fence, __atomic_xchg_i64, memory order, memory_order
 ---
 # Atomic integers
 
@@ -58,11 +58,11 @@ with entry {
 | `and_(v)`, `or_(v)`, `xor(v)` | Combines the bits with `v`'s. | what it held before |
 | `exchange(v)` | Replaces the value. | what it held before |
 | `fetch_min(v)`, `fetch_max(v)` | Leaves the lesser or the greater of the value and `v`, as `T` orders them (an unsigned type's order is unsigned). | what it held before |
-| `compare_exchange(expected, new)` | Stores `new` only over the value `expected`. | what it held: it stored exactly when that is `expected` |
+| `compare_exchange(expected, value, *, success=MemoryOrder.SEQ_CST, failure=None)` | Stores `value` if the cell holds `expected`. | the value it observed |
 
-Every operation is sequentially consistent: all threads agree on one order
-of the operations on an `Atomic`. `add` and `sub` wrap, as a processor's
-atomic arithmetic does; they do not raise `OverflowError`.
+By default the operations are sequentially consistent. `compare_exchange`
+can request other memory orders. `add` and `sub` wrap at the cell’s width
+without raising `OverflowError`.
 
 ```jac
 import from atomics { Atomic }
@@ -90,7 +90,49 @@ with entry {
 second `compare_exchange` gives 9, not 7, so it stored nothing. `str()` and
 `print` of an `Atomic` show what it holds: `Atomic(4)`.
 
-A retry loop over `compare_exchange` claims a value no other thread claims:
+## Compare-exchange orders
+
+The two optional keyword arguments take compile-time members of
+`atomics.MemoryOrder`. `success` controls the read and replacement on a match.
+`failure` controls the read on a mismatch. Both paths return the value
+observed before any replacement.
+
+```jac
+import from atomics { Atomic, MemoryOrder }
+
+with entry {
+    cell = Atomic[int](5);
+    old = cell.compare_exchange(
+        5, 6, success=MemoryOrder.ACQ_REL, failure=MemoryOrder.RELAXED
+    );
+    print(old, cell.load());
+    print(cell.compare_exchange(5, 7, success=MemoryOrder.ACQ_REL), cell.load());
+}
+```
+
+```output
+5 6
+6 6
+```
+
+If you omit `failure`, the compiler derives a load order from `success`.
+A failed comparison never stores, so a failure order cannot include release.
+The compiler implements `CONSUME` as acquire.
+
+| Success | Raw code | Failure when omitted |
+|---|---|---|
+| `RELAXED` | 0 | `RELAXED` |
+| `CONSUME` | 1 | `CONSUME` |
+| `ACQUIRE` | 2 | `ACQUIRE` |
+| `RELEASE` | 3 | `RELAXED` |
+| `ACQ_REL` | 4 | `ACQUIRE` |
+| `SEQ_CST` | 5 | `SEQ_CST` |
+
+In the first call above, an explicit `RELAXED` overrides the derived
+`ACQUIRE` for a mismatch. The second call uses the derived order and leaves
+the cell at 6 because the comparison failed.
+
+A retry loop over `compare_exchange` claims a value no other thread claims.
 
 ```jac
 import from atomics { Atomic }
@@ -171,9 +213,11 @@ calls them by name, with no import.
 | `__atomic_load_<t>(addr, order)` | Reads the cell. | the value |
 | `__atomic_store_<t>(addr, v, order)` | Writes it. | nothing |
 | `__atomic_add_<t>`, `_sub_`, `_and_`, `_or_`, `_xor_`, `_swap_`, `_min_`, `_max_` `(addr, v, order)` | Changes it as the `Atomic` method of that meaning does (`swap` is `exchange`). | what it held before |
-| `__atomic_cas_<t>(addr, expected, new, success, failure)` | Stores `new` only over `expected`. | what it held |
+| `__atomic_cas_<t>(addr, expected, new, success)` | Uses the derived failure order. Stores `new` on a match. | the observed value |
+| `__atomic_cas_<t>(addr, expected, new, success, failure)` | Uses the given pair. Stores `new` on a match. | the observed value |
 | `__atomic_xchg_i64(addr, v)` | `__atomic_swap_i64` with order 5. | what it held before |
-| `__atomic_fence(order)` | Orders the thread's memory operations before it against those after it. | nothing |
+| `__atomic_fence(order)` | Orders memory operations for synchronization between threads. | nothing |
+| `__atomic_signal_fence(order)` | Orders memory operations between a thread and a signal handler running on that thread. | nothing |
 
 - **`<t>` is the cell's type**: `i8`, `i16`, `i32`, `i64`, `u8`, `u16`,
   `u32` or `u64`. The value is of that type (an `int` for `i64`), a load
@@ -182,10 +226,13 @@ calls them by name, with no import.
 - **`order` is C's `memory_order`, as a constant**: 0 relaxed, 1 consume,
   2 acquire, 3 release, 4 acq_rel, 5 seq_cst. A load cannot use 3 or 4,
   and a store cannot use 1, 2 or 4.
-- **Compare-exchange takes two orders.** A match stores the new value with
-  the `success` order. A mismatch only reads the cell, so `failure` takes a
-  load order (0, 1, 2 or 5). Both outcomes return the value the operation
-  found in the cell.
+- The four-argument compare-exchange uses the [same derivation](#compare-exchange-orders)
+  as the method. Its five-argument form takes an explicit load order
+  (0, 1, 2 or 5) for failure. For example, `__atomic_cas_i64(p, x, y, 4)`
+  uses acquire on failure. `__atomic_cas_i64(p, x, y, 4, 0)` uses relaxed.
+- When translating C, `neojac port` preserves both orders in the
+  five-argument form. It evaluates the address of the expected value once
+  and writes the observed value there only on failure.
 
 ```jac
 import from c {

@@ -46,7 +46,9 @@ To hold only some modules to the contract, stay on `managed` or `rc` and list th
 
 2. **Write contract-keeping code.** Every heap-typed parameter states how it is passed: `&T` to
    read, `&mut T` to change, `own T` to take, `imm T` for a value nothing changes. Scalars need
-   none. Return fresh values as `own T`. Lend at the call: `&x`, `&mut x`.
+   none. A generic `own T` copies an inline struct and takes ownership of a class instance.
+   Write a concrete struct parameter as `p: Point` without `own`. Return fresh references as
+   `own T`. Lend with `&x` or `&mut x` at the call.
 
 ```jac
 obj Item {

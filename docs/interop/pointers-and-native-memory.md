@@ -79,9 +79,9 @@ the pointer and do not resize a bytearray while its address is in use. Treat str
 as read-only. Pass the length separately for buffers that may lack a terminating NUL.
 
 Reading through a null, freed or out-of-range pointer is undefined, as in C. Nothing checks it.
-A pointer a C++ class's member gives into its object, where C++ declares it so (`s.c_str()`, a
-member marked `[[clang::lifetimebound]]`), is a loan of the object, which is kept while the
-pointer, a copy of it or a pointer computed from it is used
+A pointer into a C++ receiver borrows it when Clang tracks the accessor, the method declares
+`[[clang::lifetimebound]]`, or neojac infers the bound from a visible class pointer return.
+The loan keeps the receiver alive while the pointer, a copy or a computed address is in use
 ([A pointer into an object](c-modules.md#a-pointer-into-an-object)).
 
 ### Records in place
@@ -491,10 +491,10 @@ place's type. A place is:
 `T` is C plain data, as a pointer's item is ([What a pointer does](#what-a-pointer-does)): a sized
 number, `int`, `float`, `bool`, a pointer, a C record, a plain struct, a union, or an `array` of
 those. Of an `array[T, N]` place, and of a C array an import block defines, it is a `ptr[T]` to the
-first item. A place that holds C's function pointer, a struct's or a C record's `Callable` field
-or an item of an `array[Callable[[P], R] | None, N]`, gives a `ptr[Callable[[P], R] | None]`
-([A pointer to a function pointer](c-libraries.md#a-pointer-to-a-function-pointer)); a variable
-of a `Callable` type holds a function value, which is no C data.
+first item. A nullable function pointer in a C global, a struct or C record field, or an item of an
+`array[Callable[[P], R] | None, N]` gives a `ptr[Callable[[P], R] | None]`
+([A pointer to a function pointer](c-libraries.md#a-pointer-to-a-function-pointer)).
+An ordinary Jac variable of a `Callable` type holds a function value and has no C address.
 
 ```jac
 import from c {
@@ -624,15 +624,35 @@ end 2
   it is [E1334](../reference/diagnostics/e13-2.md#e1334). `disown` of a managed place, which is
   no owner, is E1637.
 - `adopt` requires a raw handle. Passing an owner, a loan or an address borrowed from an owner
-  is [E1334](../reference/diagnostics/e13-2.md#e1334). This includes passing it through a Jac
-  function or a C++ member implemented in Jac that may adopt its argument. To give up an owner,
+  is [E1334](../reference/diagnostics/e13-2.md#e1334). A handle to an embedded C++ object
+  borrows that object. A class pointer or reference returned under
+  [a C++ lifetime bound](c-modules.md#a-pointer-into-an-object) also carries a loan. Storing
+  either handle in a local leaves that loan in place. The same check applies when a Jac
+  function or a C++ member implemented in Jac may adopt its argument. To give up an owner,
   use `disown(x)` explicitly. If the callee only takes ownership on some paths, keep the handle
   and arrange for the object to be reclaimed on the others.
+- The checker follows a handle through a Jac helper that returns it or writes it into a
+  pointer slot. This includes helpers translated from C++. A pointer to a C++ static or
+  thread-local object still names that object after a round trip through `void *`.
+  C++ controls its lifetime, so adopting it reports E1334.
+- A write through a reference to the pointer changes which object the handle names.
+  For example, given `Job *p` and `Job *&out = p`, assigning `out = new Job()` lets
+  `delete p` adopt the new allocation. If the assignment runs only on some paths, the
+  old handle must also be safe to adopt. Two parameters can name the same pointer slot.
+  When a helper writes through one and reads through the other, the check includes
+  the written value unless the caller supplies provably separate slots.
+- A function can put a local object's address in the caller's pointer slot while that
+  object is alive. For example, in a C++ function taking `Parser *&held`, assigning
+  `held = &parser` lets the caller's callbacks find the local parser. Clear or replace
+  the pointer before `parser` goes out of scope on every path. Leaving its address in
+  the slot reports [E1306](../reference/diagnostics/e13-1.md#e1306).
 - `neojac port` writes them where a C++ source makes an object it does not end or give to what
   takes it, and where it deletes an object through a pointer that does not own it: `delete p;`
   is the statement `adopt(p);`, and `delete this;` in a member is `adopt(self);`. The owner
   `adopt` gives is kept by nothing, so the object ends at the end of that statement, as C++'s
-  `delete` ends it ([Porting C++](port-cxx.md)). `del` takes a name, a field or an item, and
+  `delete` ends it ([Porting C++](port-cxx.md)). For a local pointer to `const`, reads use a
+  shared view of the current handle. A direct `delete` adopts the underlying handle after
+  checking its origin. `del` takes a name, a field or an item, and
   `del adopt(p);` is [E0083](../reference/diagnostics/e00-2.md#e0083).
 - Native only: on a host with no C++ library each is E5090.
 

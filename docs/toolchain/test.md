@@ -460,10 +460,14 @@ backend/pyproject.toml: pytest tests
   re-exported live (`export { count, Box } from ...`), a type by `export type { Kind } from ...`.
   A forwarder declares in its own text each value the module gives and never assigns again
   (`export const start = $m.start;`), so a tool that reads the file's text (a router reading a
-  route file's exports) finds them, and gives any other global live from the module. Everything
-  else emitted, the modules, their maps and the runtime, is apart in the laid tree's `.jac/`,
-  imported by relative paths. Each module's face is laid there beside its emission, under the
-  name TypeScript pairs with it (`.jac/lib/kinds.d.mts` beside `.jac/lib/kinds.mjs`), its
+  route file's exports) finds them, and gives any other global live from the module. In a laid
+  Node tree, a directory whose forwarders need dynamic imports or metadata
+  resolution also gets a shared `.jac-import.mjs`. The compiler adds a `$` to
+  the name until it is free. Node uses that directory to resolve relative
+  paths and find packages. The emitted modules, maps and runtime live under
+  the laid tree’s `.jac/` and use relative imports. Each module's face sits
+  beside its emission under the name TypeScript pairs with it
+  (`.jac/lib/kinds.d.mts` beside `.jac/lib/kinds.mjs`), its
   relative specifiers re-based from the face's place: a ported module by its emission beside it
   (`./kinds.mjs`), a file that stays by its path in the laid tree (`../../lib/shape`). A module
   with no face of its own gets the declarations of what it gives. No face stands among the

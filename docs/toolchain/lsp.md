@@ -124,6 +124,14 @@ So an open file nobody edited is published again when an edit to another file ch
 
 A name from a C module, a Rust module, a Python package or an npm package resolves to the interface neojac made of it, not to the header or the source it was read from.
 
+Hover and completion distinguish the [constructor and post-initializer](../language/fields.md#postinit)
+from ordinary methods with the same names. For example, `tank.init(7)` calls
+the constructor and `` tank.`init() `` calls the ordinary method. Rename
+changes the ordinary method, its implementations and its overrides together.
+It includes the backtick in each edit. To rename an ordinary method to
+`init` or `postinit`, enter `` `init `` or `` `postinit `` as the new name.
+The lifecycle methods have fixed names.
+
 ### Architecture
 
 The server answers one request that is not the protocol's own, `neojac/architecture`, and says so in its capabilities: `experimental.architectureProvider` is `true`. It is what [`neojac arch`](arch.md) draws, for the document an editor is in.

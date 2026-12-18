@@ -1008,7 +1008,7 @@
               "page": "reference/diagnostics/e15-2.md"
             },
             {
-              "title": "E1615 to E1653: type parameter packs, wide text, C++ and Rust templates, C++ comparisons, C++ constructors, C++ function pointers, objects lent to C, sizeof, managed places, objects found by a field, statics written through a subclass, C++ templates deduced from a function, several C++ functions written as one name, @reads functions that change something, what markup cannot hold, C's variadic arguments read as what `...` does not carry, arrays of no length where none may be, C arrays declared lists, function parameters given no function's name, @jac/mobui without react-native, const[T] outside a C++ template instance's argument list, and a C name of a C++ number type outside one",
+              "title": "E1615 to E1655: type parameter packs, wide text, C++ and Rust templates, C++ comparisons, C++ constructors, C++ function pointers, objects lent to C, sizeof and alignof, managed places, objects found by a field, statics written through a subclass, C++ templates deduced from a function, several C++ functions written as one name, @reads functions that change something, what markup cannot hold, C's variadic arguments read as what `...` does not carry, arrays of no length where none may be, C arrays declared lists, function parameters given no function's name, @jac/mobui without react-native, const[T] outside a C++ template argument or native handle result, a C name of a C++ number type outside a template argument, a C++ class's comparison called by its function's name, and receiver access in an @interior method",
               "page": "reference/diagnostics/e16.md"
             },
             {
@@ -1044,7 +1044,7 @@
               "page": "reference/diagnostics/e22-4.md"
             },
             {
-              "title": "E2373 to E2391: project structure, thread-local globals, definitions, startup and private names",
+              "title": "E2373 to E2392: project structure, thread-local globals, definitions, startup and private names",
               "page": "reference/diagnostics/e23.md"
             },
             {

@@ -148,6 +148,13 @@ saying which units of the space it made and which it took from the store, and wh
 whole, so every unit of it is made, for that cause. An app's build runs these commands for its
 spaces, and its own `--explain` gathers what they say.
 
+The compiler records its output paths in `<dir>/.jac/placed.txt`. Project
+source discovery skips these files, so another emit can write into the same
+directory inside the project. **A listed file remains an output even after you edit it.**
+The next emit can overwrite the file or remove it when the space no longer
+needs it. Keep your changes in the source. Files outside the old and new
+output inventories stay in place.
+
 In a project with an `archwire.jac` ([Projects](projects.md)), a space whose host is not native compiles to another language: a `node`, `browser` or `hermes` space to JavaScript modules, a `cpython` space to Python code. These commands check one space's modules and write what an app's build would write for it, so you can read it, run it, or hand it to your own tools. Run them from the project's root.
 
 <!-- example: not checked: an archwire.jac, whose spaces need the modules main.jac and jsmain.jac -->

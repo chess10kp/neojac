@@ -40,14 +40,14 @@ In a project with a `jac.toml` above the file, port reads the file as the projec
 - A class Python makes (a `NamedTuple` or SQLModel base, `@dataclass`, a run-time `if` in its body, a class in a function) and a decorated function stay Python's in a `cpython` space; natively they are E5174, E5175 and E5176 (`neojac docs interop/python-classes`).
 - A Python project's tests and scripts (files of its tree its wheel does not list) are its space's clients: they import the package as the space builds it, so the modules they import port. A module the wheel ships ports too: port lists its `.jac` in `[wheel."<dir>"] files`, and the wheel holds it as Python's own module.
 - A port is Python's in a `cpython` space, down to what Python does wrong: a name read before the code binds it is Python's `NameError` or `UnboundLocalError`, an object with no `__repr__` prints as Python's does, and `from __future__ import annotations` stays Python's: in such a module each annotation is written as the source's text, which `check` reads as `any`.
-- An import under `if TYPE_CHECKING:` is not written, nor wired: it binds nothing at run time, and the annotations that name it are text.
+- In the opening import group, `from typing import TYPE_CHECKING` or its alias can guard imports and bare annotations. Port omits those imports and their wires for a single binding under the standard `typing` contract. External import hooks must preserve the flag's runtime value. If a Python dependency writes the flag or passes the module to a call, port keeps the test. The same applies after executable code or a wildcard import and for a rebound name or an attribute like `typing.TYPE_CHECKING`.
 - A re-export of a project module's name, an import of a name as itself (`from .registry import get_encoding as get_encoding`) or of a name `__all__` lists, is an `include`, and its wire an include wire (`neojac docs modules`, "include").
 - A Python builtin used as a value (`_min=min`, `zip(*rows)`) is `builtins.min`, Python's own; an import of a module that is not installed is E4016 at the module's top only: in a function or a `try` it is Python's `ImportError` where it runs.
 - If `neojac check` or `neojac build` says E4013, a port was killed part-way: run `neojac port --check` on a path of the project, which undoes that change first.
 - A comparison whose value is kept where an operand is a Python object (`kept = a == b`, SQLModel's `User.email == email`) is written as Python's own, `operator.eq(a, b)`, since Jac's `==` on an `any` is a `bool`; one only tested (`if a < b`) stays an operator.
 - A `def` in module code (under `try`, an `if`) is written where it stands, assigning the module's `glob` of its name, as Python binds it. So is an import in module code (`try: import json` falls back to `json = None`): `import json;` alone, which binds the module's `glob json` where it runs.
 - A parameter the source leaves unannotated stays so (`def f(a, b=1)`): in a `cpython` space it is `any` to `check` and has no entry in `__annotations__`, as in the source. Natively a parameter has a type (E0052): give it one, or `any`.
-- A class Python makes takes its constructor as `init`, which is Python's `__init__`; `super.init(...)` calls the base's.
+- Python's `__init__` and `__post_init__` become `init` and `postinit`. Call the base constructor with `super.init(...)`. Ordinary Python methods named `init` or `postinit` keep their names. Write their calls as `` x.`init() `` and `` x.`postinit() ``. Keep the original strings in `getattr(x, "init")` and `getattr(x, "__init__")`.
 - A module that only another platform's `comptime if` branch imports (`_pswindows` on macOS) is not loaded for this platform, so what it uses of that platform alone is not checked here. Port checks it for the platform that loads it; one only a system neojac builds for no target of loads (`_pssunos`) stays Python (E4017), and so does one whose Jac fails its own platform's check (E4018, with that check's errors): the rest of the run is written, and the importer imports it as Python does.
 - An `except (ValueError, OSError) as err` binds `err` to their common base; `isinstance(err, ValueError) or err.errno == 2` reads `errno` of the `OSError` the right side is narrowed to.
 
@@ -72,10 +72,19 @@ A program that imports no Python module has no CPython in it. Prefer native code
 
 Mechanically, top to bottom: braces and `;`, `class` to `class` with `has` fields (or `obj` for a dataclass), `def __init__` to fields with defaults or `def init`, no `self` parameter, `from m import a` to `import from m { a }`, `if __name__ == "__main__":` to `with entry:__main__ { }`, tuples and unpacking in parentheses, `lambda` to a typed, braced lambda, `pass` to `{}`, `@dataclass` and `field(default_factory=list)` to plain `has` fields (a default is made anew for each object). The full table is in `neojac docs start/coming-from-python`.
 
+Use `for shared x in xs` when a closure in a Python comprehension or generator
+expression captures `x`. For example, `[lambda: x for x in range(3)]` becomes
+`[lambda -> int { return x; } for shared x in range(3)]`. All three functions
+return 2. Ordinary Jac `for x in xs` gives each item a fresh variable.
+
 ### 3. Type what Python left untyped
 
 - Every parameter, field and return type gets a type. Read the callers to find it.
-- Containers name their elements: `dict[str, Item]`, not `dict`.
+- Name the elements of a container, as in `dict[str, Item]`.
+- Use `xs + ys` for a fresh list that accepts either input type. Use `xs += ys`
+  for an in-place extension that aliases should observe. A typed list checks a
+  `list[any]` before extension. In a CPython space, a Python iterator may add
+  some items before it raises, and a custom `__iadd__` may replace the receiver.
 - `Optional[T]` is `T | None`; a variable that holds two kinds of value is declared with the union where it is first bound.
 - A value from a Python module is a `PyObject`; annotate the local where it should become a Jac value (`words: list[str] = shlex.split(...)`).
 - `any` exists, but every use of it gives up checking: prefer a union or an interface.

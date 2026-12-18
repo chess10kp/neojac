@@ -116,9 +116,22 @@ with entry {
 - **An element of a list of arrays or vectors is written in place too**:
   `xs[i][j] = 1.0`.
 
-Lending an element (`&mut ps[0]`) lends the list's storage. A callee that
-grows the same list through another reference to it (a global, an object's
-field) goes on writing the storage the list had.
+Lending an element (`&mut ps[0]`) lends the list's storage. If a callee
+grows the same list through another reference to it (a global or a field)
+and the list moves to a new buffer, the borrow still names the old element.
+Writes through the borrow leave the new buffer unchanged. The same rule
+applies when another reference compacts or replaces the storage. Reference
+fields in the borrowed element stay alive for the loan.
+
+On the native host, `ps.reserve(n)` makes room for at least `n` elements
+without changing the length. `ps.shrink_to_fit()` trims the capacity to the
+current length, preserving the elements and their order. An empty list gives
+up its buffer and can grow again. Both operations can change the address
+returned by `__list_data_ptr`. Obtain a fresh pointer after changing capacity.
+
+`ps.move_from(&mut other)` transfers the buffer into `ps` and leaves
+`other` empty. Each list keeps its identity. If both names refer to the same
+list, the list ends up empty.
 
 ## Every list operation works
 

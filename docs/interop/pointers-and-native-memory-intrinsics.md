@@ -1,6 +1,6 @@
 ---
 description: The intrinsics native code calls by name for memory a pointer does not describe - loads and stores at an int address, stack memory, the address of a value or of its data, thread-local storage, and a float's bits.
-keywords: intrinsic, raw memory, __mem_load_i64, __mem_store_i64, __alloca, __ref_addr, __str_data, __bytes_data, __bytearray_data, __list_data_ptr, __thread_local, __thread_local_block, __c_thread_local, thread-local, __float_bits, __bits_float, __f32_bits, __bits_f32
+keywords: intrinsic, raw memory, __mem_clear_cache, instruction cache, __mem_load_i64, __mem_store_i64, __alloca, __ref_addr, __str_data, __bytes_data, __bytearray_data, __list_data_ptr, __thread_local, __thread_local_block, __c_thread_local, thread-local, __float_bits, __bits_float, __f32_bits, __bits_f32
 ---
 # Raw memory intrinsics
 
@@ -30,6 +30,7 @@ names of the form `__name` a program can reach are the runtime's own, not part o
 |---|---|
 | `__mem_load_i8(a)`, `__mem_load_i16(a)`, `__mem_load_i32(a)`, `__mem_load_i64(a)` | The `i8`, `i16`, `i32` or `int` at address `a`, read as a signed number of that width |
 | `__mem_store_i8(a, v)` ... `__mem_store_i64(a, v)` | Writes `v`, of that type, at `a` |
+| `__mem_clear_cache(begin, end)` | Synchronizes the instruction cache for the bytes from `begin` up to but excluding `end`. Both addresses are `int` values. |
 | `__alloca(n)` | The address of `n` bytes of the calling function's stack frame, which last until it returns |
 | `__ref_addr(x)` | The address of the heap value `x`: the same for one object, different for two equal ones |
 | `__str_data(s)` | The address of a `str`'s UTF-8 bytes |
@@ -67,6 +68,11 @@ with entry {
 True False
 20 -61
 ```
+
+Call `__mem_clear_cache` after changing instructions in memory on a native target. It lowers to
+LLVM's `llvm.clear_cache`, the same operation Clang uses for `__builtin___clear_cache`.
+Both address expressions run once even on targets where instruction and data caches already
+agree. The call leaves the bytes and the memory permissions unchanged.
 
 ## Thread-local storage
 

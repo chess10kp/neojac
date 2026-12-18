@@ -1,6 +1,6 @@
 ---
 description: Find shared Jac projects, remix a version with attribution, offer changes and browse published apps.
-keywords: neojac explore, clone, lineage, share, projects, apps, download, saved, remix, Git
+keywords: neojac explore, neojac clone, lineage, share, projects, neojac apps, download, saved, remix, Git
 ---
 # Sharing and discovery
 

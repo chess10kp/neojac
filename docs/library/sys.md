@@ -190,7 +190,7 @@ with it, so its caller sees the caller's; and a task starts with none.
 - **`sys.stdout`, `sys.stderr` and `sys.stdin` are typed `any`**, so that any object with a
   `write` method can be assigned, and so are `sys.__stdout__` and the other originals. A method
   called on them is checked as the program runs.
-- **Recursion has a fixed limit.** Running out of stack raises a catchable
+- **Native recursion uses the thread’s stack.** Running out of stack raises a catchable
   `RecursionError: maximum recursion depth exceeded`, as in CPython, but there is no
   `getrecursionlimit` or `setrecursionlimit`.
 - **`sys.maxsize` is the largest `int`**, not a bound on container sizes only: `int` does not
