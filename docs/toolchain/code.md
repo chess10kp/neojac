@@ -1035,6 +1035,22 @@ tools.
 `neojac code` hands it to the agent it works with; any other agent or editor that takes an MCP
 server is given the command `neojac mcp`, started in the project (or with `--project <directory>`).
 
+Platform operations are opt-in. Start `neojac mcp --platform read` to include [discovery](community.md),
+project and release details, publication targets, account data, hosting settings and logs.
+Use `neojac mcp --platform write` only with an agent you trust to create local files, share source,
+publish apps and change hosting. This grants access for the session. There is no extra approval
+dialog for individual platform calls. Keep browser sign-in, sign-out, passwords and environment
+variable values in the terminal.
+
+Discover the available schemas with `tools/list`. For example, call `platform_explore` with
+`{"query":"game"}`, then `platform_clone` with `{"ref":"river/arena@3","directory":"my-game"}`.
+Pass `{"workspace":"my-game"}` to `platform_projects_lineage` to trace the clone's origin or
+to `platform_publish_targets` to see what you can publish. Check the signed-in developer with
+`platform_account` and available storage with `platform_account_usage`. Platform tools return
+the same JSON as the [CLI](publish.md#automation) in their text content.
+A publish or share requires `agree: true`. Check with the developer before agreeing to terms.
+An operation marked with `--yes` in the CLI needs `yes: true`.
+
 | Tool | Answers |
 |---|---|
 | `architecture` | The picture as `--json` prints it: the layers, or with `focus` a layer opened or a module with everything it takes and gives; with `view` `spaces`, the spaces and the apps |

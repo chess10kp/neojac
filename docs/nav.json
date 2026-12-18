@@ -884,8 +884,8 @@
           "page": "toolchain/publish.md"
         },
         {
-          "title": "cloud",
-          "page": "toolchain/cloud.md"
+          "title": "community",
+          "page": "toolchain/community.md"
         },
         {
           "title": "telemetry",

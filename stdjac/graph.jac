@@ -88,7 +88,6 @@ glob _store: dyn Store | None = None,
      _grants: dict[str, int] = {},
      _roots: dict[str, Root] = {},
      _user_roots: dict[str, Root] = {},
-     _new_roots: dict[str, str] = {},
      _new_shared: list[str] = [],
      _nodes: dict[str, Node] = {},
      _edges: dict[str, any] = {},
@@ -174,6 +173,7 @@ def:pub stream_resumed(f: Flight) -> StoreConflict | None;
 def resume(f: Flight, lost: list[StoreConflict]);
 def:pub stream_kept(f: Flight);
 def:pub stream_failed(f: Flight);
+def:pub refresh_graph;
 def:pub commit;
 def commit_now(lost: list[StoreConflict]);
 def:pub sweep -> int;

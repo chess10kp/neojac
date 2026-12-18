@@ -90,7 +90,7 @@ A report as `neojac telemetry` prints it:
 
 How each count is taken:
 
-- A command is counted under its first name, as `neojac help` lists it: `c++`, `clang` and the
+- A command is counted under its first name, as `neojac help --all` lists it: `c++`, `clang` and the
   linkers under `cc`, `npx` under `npm`, `rustc` and `rustdoc` under `cargo`, `emit-py` under
   `emit-js`, `neojac --version` under `version`. `neojac <command> --help` is a run of `help`.
 - An option is counted by its first spelling (`--verify` for `-v`), once a run however often it is

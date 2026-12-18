@@ -22,16 +22,30 @@ neojac defines the Jac language it compiles. It is not jaseci's `jac` with anoth
 
 ## One command
 
-Everything is a subcommand of `neojac`. `neojac` alone, or `neojac help` (`--help`, `-h`), lists them; `neojac help <command>` and `neojac <command> --help` (or `-h`) say what one takes, with examples; `neojac --version` (or `-V`, or `neojac version`) names the release, the platform it runs on and the commit it was built from. A command that is another program's command line (`python`, `node`, `npm`, `cc`, `cargo`, ...) passes `--help` to that program, and an option after `--` belongs to the program being run (`neojac run web -- --help`).
+Run `neojac`, `neojac help`, `neojac --help` or `neojac -h` to see common commands. Use
+`neojac help --all` for the full list. Ask for help at any level of a command group.
+
+```sh
+neojac help apps             # browse the actions and filters
+neojac apps download --help  # see the download options
+neojac help apps download    # the same help from the help command
+```
+
+Commands that run other tools, such as `python`, `node` and `cargo`, pass `--help` to those tools.
+Use `neojac help python` to see how neojac runs Python. An option after `--` belongs to the
+program being run (`neojac run web -- --help`).
+
+Use `neojac --version`, `neojac -V` or `neojac version` to see the release and platform.
 
 | Group | Commands | What they do |
 |---|---|---|
 | Learn | `docs`, `skills` | Print this documentation, and playbooks for common tasks |
-| Build and run | `create`, `build`, `run`, `dev`, `check`, `test`, `fmt`, `port`, `precommit`, `login`, `publish`, `cloud` | Make a new project, compile a program or a project's apps, run an app, work on one as it rebuilds, check for errors, run tests, format source, translate source in another language, check a commit, sign in to neojac's cloud, publish an app there, and keep a project in it |
+| Build and run | `create`, `build`, `run`, `dev`, `code`, `desktop`, `check`, `test`, `fmt`, `port`, `precommit` | Create a project, open it in Desktop or a browser, build and test apps, format or translate source and check a commit |
+| Community | `login`, `account`, `logout`, `explore`, `clone`, `projects`, `share`, `publish`, `apps`, `hosting` | Manage your account, [find and remix projects](../toolchain/community.md), [publish apps](../toolchain/publish.md) and manage hosting |
 | Packages | `install`, `remove`, `absorb`, `packages`, `npm`, `npx` | A project's packages of every ecosystem, a repository's manifests taken into `jac.toml`, and npm on neojac's Node |
 | Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, `git`, ... | The CPython, Node, Clang and LLD, Rust and git that neojac carries |
-| Inspect | `lsp`, `query`, `browse`, `arch`, `parse`, `grammar`, `emit-js`, `emit-py` | The language server and its answers, a browser it drives, a project's architecture drawn, syntax trees, the grammar, and what a space compiles to |
-| About neojac | `help`, `version` | The commands, and the release |
+| Inspect | `lsp`, `query`, `browse`, `arch`, `turns`, `mcp`, `agent`, `parse`, `grammar`, `emit-js`, `emit-py` | Query the language server, drive a browser, work with agents and inspect architecture, syntax, grammar or generated code |
+| About neojac | `help`, `version`, `store`, `update`, `telemetry` | Find commands, check the version, manage local storage, update neojac and control telemetry |
 
 [Commands](../reference/commands.md) has every command with its options.
 
@@ -59,7 +73,7 @@ neojac buld hello.jac
 ```text
 neojac: 'buld' is not a neojac command (did you mean 'build'?)
 
-Run `neojac help` for the commands.
+Run `neojac help --all` for the full command list.
 ```
 
 ## What one download contains

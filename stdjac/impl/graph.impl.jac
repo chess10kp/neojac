@@ -552,15 +552,41 @@ impl find_root(user: str) {
         return;
     }
     r = Root();
-    _new_roots[user] = jid(r);
-    _roots[jid(r)] = r;
+    rid = jid(r);
+    (_store_here, codec) = keeper();
+    data = node_text(r, rid);
+    try {
+        s.write(
+            Writing(
+                roots={user: rid},
+                rows=[Row(id=rid, kind="n", type_name=codec.node_type(r), data=data)],
+            ),
+        );
+    } except StoreConflict {
+        winner = node_kept(s.root_of(user));
+        if winner is None {
+            raise;
+        }
+        _roots[jid(winner)] = winner as Root;
+        _user_roots[user] = winner as Root;
+        return;
+    }
+    _nodes[rid] = r;
+    _kept[rid] = data;
+    _versions[rid] = 1;
+    _edges_at[rid] = {};
+    _roots[rid] = r;
     _user_roots[user] = r;
 }
 
-impl enter_caller(user: str, call: int) {
+impl refresh_graph {
     if _store is not None {
         in_turn(take_in);
     }
+}
+
+impl enter_caller(user: str, call: int) {
+    refresh_graph();
     if user == "" {
         rt_caller_enter(root.shared, True, "", call);
     } else {
@@ -1047,9 +1073,6 @@ impl write_changes {
     for nid in doomed {
         w.gone.append(Row(id=nid, kind="n", type_name="", data="", version=_versions[nid]));
     }
-    for (user, rid) in _new_roots.items() {
-        w.roots[user] = rid;
-    }
     if len(_new_shared) > 0 {
         w.shared = _new_shared[0];
     }
@@ -1090,7 +1113,6 @@ impl write_changes {
         _shapes[name] = shape;
     }
     _new_shapes.clear();
-    _new_roots.clear();
     _new_shared.clear();
     _removed.clear();
     if mark == _mark[0] + 1 {
@@ -1300,9 +1322,6 @@ impl unwritten -> bool {
         return True;
     }
     fresh: list[Node] = [root.shared] if len(_new_shared) > 0 else [];
-    for rid in _new_roots.values() {
-        fresh.append(_roots[rid]);
-    }
     for r in fresh {
         for into in [False, True] {
             if len(rt_edges_held(r, into)) > 0 {
@@ -1339,11 +1358,8 @@ impl unwritten -> bool {
 }
 
 impl put_back {
-    (s, c) = keeper();
+    (_s, c) = keeper();
     fresh: list[Node] = [root.shared] if len(_new_shared) > 0 else [];
-    for rid in _new_roots.values() {
-        fresh.append(_roots[rid]);
-    }
     for r in fresh {
         for into in [False, True] {
             for link in rt_edges_held(r, into) {
@@ -1387,14 +1403,5 @@ impl put_back {
         }
     }
     _removed.clear();
-    for (user, rid) in list(_new_roots.items()) {
-        if s.root_of(user) != "" {
-            del _new_roots[user];
-            del _user_roots[user];
-            if rid in _roots {
-                del _roots[rid];
-            }
-        }
-    }
     adopt_shared();
 }

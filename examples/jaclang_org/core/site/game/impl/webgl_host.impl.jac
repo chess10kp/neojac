@@ -10,7 +10,7 @@ impl _stop(sh: Shim, session: int) {
     try {
         game = take(sh.game);
         if game is not None {
-            _ = shutdown(game);
+            asyncio.create_task(shutdown(game));
         }
     } finally {
         _remove_input(sh);
@@ -79,7 +79,9 @@ impl _frame_tick(sh: Shim, session: int, ts: float) {
         if closed {
             _stop(sh, session);
         } elif not sh.stopped and session == sh.session {
-            sh.raf = requestAnimationFrame(lambda (t: float) { _frame_tick(sh, session, t) });
+            sh.raf = requestAnimationFrame(
+                lambda (t: float) { asyncio.create_task(_frame_tick(sh, session, t)); }
+            );
         }
     } except Exception as err {
         if sh.stopped or session != sh.session {
@@ -98,7 +100,9 @@ impl _boot(sh: Shim, session: int) {
             return;
         }
         sh.game = game;
-        sh.raf = requestAnimationFrame(lambda (ts: float) { _frame_tick(sh, session, ts) });
+        sh.raf = requestAnimationFrame(
+            lambda (ts: float) { asyncio.create_task(_frame_tick(sh, session, ts)); }
+        );
     } except Exception as err {
         _stop(sh, session);
         console.error("arena.wasm failed to start", err);
@@ -138,7 +142,7 @@ impl run_game(
         _init_gl(sh);
         _install_input(sh);
         canvas.focus();
-        _ = _boot(sh, session);
+        asyncio.create_task(_boot(sh, session));
     } except Exception as err {
         _stop(sh, session);
         raise err;

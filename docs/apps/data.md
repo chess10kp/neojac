@@ -35,6 +35,9 @@ Which of them a call has:
 A server answers its calls at once, each on a thread of its own
 ([Serving a space](server.md#calls-at-once)), and `root` is the call's own: two calls running
 together each read their own caller's root, and so does a thread a call starts.
+The store creates the account's empty root before the first call runs. Concurrent first calls
+share that identity even on different servers. If a call fails, its changes roll back and the
+empty root remains.
 
 So a `:pub` walker that connects to `here` at `Root` gives every signed-in caller a private list
 and all anonymous callers one common list:
