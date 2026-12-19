@@ -101,11 +101,34 @@ pub fn run_app() {
     ));
 }
 
+mod async_window;
+mod chord_adapter;
+mod context_adapter;
 mod counters;
+mod editor_adapter;
+mod event_adapter;
+mod exports;
 mod foreign;
+mod multiple_interests;
+#[cfg(target_os = "linux")]
+pub mod reactor;
 mod registry;
+mod runtime_controls;
+mod window_config;
+mod window_lifecycle;
+mod window_services;
 
 pub use counters::*;
+pub use async_window::*;
+pub use chord_adapter::*;
+pub use context_adapter::*;
+pub use editor_adapter::*;
+pub use event_adapter::*;
+pub use exports::*;
+pub use multiple_interests::*;
+pub use window_config::*;
+pub use window_lifecycle::*;
+pub use window_services::*;
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicI64, Ordering};

@@ -1,5 +1,0 @@
-[project]
-name = "rune_counter"
-
-[packages]
-rune_api = { path = "../../libraries/rune_api" }

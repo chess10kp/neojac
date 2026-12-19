@@ -1,3 +1,35 @@
+graph layers {
+    __init__ | native | desktop_driver | desktop_asyncio | desktop_scheduler | event_handlers;
+
+    """JSX markup read into a tree and built into Rune elements."""
+    layer markup { markup_tree | markup; }
+}
+
 graph import {
+    edge Native: native --> markup;
+    native ++> desktop_driver {
+        El,
+        stage_component_window,
+        update_window_revision,
+        run_staged_window,
+        run_async_window,
+    }
+    desktop_asyncio ++> desktop_driver { desktop_asyncio, asyncio_turn }
+    desktop_scheduler ++> desktop_driver { desktop_scheduler, desktop_turn }
+    native ++> desktop_asyncio { watch_descriptor, request_turn, ready_generation }
+    native ++> desktop_scheduler { DescriptorSnapshot, request_turn, ready_generation }
+    native ++> event_handlers {
+        EventScope,
+        KeySnapshot,
+        PasteSnapshot,
+        PointerSnapshot,
+        WheelSnapshot,
+        MagnifySnapshot,
+        RotateSnapshot,
+        FileDropSnapshot,
+        El,
+    }
+    native ++> markup { El, tok_accent, col, el, text, on_press }
+    markup_tree ++> markup { Node, parse_markup }
     native ++> __init__ { El, col, el, text, on_press }
 }

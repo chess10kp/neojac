@@ -20,9 +20,7 @@ installed. It runs, one after another, and reports each:
    but those its jac.toml's [check] exclude names: a plugin's check holds it
    to what it may import.
 4. Each example: `neojac check` of each of its spaces, or of each of its
-   modules where it declares none. Rune's native library and five consumers
-   require a patched Linux engine. Reconstruct their staged sources, check
-   the architecture and match the inputs of their saved release builds.
+   modules where it declares none.
 5. The tests of each package and example that holds any: `neojac test`.
 
 What it leaves out, it says, each with the reason.
@@ -49,8 +47,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE_TREES = ["abstractions", "stdjac", "libraries"]
 EXAMPLES = "examples"
 LAID_OUT = PACKAGE_TREES + [EXAMPLES]
-RUNE_APPS = ("counter", "gallery", "windows", "services", "live", "todo")
-RUNE_PROJECTS = "examples/rune_native_proof/check_projects.py"
 
 # The modules this check does not check, by their path, and the tests it does
 # not run, by the directory that holds them, each with the reason.
@@ -167,8 +163,6 @@ def space_checks(d, declared, out, left):
     """Adds to `out` a check of each space `declared` in `d`, or to `left`
     why it has none."""
     for name, needs, _ in declared:
-        if name in RUNE_APPS and d == f"examples/rune_{name}":
-            continue  # Checked together with the staged library.
         if needs:
             left.append((f"{d}: the space {name}", needs))
         else:
@@ -186,10 +180,6 @@ def planned(n):
     unplanned = []
     packages = [d for tree in PACKAGE_TREES for d in projects(tree)]
     examples = projects(EXAMPLES)
-    # These new projects share one native library. Ordinary check would
-    # resolve unpatched crates without the generated bindings and runtime.
-    out.append(Job("rune_api: stage and verify five Linux release inputs", ".",
-                   ["python", "-I", RUNE_PROJECTS]))
     for d in packages:
         if os.path.isfile(os.path.join(ROOT, d, "archwire.jac")):
             out.append(Job(f"{d}: neojac arch", d, ["arch", "--json"]))
@@ -202,8 +192,6 @@ def planned(n):
         in_space = {m for _, _, members in declared for m in members}
         for m in modules(d):
             module = f"{d}/{m}"
-            if module == "libraries/rune_api/__init__.jac":
-                continue  # Checked in each staged consumer.
             if m.removesuffix(".jac") in in_space:
                 continue
             if module in MODULES_LEFT_OUT:

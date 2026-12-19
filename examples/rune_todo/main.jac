@@ -2,7 +2,7 @@
 
 import sys;
 import from rune_api.native { El }
-import from rune_api.native_ui {
+import from stdjac.native_ui {
     NativeRoot,
     Frame,
     component,
@@ -12,7 +12,6 @@ import from rune_api.native_ui {
     subtree_key,
 }
 import from rune_api.desktop_driver { run_component }
-import from rune_api.markup { render_markup }
 import from rune_api.markup { render_markup }
 
 glob history: list[str] = [],
