@@ -1561,11 +1561,10 @@ native signature. Jac functions still take scalar parameters by value.
   jmain.bump_refused raised an exception through the C++ pointer to a function int
   (*)(tally::Counter &, int), in C++ built without exceptions`) and the exception's traceback.
 - **A Jac callback passed to a `std::thread` constructor runs on its worker.** The constructor
-  brings in the Jac thread runtime. The worker enters Jac with the runtime lock held and
-  releases it when it finishes. A call to `join()` from Jac gives up the lock while it waits,
-  so the worker can run. An exception that escapes the worker ends the program and prints
-  the exception and its traceback.
-- **A C++ wrapper that waits for another thread also gives up the Jac lock.** The interface
+  brings in the Jac thread runtime. The worker enters Jac with its own runtime state.
+  Joining marks the caller as waiting so collection can proceed. An exception that
+  escapes the worker ends the program and prints the exception and its traceback.
+- **A C++ wrapper that waits for another thread also marks the caller as waiting.** The interface
   follows direct calls through the definitions Clang can see, including recursive calls. For
   example, a method that calls a helper that waits on a `std::condition_variable` lets a Jac
   worker signal it. Clang also follows calls to destructors of automatic variables,
@@ -1667,7 +1666,7 @@ native signature. Jac functions still take scalar parameters by value.
   the local pool, submit one task per item, and end at `pool.wait()` or the end of the block.
   Each task receives a copy of its plain `SmallVector` item at submission or works on its
   own element of a vector of objects. The pool still schedules the tasks. The submitting
-  thread gives up the Jac lock until the workers finish. A callback that would keep a
+  thread leaves the set of active Jac threads while waiting for the workers. A callback that would keep a
   borrow after the call is refused.
 - **Other C++ callbacks in a program run on the thread that called into C++.** A library
   that calls the function from a thread of its own ends the program there, printing the
@@ -1675,13 +1674,12 @@ native signature. Jac functions still take scalar parameters by value.
   called from C++ on a thread other than the one that started the program, while the program
   runs Jac on that one thread alone`, or, where the program has started threads of its own, `on
   a thread whose state the Jac runtime never set up`.
-- **In an extension module or a Node addon, a thread of the process that loads it enters the
-  Jac through the module's C entries**: an export the process calls, and every Jac function C
-  calls. Such a thread is made known to the Jac runtime the first time it enters, and holds the
-  Jac lock while it runs Jac, giving it up when it leaves, so the Jac runs on one thread at a
-  time: an addon called from Node's main thread and from a worker's, whose C++ calls a Jac
-  function back on the thread that called it, runs on both. In a program, a thread nothing made
-  known (one a C++ library starts) still ends it, as above.
+- **Host threads enter Jac through the extension or addon's C entry points.**
+  Each calling thread gets its own Jac runtime state. Calls may overlap, including
+  calls from Node's main thread and a worker. Access Python objects under the GIL
+  and use Node handles only in their owning isolate. Those host rules still apply
+  inside callbacks. A standalone program still checks for unregistered C++ threads
+  as described above.
 
 <!-- example: not checked: needs the C++ header library whose Hooks keeps a function pointer -->
 ```jac

@@ -17,7 +17,7 @@ impl LocalFiles.kept_as -> str {
 impl LocalFiles.open(host: dyn Host) {
     self.data_dir = host.data_dir();
     self.db = open_db(
-        os.path.join(self.kept_as(), "files.db"), FILES_FORMAT, FILES_TABLES, [], host
+        os.path.join(self.kept_as(), "files.db"), FILES_FORMAT, [FILES_TABLE], [], host
     );
     self.db.execute("pragma busy_timeout = 30000");
     self.db.execute("pragma journal_mode = wal");

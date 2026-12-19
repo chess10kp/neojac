@@ -1,14 +1,14 @@
 ---
 description: The native modules for files and directories, as CPython's - shutil with its archive functions, tempfile, glob, filecmp, fileinput, stat and mmap - and the few names they leave out.
-keywords: files and directories, shutil, shutil.copy, shutil.copy2, shutil.copyfile, shutil.copyfileobj, shutil.copytree, shutil.rmtree, shutil.move, shutil.which, shutil.disk_usage, shutil.chown, shutil.get_terminal_size, shutil.ignore_patterns, shutil.make_archive, shutil.unpack_archive, shutil.get_archive_formats, shutil.register_archive_format, shutil.get_unpack_formats, shutil.register_unpack_format, tempfile, tempfile.TemporaryDirectory, tempfile.NamedTemporaryFile, tempfile.TemporaryFile, tempfile.SpooledTemporaryFile, tempfile.mkstemp, tempfile.mkdtemp, tempfile.gettempdir, glob.glob, glob.iglob, glob.escape, glob.translate, glob.has_magic, filecmp, filecmp.cmp, filecmp.cmpfiles, filecmp.dircmp, fileinput, fileinput.input, fileinput.FileInput, fileinput.hook_compressed, stat, stat.S_ISDIR, stat.S_ISREG, stat.S_IMODE, stat.S_IFMT, stat.filemode, mmap, mmap.mmap
+keywords: files and directories, shutil, shutil.copy, shutil.copy2, shutil.copyfile, shutil.copyfileobj, shutil.copytree, shutil.rmtree, shutil.move, shutil.which, shutil.disk_usage, shutil.chown, shutil.get_terminal_size, shutil.ignore_patterns, shutil.make_archive, shutil.unpack_archive, shutil.get_archive_formats, shutil.register_archive_format, shutil.get_unpack_formats, shutil.register_unpack_format, tempfile, tempfile.TemporaryDirectory, tempfile.NamedTemporaryFile, tempfile.TemporaryFile, tempfile.SpooledTemporaryFile, tempfile.mkstemp, tempfile.mkdtemp, tempfile.gettempdir, tempfile.settempdir, glob.glob, glob.iglob, glob.escape, glob.translate, glob.has_magic, filecmp, filecmp.cmp, filecmp.cmpfiles, filecmp.dircmp, fileinput, fileinput.input, fileinput.FileInput, fileinput.hook_compressed, stat, stat.S_ISDIR, stat.S_ISREG, stat.S_IMODE, stat.S_IFMT, stat.filemode, mmap, mmap.mmap
 ---
 # Files and directories: shutil, tempfile, glob, filecmp, fileinput, stat, mmap
 
-These modules are CPython's, over [`os`](os.md): copying and removing trees, temporary files and
-directories, matching names with wildcards, comparing files and directories, reading many files
-as one stream of lines, the bits of a file's mode, and files mapped into memory. Each gives
-CPython's results, exceptions and messages. They are native (see [The library](index.md),
-`neojac docs library`).
+These native modules use [`os`](os.md) to copy and remove trees, manage
+temporary files and directories, match names with wildcards, compare files,
+read many files as one stream, inspect file modes and map files into memory.
+They follow CPython's interfaces with the [differences below](#what-is-left-out).
+See [The library](index.md) or run `neojac docs library`.
 
 ```jac
 import filecmp;
@@ -69,12 +69,17 @@ True kept
 | Module | What it has |
 |---|---|
 | `shutil` | `copyfileobj`, `copyfile`, `copymode`, `copystat`, `copy`, `copy2`, `copytree` (with `ignore`, `ignore_patterns`, `dirs_exist_ok`, `copy_function`), `rmtree` (with `onexc`), `move`, `which`, `disk_usage`, `chown`, `get_terminal_size`, `make_archive`, `unpack_archive` and the two registries of formats ([Archives](#archives)), and the error classes |
-| `tempfile` | `TemporaryDirectory`, `NamedTemporaryFile`, `TemporaryFile`, `SpooledTemporaryFile`, `mkstemp`, `mkdtemp`, `mktemp`, `gettempdir`, `gettempprefix` and their `bytes` forms, `tempdir`, `template` |
+| `tempfile` | `TemporaryDirectory`, `NamedTemporaryFile`, `TemporaryFile`, `SpooledTemporaryFile`, `mkstemp`, `mkdtemp`, `mktemp`, `gettempdir`, `gettempprefix` and their `bytes` forms, `settempdir`, `template` |
 | `glob` | `glob`, `iglob` (with `root_dir`, `dir_fd`, `recursive`, `include_hidden`), `escape`, `has_magic`, `translate` |
 | `filecmp` | `cmp`, `cmpfiles`, `dircmp` (every attribute and `report`, `report_full_closure`), `clear_cache`, `DEFAULT_IGNORES` |
 | `fileinput` | `input`, `FileInput` (with `inplace` and `backup`, `openhook`, `encoding`), `hook_encoded`, `hook_compressed`, and the module's state functions (`filename`, `lineno`, `filelineno`, `isfirstline`, `nextfile`, ...) |
 | `stat` | Every `S_*`, `ST_*`, `UF_*`, `SF_*` and `FILE_ATTRIBUTE_*` constant, the `S_IS*` tests, `S_IMODE`, `S_IFMT`, `filemode` |
 | `mmap` | `mmap` over a file or anonymous memory: indexing and slices, `read`, `write`, `find`, `rfind`, `seek`, `readline`, `flush`, `resize`, `move`, `madvise`, `with`; the target's `MAP_*`, `PROT_*` and `MADV_*` constants |
+
+Use `tempfile.settempdir(path)` to change the default temporary directory for all native
+threads. The setter and `gettempdir()` share a lock. Calling `settempdir(None)` resets the
+cache so the next lookup discovers a directory again. To choose a directory for one call,
+pass `dir=path`. Python code on CPython keeps its `tempfile.tempdir` attribute.
 
 As in CPython: `glob` leaves out names that start with `.` unless `include_hidden=True`, and
 `**` matches directories at any depth only with `recursive=True`. `shutil.copy` keeps the
@@ -223,6 +228,8 @@ ReadError: True
 
 ## What is left out
 
+- Native `tempfile` has no writable `tempdir` attribute. Use
+  [`settempdir(path)`](#the-modules) to update the shared default.
 - **`filecmp.dircmp.methodmap`** (E5142): a native `dircmp` computes each attribute as a
   property, so there is no such map; read the attribute.
 - **`shutil.rmtree.avoids_symlink_attacks`** (E5142): a Jac function has no attributes.

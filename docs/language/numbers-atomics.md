@@ -161,15 +161,15 @@ with entry {
 
 A `flow for` body reads outer state only when it is shared or `imm`, and
 changes none of it but its reductions. An `Atomic` is the exception that
-lets a body change something from outside: its class conforms to `Shared`,
+lets a body change something from outside: its class conforms to `Synchronized`,
 so a body may capture one and call its methods. A class of the program's
-own may conform to `Shared` too, each of its methods changing its object
+own may conform to `Synchronized` too, each of its methods changing its object
 only through `Atomic`s:
 
 ```jac
 import from atomics { Atomic }
 
-obj Tally(Shared) {
+obj Tally(Synchronized) {
     has hits: Atomic[int] = Atomic[int](),
         total: Atomic[int] = Atomic[int]();
 
@@ -199,7 +199,7 @@ with entry {
 (3, 18)
 ```
 
-Any other object of the caller's, one of no `Shared` class, stays refused
+Any other object of the caller's, one of no `Synchronized` class, stays refused
 there (E1308).
 
 ## Atomics on an address
@@ -296,6 +296,6 @@ with entry {
 |---|---|
 | E1283 | `Atomic`'s type argument is not an int type, or is missing. |
 | E1285 | The type argument is wider than 64 bits. |
-| E1308 | A `flow for` body changes an outer object that is not of a `Shared` class. |
+| E1308 | A `flow for` body changes an outer object that is not of a `Synchronized` class. |
 | E1540 | An atomic intrinsic in a `cpython` or JS space, which has no native memory. |
 | E5095 | An atomic intrinsic's order is not a constant from 0 to 5, or is one its operation cannot use: a load that releases, a store that acquires. |

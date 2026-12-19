@@ -14,7 +14,7 @@ kind = "abstraction"
 # another: it is in this directory.
 [abstraction]
 interface = "transport.contract.Transport"
-interface_ver = 3
+interface_ver = 4
 per = "project"
 picked = "start"
 standard = "http"

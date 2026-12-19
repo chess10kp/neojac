@@ -980,7 +980,7 @@
               "page": "reference/diagnostics/e13-1.md"
             },
             {
-              "title": "E1313-E1336: parallel loops, views, borrowed places and C++ lifetimes",
+              "title": "E1313-E1341: parallel loops, views, borrowed places and C++ lifetimes",
               "page": "reference/diagnostics/e13-2.md"
             },
             {
@@ -1004,7 +1004,7 @@
               "page": "reference/diagnostics/e15-1.md"
             },
             {
-              "title": "E1540 to E1576: places, Shared, compile-time type functions, abilities that never run, a choice with no nodes, an undeclared import, and a C module wired whole",
+              "title": "E1540 to E1576: places, Synchronized, compile-time type functions, abilities that never run, a choice with no nodes, an undeclared import, and a C module wired whole",
               "page": "reference/diagnostics/e15-2.md"
             },
             {

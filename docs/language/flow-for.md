@@ -6,9 +6,9 @@ keywords: flow for, parallel loop, reduction, chunks
 
 `flow for` is the parallel loop. Its iterations are split into chunks that run
 at once on a pool of threads, joined at the loop's closing brace. The compiler
-checks that the body touches nothing another iteration touches, so the loop
-leaves what a sequential run leaves, with one exception: a float sum or product
-is added up chunk by chunk.
+checks which values each iteration may change. Reductions combine partial
+results in chunk order, so a floating-point sum or product can round
+differently from one computed sequentially.
 
 A `flow for` over a range whose body writes a tensor's items is a kernel, with
 rules of its own: see [Parallel loops over tensors](../accel/parallel-loops.md)
@@ -116,9 +116,9 @@ A loop of `n` iterations at width `w` runs as chunks of `ceil(n / min(w, n))`
 iterations each, in index order, the last chunk what remains; a loop of no
 iterations is one empty chunk. There is no smallest chunk: 10 iterations at
 width 4 are chunks of 3, 3, 3 and 1, and 10007 at width 16 are chunks of 626.
-Each chunk runs on a thread of its own, the first on the thread that runs the
-loop. The chunking depends only on `n` and `w`, never on how the threads are
-scheduled.
+The caller runs the first chunk and submits the rest to the same work-stealing
+pool as `flow` tasks. A worker can run more than one chunk. Chunk boundaries
+depend only on `n` and `w`, regardless of which worker runs each chunk.
 
 ## Reductions
 
@@ -242,7 +242,7 @@ iteration's own places (see [What crosses into a place](../accel/crossing.md),
   strs, tuples of them) lent `&mut` around the loop: a `&mut` parameter or a
   local declared `&mut`;
 - a `&mut` loop's element and a chunk's elements;
-- an `Atomic`, or another object of a class that conforms to `Shared`;
+- an `Atomic`, or another object of a class that conforms to `Synchronized`;
 - what the body made itself.
 
 It may read anywhere in the lists lent `&` around it, read plain data, strs,
@@ -251,7 +251,7 @@ and drop strs, lists, dicts and objects of its own. A method called on an object
 the body made is that class's own, and is judged by its body. One called on any
 other object may be a deriving class's override of it, so it is one declared
 [`@reads`](decorators.md#the-facts), which every override of it is held to, or
-a method of a class that conforms to `Shared`; any other the program declares
+a method of a class that conforms to `Synchronized`; any other the program declares
 is E1332. A method the standard library declares is judged by its body, and
 those of the classes the program derives from its class. Such a body fans out across the threads under
 every memory profile:
@@ -305,6 +305,58 @@ with entry {
 A body may `print`. The lines come in no fixed order, and as with Python's
 threads, the text of one `print` and its line end are written apart, so lines
 of different iterations can run together.
+
+## Parallel walks
+
+Give each iteration its own walker. In this example both walks read the same
+two stations. Each walker accumulates its own count, and the loop adds the two
+counts together. Within a walk, `visit` and the entry and exit abilities keep
+their usual order.
+
+```jac
+node Station {
+    has people: int;
+}
+
+walker Count {
+    has total: int = 0;
+
+    can add with Station entry {
+        self.total += here.people;
+        visit [here -->];
+    }
+}
+
+with entry {
+    start = Station(3);
+    start ++> Station(7);
+    origins = [start, start];
+    total = 0;
+    flow for origin in &origins {
+        count = Count();
+        origin spawn count;
+        total += count.total;
+    }
+    print(total);
+}
+```
+
+```output
+20
+```
+
+The compiler checks abilities on the walker, nodes and edges, including
+inherited abilities. A node or edge ability may accumulate results in its
+private `visitor` while other walks read the same graph.
+
+A walker may change `here` in parallel when each iteration borrows a separate
+starting node from a `list[own T]` with `&mut` and the walk stays at that node.
+A node ability may update `self` under the same conditions. A `visit` can
+reach a neighbor or edge shared by several starting nodes. If the walk may
+change it, iterations run in order. Connections and disconnections also run
+in order, so a later iteration sees earlier changes to the graph.
+
+To share a read-only graph between tasks, [freeze its owner](ownership.md#immutable-graphs).
 
 ## When it runs in order
 
@@ -430,7 +482,7 @@ with entry {
 iteration's element (`out[i + 1]`), an element after rebinding the index, a list
 not lent `&mut`, a list lent `&`, a variable with two operations or one a
 closure captures, an outer list it grows, an object of the caller's whose class
-is not `Shared`:
+is not `Synchronized`:
 
 ```jac
 # expect: E1308 x3
@@ -463,8 +515,8 @@ def collected(xs: &list[int]) -> list[int] {
 | `E1308` | the body reads outer state that is neither shared nor `imm`, or writes a place not its iteration's own |
 | `E1313` | `break`, `return` or `yield` leaves the body; an `else`; a step not a constant; a list not lent; a chunk bound to more than one name |
 | `E1330` | `&mut` over a list of scalars |
-| `E1332` | the body calls a method that may be overridden, on an object it did not make, and the method is neither `@reads` nor of a class that conforms to `Shared` |
-| `E1541` | a class conforming to `Shared` has a method that writes its fields or needs what the threads lack |
+| `E1332` | the body calls a method that may be overridden, on an object it did not make, and the method is neither `@reads` nor of a class that conforms to `Synchronized` |
+| `E1541` | a class conforming to `Synchronized` has a method that writes its fields or needs what the threads lack |
 
 ## Differences from Python
 

@@ -812,11 +812,11 @@ with entry {
 
 A C function pointer can enter Jac on a thread a native library starts. Use
 [`wait flow`](../language/async.md#tasks-flow-and-wait) for a C call that starts a worker or
-waits for it. For example, `wait flow pthread_join(worker, result);` lets the worker run Jac
-while the caller waits in C. Holding the Jac lock during such a wait can deadlock the program.
+waits for it. For example, `wait flow pthread_join(worker, result);` tells the runtime the
+caller is waiting in C. Collection can then proceed while the worker runs.
 
-The callback takes the Jac lock, sets up the thread's runtime state and releases both when
-the outermost callback returns. Keep any user data alive until the worker finishes. A callback
+The outermost callback on a new worker sets up its runtime state and releases it on return.
+Other workers may enter Jac at the same time. Keep any user data alive until the worker finishes. A callback
 on a new thread has no calling Jac frame to catch an exception that escapes it. The program
 reports the exception and stops. A program that runs Jac on just its starting thread also stops
 with a diagnostic if another thread calls back without the thread runtime.

@@ -393,38 +393,52 @@ A task of a call, `flow f(a, b)`, runs beside the code that made it:
   a method call (`flow r.review(f)`). The call itself is the task. A local changed after the
   `flow` does not change what the task was given, so `[flow f(x) for x in xs]` gives each task
   its own `x`.
+- **A native task cannot reassign a global.** The check follows calls to
+  other functions, including imported helpers. Give each task its own
+  accumulator and combine the results after joining them. For shared updates
+  use [a guard](../library/threading.md#shared-values) or an atomic value.
+- **A native method passed to a task also sends its receiver.** An ordinary
+  mutable object can have other names in the caller, so `flow xs.append(1)`
+  on a managed list is rejected. Use a
+  [concurrent collection](../library/threading.md#concurrent-collections)
+  for updates by multiple workers. An `own` local can lend its receiver to a
+  call until the task joins. The usual rules for overlapping borrows apply.
 - **In a native program and in a cpython space the call runs on a thread of the program's**, one
   of a pool the runtime keeps (as many threads as the tasks that wait for one or run, at most
-  32). It runs as every thread does,
-  [one at a time](../library/threading.md#how-threads-take-turns): tasks that wait (for a model,
-  a socket, a lock, `time.sleep`) overlap, and tasks that compute take turns.
-- **`wait t` on a task no thread has taken yet runs it on the waiting thread.** So tasks that
-  wait for tasks never wait for a thread the pool has no room for, and a task waited for at once
-  costs little more than a call.
+  32). Tasks that wait for a model, a socket, a lock or `time.sleep` can overlap. Native tasks
+  can also run [independent computations](../library/threading.md#running-in-parallel) at the
+  same time. They can share reads and must coordinate writes to the same object.
+- **Native workers can take work from each other.** A worker takes its most
+  recent queued task first. Other workers can take the oldest task from
+  that queue, including while its owner is blocked. The program drains
+  outstanding work, including newly launched children, before joining the
+  workers at shutdown.
+- **`wait t` can run the queued task on the waiting thread.** If another
+  worker has taken it, the waiter sleeps until that task publishes its
+  result or exception. A separate launch and wait can therefore run on
+  different threads, even when the two statements are adjacent.
 - **`wait flow f(a)` runs the call on the thread that waits, always.** A `flow` that `wait` is
   applied to starts no task on the pool: it is the call, made where it is written, whose
   outcome `wait` delivers.
-- **A task whose call is a foreign function waits without the program's lock.** A C module's
-  function, a crate's, a method of a Rust value, or a function made from a C address
-  ([`dl`](../interop/dl.md#calling-an-address)) called by `flow` gives the lock up for the
-  call, so tasks that wait in foreign code overlap as tasks that wait in Jac do, and a Jac
-  function the foreign code calls back takes the lock for that call. Called with no `flow`, a
-  foreign function keeps the lock. A loop that must stay on its thread and let the others run
-  is `wait flow app.run()`. What such a task may be given is no more than no other thread can
-  change meanwhile (E1308; [Tasks that wait in Rust](../interop/rust-modules.md#tasks-that-wait-in-rust)).
+- **A call into native code can overlap other Jac work.** This includes C functions,
+  Rust methods and functions called through a [C address](../interop/dl.md#calling-an-address).
+  Use `wait flow app.run()` for a blocking loop that must stay on the calling thread.
+  A callback into Jac must respect the same ownership rules as other workers
+  ([Tasks that wait in Rust](../interop/rust-modules.md#tasks-that-wait-in-rust)).
+
 - **A task runs as its maker was at the `flow`**: with a copy of its context variables, and in a
   server for the same caller, so `root` in the task is the root of the call that made it.
 - **A program ends once its tasks are done**, whether or not it waited for them.
-- **A task that is lent a borrow is done before the borrow is**, natively and in a cpython space.
-  `flow read_it(&a)` runs beside its maker like any task, and the function that made it waits for it at the first of: its
-  `wait`; the next statement that uses `a` once no loan to a task is live (so a write the checker
-  allows never races it); the drop of an owner it was lent; and the function's end, however it
-  ends. A method of an owner (`flow a.size()`) borrows `a` the same way.
-- **A task that holds no loan is not waited for by the language.** What a task is given lends it
-  what that value holds where the `flow` is written, and no more: a closure that captures no
-  owner and no borrow (`step = lambda { log.append("task"); }; t = flow run(step)`), a generator
-  over values of its own, a plain function, each runs beside its maker as a task given a number
-  does, until something waits for it.
+- **A borrowed value stays alive until the task finishes.** In a native program or a
+  CPython space, several calls to `flow read_it(&a)` can read `a` together, even across
+  iterations of a loop. An explicit `wait` joins the task. If you discard the handle,
+  the caller joins the readers before writing to `a` or dropping it, including when an
+  exception leaves the block. Tasks borrowing other values can keep running. Calling a
+  non-consuming method on an owner, as in `flow a.size()`, borrows the receiver.
+  A method declared with `self: own T` consumes the receiver. Joining the task does
+  not give the caller back its old binding.
+- **A task with no loans can outlive its maker.** A task given a number or a uniquely
+  transferred owner can keep running until another task waits for it or the program exits.
 - **Under `--memory nogc` a task runs to its end at its `flow`.** A task that runs beside its
   maker is held by two things at once, its handle and the thread running it, which takes a
   count; under nogc nothing is counted and every value has one owner. That profile's concurrency
@@ -464,9 +478,23 @@ together: True
   none): a field, a container's items, a parameter and a result may be one. `type(t)` is the one
   type of every task, named `Task`, whatever its value's type. A task does not cross between
   spaces (E1308).
+- A call returning `imm list[int]` produces a `Task[imm list[int]]` when
+  launched with `flow`. Workers may wait on the same task. Every wait gives
+  the same immutable list. Assigning it to a local keeps it immutable, and
+  passing the task as a `Task[list[int]]` would discard that guarantee, so
+  the compiler rejects it.
+- A mutable result can move directly to another worker when the compiler
+  can prove it has a single owner. For example, if `build()` returns a
+  fresh `own list[int]`, then `job = flow build(); data = wait job;`
+  lets you pass `data` to `flow consume(data)` with an `own` parameter.
+  Keeping another reference to `job`, waiting twice or retaining an alias
+  of `data` prevents the move. Use `threading.Transfer` when several workers
+  can receive a handle and only one should claim the data.
 - A program must not rely on when a task's code runs relative to the code after its `flow`: only
   that `wait` delivers its outcome, and that the program does not end before the task has.
-  State that tasks share is guarded as threads' is, with a `threading.Lock`.
+  Use [Shared or a concurrent collection](../library/threading.md#how-threads-share-data)
+  for mutable state that several tasks need. A lock alone cannot make a
+  captured list safe to send.
 - What a task's expression is given follows [ownership](ownership.md): `flow read_it(&a)` lends
   `a` to the task for as long as the task is still to be waited for: writing `a` meanwhile is
   E1303, and borrowing it with `&mut` E1302. Once `wait` has given the result `a` may be written
@@ -489,7 +517,7 @@ together: True
   argument reads `a` (`flow read()` of `def read(k: int = a.n)`), and a closure that a lambda
   captures and gives to a task it starts; the task holds what the value holds until it is waited for, so moving `a`
   meanwhile is E1304 and writing it E1303. A borrow held in a local (`v = &a; flow read_it(v)`,
-  `c = &l`) is not sendable (E1308). A task of an owner's method (`t = flow a.size()`) borrows `a` until it is
+  `c = &l`) is not sendable (E1308). A task calling a non-consuming method (`t = flow a.size()`) borrows `a` until it is
   waited for: shared, or exclusive if the method changes its object.
 
 ```jac

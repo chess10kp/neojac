@@ -152,8 +152,10 @@ async def with_threads -> None {
     print(await loop.run_in_executor(None, add, 2, 3), await asyncio.to_thread(add, 4, 5));
     told = loop.create_future();
 
+    messages = asyncio.ThreadsafeCallback[str](told.set_result);
+
     def tell -> None {
-        loop.call_soon_threadsafe(told.set_result, "from a thread");
+        messages.send("from a thread");
     }
 
     t = threading.Thread(target=tell);
@@ -162,9 +164,11 @@ async def with_threads -> None {
     t.join();
     asked = loop.create_future();
 
+    question = asyncio.ThreadsafeCoroutine[int](answer());
+    replies = asyncio.ThreadsafeCallback[int](asked.set_result);
+
     def ask -> None {
-        reply = asyncio.run_coroutine_threadsafe(answer(), loop).result(30);
-        loop.call_soon_threadsafe(asked.set_result, reply);
+        replies.send(question.submit().result(30));
     }
 
     t = threading.Thread(target=ask);
@@ -202,9 +206,12 @@ from a thread
 42
 ```
 
-A loop is not shared between threads. Another thread reaches it with
-`loop.call_soon_threadsafe(callback, *args)`, which also wakes the loop, or with
-`run_coroutine_threadsafe(coro, loop)`, which gives a `concurrent.futures.Future` to wait on.
+Keep the loop and its futures on their owning thread. While the loop is running,
+create a `ThreadsafeCallback[T]` to post values to a callback on that loop. Each
+`send(value)` wakes the loop. A `ThreadsafeCoroutine[T]` lets a worker submit a
+coroutine once and wait on the returned `concurrent.futures.Future`. Both handles
+require a shareable `T`. Sending after close or submitting twice raises `RuntimeError`.
+
 `to_thread(func, *args, **kwargs)` goes the other way: it runs a blocking call on a thread of
 the loop's default executor, with a copy of the current context, and awaits its result.
 

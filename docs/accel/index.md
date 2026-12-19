@@ -106,7 +106,7 @@ Where code runs:
 - [What code needs from the place it runs](requirements.md): needs, places,
   `E1540` (`neojac docs requirements`)
 - [What crosses into a place](crossing.md): plain, shared and sendable values,
-  and the `Shared` interface
+  and the `Synchronized` interface
 
 Data:
 

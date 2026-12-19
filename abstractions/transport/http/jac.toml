@@ -6,5 +6,5 @@ kind = "plugin"
 
 [plugin]
 fills = "transport"
-interface_ver = 3
+interface_ver = 4
 class = "http.transport.HttpTransport"

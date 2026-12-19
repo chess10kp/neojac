@@ -1,40 +1,22 @@
 impl LoopSchedule.open(host: dyn Host) {}
 
-impl LoopSchedule.start(work: list[Scheduled], on_loop: Callable[[Callable[[], None]], None]) {
-    tick = self.tick;
-    threading.Thread(target=lambda { keep_time(work, on_loop, tick) }, daemon=True).start();
-}
-
-impl run_once(s: Scheduled) {
-    try {
-        s.run();
-    } except Exception as e {
-        print(s.name + " failed: " + str(e));
+impl LoopSchedule.timers(work: list[Scheduled]) -> list[Scheduled] {
+    if self.tick <= 0.0 {
+        raise ValueError("schedule.tick must be positive");
     }
-}
-
-impl turn_of(s: Scheduled, waiting: list[bool], at: int) -> Callable[[], None] {
-    return lambda {
-        try {
-            run_once(s);
-        } finally {
-            waiting[at] = False;
-        }
-    };
-}
-
-impl keep_time(work: list[Scheduled], on_loop: Callable[[Callable[[], None]], None], tick: float) {
-    due: list[float] = [time.time() for _ in work];
-    waiting: list[bool] = [False for _ in work];
-    forever {
-        now = time.time();
-        for k in range(len(work)) {
-            if due[k] <= now and not waiting[k] {
-                due[k] = now + work[k].every;
-                waiting[k] = True;
-                on_loop(turn_of(work[k], waiting, k));
+    due = [time.monotonic() for _ in work];
+    def run_due {
+        now = time.monotonic();
+        for (i, job) in enumerate(work) {
+            if due[i] <= now {
+                due[i] = now + job.every;
+                try {
+                    job.run();
+                } except Exception as e {
+                    print(job.name + " failed: " + str(e));
+                }
             }
         }
-        time.sleep(tick);
     }
+    return [Scheduled(name="schedule", every=self.tick, run=run_due)];
 }

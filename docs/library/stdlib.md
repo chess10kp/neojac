@@ -205,7 +205,7 @@ what the operator raises: `operator.abs("x")` raises
 | [`sys`](sys.md), `atexit` | The command line, the standard streams, `exit`; what runs as the program ends | `sys` partial; `atexit` complete |
 | [`io`](io.md) | `open`, the file classes, in-memory streams | Complete; `Reader` and `Writer` left out |
 | [`pathlib`](pathlib.md) | `Path`, `PurePath` and the flavoured classes | Nearly complete: no `Path.cwd`, `Path.home`, `Path.from_uri`, `PurePath.parser` |
-| [`shutil`, `tempfile`, `glob`, `filecmp`, `fileinput`, `stat`, `mmap`](files.md) | Copying and removing trees, temporary files, wildcards, comparing, many files as one stream, mode bits, mapped files | Complete but `filecmp.dircmp.methodmap` and `shutil.rmtree.avoids_symlink_attacks` (left out) |
+| [`shutil`, `tempfile`, `glob`, `filecmp`, `fileinput`, `stat`, `mmap`](files.md) | Copying and removing trees, temporary files, wildcards, comparing, many files as one stream, mode bits, mapped files | Use `tempfile.settempdir(path)` for a synchronized override. Omits `filecmp.dircmp.methodmap` and `shutil.rmtree.avoids_symlink_attacks`. |
 | [`subprocess`](subprocess.md) | Child processes | Complete |
 | `webbrowser` | A URL opened in a browser for the person at the machine: `open`, `open_new`, `open_new_tab`, `get`, `register`, the browser classes | Complete but `MacOSXOSAScript` (left out) |
 | [`signal`, `errno`, `pwd`, `grp`, `resource`, `fcntl`, `termios`, `tty`, `pty`, `syslog`](posix.md) | Signals, error numbers, users and groups, limits, descriptors, the terminal, the system log | Complete but enum aliases and 64-bit-wide values (left out); POSIX only but `signal` and `errno` |
@@ -234,12 +234,14 @@ All on [threading, queue and concurrent.futures](threading.md) (`neojac docs thr
 
 | Module | What it is | State |
 |---|---|---|
-| `threading`, `_thread` | Threads of the program's own, locks, conditions, semaphores, events, barriers, timers, per-thread attributes | Complete but `settrace`, `setprofile` and their `_all_threads` forms (left out) |
+| `threading`, `_thread` | Threads of the program's own, locks, conditions, semaphores, events, barriers, timers, per-thread attributes | Native timers own their callbacks and arguments. Enumeration excludes idle scheduler workers. Omits `settrace`, `setprofile` and their `_all_threads` forms. |
 | `queue` | `Queue`, `LifoQueue`, `PriorityQueue`, `SimpleQueue` | Complete |
 | `concurrent.futures` | `ThreadPoolExecutor`, `Future`, `wait`, `as_completed` | Complete but `ProcessPoolExecutor` and `InterpreterPoolExecutor` (left out) |
 
-Threads run Jac code one at a time, as CPython's run Python under its GIL, and give way while
-they wait. `flow for` runs a loop on several processors at once.
+Threads can overlap waits and run [independent computations](threading.md#running-in-parallel)
+on different processors. Workers can share immutable values. For shared updates,
+use a [guard or concurrent collection](threading.md#shared-values).
+`flow for` splits the iterations of a single loop across processors.
 
 ## Event loop
 

@@ -301,6 +301,52 @@ object leaves the frozen object untouched and lets you edit the new one.
 An `imm` value may be read from a `flow for` body and sent to a `flow` task
 (see `neojac docs "flow for"`).
 
+### Immutable graphs
+
+To share a connected component across tasks, build it under one owner and
+freeze that owner. Both tasks below read the same nodes and edges. Each
+task makes a walker with its own running total.
+
+```jac
+node Station {
+    has people: int;
+}
+
+walker Count {
+    has total: int = 0;
+
+    can add with Station entry {
+        self.total += here.people;
+        visit [here -->];
+    }
+}
+
+def population(start: imm Station) -> int {
+    count = Count();
+    start spawn count;
+    return count.total;
+}
+
+with entry {
+    start: own Station = Station(3);
+    start ++> Station(7);
+    snapshot = imm start;
+    first = flow population(snapshot);
+    second = flow population(snapshot);
+    print(wait first, wait second);
+}
+```
+
+```output
+10 10
+```
+
+Freezing requires an exclusive owner. Keeping a writable alias to a neighbor
+prevents the freeze (E1311). Walking a frozen graph cannot change its
+connections, write to its nodes or edges, or save a writable reference to
+one of them in the walker (E1309). Accumulate values such as `here.people`
+instead of saving `here`.
+
 ## Drops
 
 An owned value is dropped right after its owner's last use, not at the end

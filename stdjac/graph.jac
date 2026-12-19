@@ -150,33 +150,38 @@ obj:pub Flight {
         within: bool = False;
 }
 
-glob _turns: dyn Turns = Alone(),
-     _running: dict[int, int] = {},
-     _numbered: int = 0,
-     _settling: bool = False,
-     _epoch: int = 0,
-     _refused: list[str] = [];
+obj StoreGate {
+    has turns: dyn Turns = Alone(),
+        running: dict[int, int] = {},
+        numbered: int = 0,
+        settling: bool = False,
+        epoch: int = 0,
+        refused: list[str] = [];
+
+    def refusal -> StoreConflict;
+    def pass_gate(f: Flight);
+    def leave(f: Flight);
+    def refuse(ids: list[str]);
+    def settle;
+    def keep(f: Flight, lost: list[StoreConflict]);
+    def drop(f: Flight);
+    def rejoin(f: Flight);
+    def resume(f: Flight, lost: list[StoreConflict]);
+    def commit_now(lost: list[StoreConflict]);
+}
+
+glob _gate: StoreGate = StoreGate();
 def:pub store_in_turn(turns: dyn Turns);
 def in_turn(work: Callable[[], None]);
-def refusal -> StoreConflict;
 def begun(user: str) -> Flight;
-def pass_gate(f: Flight);
-def leave(f: Flight);
-def refuse(ids: list[str]);
-def settle;
-def keep(f: Flight, lost: list[StoreConflict]);
-def drop(f: Flight);
-def rejoin(f: Flight);
 def:pub kept_call(user: str, work: Callable[[], any]) -> any;
 def:pub stream_begun(user: str) -> Flight;
 def:pub stream_paused(f: Flight);
 def:pub stream_resumed(f: Flight) -> StoreConflict | None;
-def resume(f: Flight, lost: list[StoreConflict]);
 def:pub stream_kept(f: Flight);
 def:pub stream_failed(f: Flight);
 def:pub refresh_graph;
 def:pub commit;
-def commit_now(lost: list[StoreConflict]);
 def:pub sweep -> int;
 def:pub held_files -> list[str];
 def files_held -> dict[str, bool];

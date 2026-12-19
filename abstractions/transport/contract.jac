@@ -44,7 +44,7 @@ obj Transport {
     def claim(address: str) -> Claim abst;
     def listen(
         claim: Claim,
-        handle: Callable[[Request], Response],
+        handle: imm Callable[[Request], Response],
         ticks: list[Tick],
         listening: Callable[[str], None],
     ) abst;

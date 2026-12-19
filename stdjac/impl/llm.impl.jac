@@ -106,12 +106,12 @@ impl opens_turn(m: Message) -> bool {
     return m.role == "user" and not any([p.kind == PartKind.TOOL_RESULT for p in m.parts]);
 }
 
-impl tool_args(u: Part) -> any {
-    if u.input == "" {
+impl tool_args(raw: str) -> any {
+    if raw == "" {
         return {};
     }
     try {
-        return json.loads(u.input);
+        return json.loads(raw);
     } except json.JSONDecodeError {
         return None;
     }
@@ -212,7 +212,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         uses = [p for p in said.parts if p.kind == PartKind.TOOL_CALL];
         if len(uses) > 0 {
             for u in uses {
-                given = tool_args(u);
+                given = tool_args(u.input);
                 yield ByEvent(
                     kind=ByEventKind.TOOL_CALL,
                     tool=u.name,
@@ -382,32 +382,38 @@ impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Par
             j += 1;
         }
         if j - k >= 2 {
-            tasks = [flow self.run_tool(named, u) for u in uses[k:j]];
+            tasks = [flow run_tool(&named[u.name], u.id, u.input) for u in uses[k:j]];
             out.extend([wait t for t in tasks]);
         } else {
             j = k + 1;
-            out.append(self.run_tool(named, uses[k]));
+            use = uses[k];
+            if use.name in named {
+                out.append(run_tool(&named[use.name], use.id, use.input));
+            } else {
+                missing = Part(
+                    kind=PartKind.TOOL_RESULT,
+                    id=use.id,
+                    text="no such tool",
+                    failed=True,
+                );
+                out.append((missing, None));
+            }
         }
         k = j;
     }
     return out;
 }
 
-impl LLM.run_tool(named: dict[str, ByTool], u: Part) -> tuple[Part, Shown | None] {
-    out = Part(kind=PartKind.TOOL_RESULT, id=u.id);
-    if u.name not in named {
-        out.text = "no such tool";
-        out.failed = True;
-        return (out, None);
-    }
-    given = tool_args(u);
+impl run_tool(tool: &ByTool, call_id: str, raw: str) -> tuple[Part, Shown | None] {
+    out = Part(kind=PartKind.TOOL_RESULT, id=call_id);
+    given = tool_args(raw);
     if given is None {
         out.text = "the tool was not run: its arguments are not JSON";
         out.failed = True;
         return (out, None);
     }
     try {
-        return (out, named[u.name].call(given));
+        return (out, tool.call(given));
     } except Exception as e {
         out.text = "the tool failed: " + str(e);
         out.failed = True;

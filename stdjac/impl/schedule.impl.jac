@@ -38,11 +38,11 @@ impl scheduled -> list[Scheduled] {
     return out;
 }
 
-impl start_schedule(work: list[Scheduled], on_loop: Callable[[Callable[[], None]], None]) {
+impl schedule_timers(work: list[Scheduled]) -> list[Scheduled] {
     if len(work) == 0 {
-        return;
+        return [];
     }
     s: dyn Scheduler = bound("schedule");
     s.open(host());
-    s.start(work, on_loop);
+    return s.timers(work);
 }

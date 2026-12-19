@@ -85,7 +85,7 @@ Each place provides every need but the ones it lacks.
 | a browser or hermes space | what a node space lacks, and a graph and changing or walking one |
 | a kernel run for each index | everything except numbers, values held in place, their bits (bit intrinsics and a float's bits), 128-bit ints, the tensors it is given (which it writes), a kernel's intrinsics, and the runtime's code that keeps to the same. It converts no 128-bit int to or from a float: no CUDA device has an instruction for it |
 | a grid kernel | the same as a kernel run for each index, except that it has a grid's intrinsics |
-| a parallel `flow for`'s threads | changing what another thread reaches, a call no analysis follows, C code, changing or walking a graph, tasks, loading a module, a blocking read of stdin, a kernel's and a grid's intrinsics |
+| a parallel `flow for`'s threads | changing what another thread reaches, a call no analysis follows, C code, editing graph topology or mutating shared nodes during a walk, tasks, loading a module, a blocking read of stdin, a kernel's and a grid's intrinsics |
 
 A cpython or JavaScript space imports a module of the native runtime that its
 host has no module of its own for (`accel`, `atomics`) as its declarations
@@ -286,7 +286,7 @@ same results. The thread rule is with the `flow for` statement
 the loops that are launched as kernels, which are held to a kernel's place and
 are refused (`E1540`).
 
-A class conforming to `Shared` is held to what a loop's threads provide in every
+A class conforming to `Synchronized` is held to what a loop's threads provide in every
 method (`E1541`); see [What crosses into a place](crossing.md).
 
 ## Provided, but not built yet
@@ -317,5 +317,5 @@ main.jac:5:12: error[E5090]: neojac does not support a kernel applying '**' to f
 | Code | Reported when |
 |---|---|
 | `E1540` | a construct needs what its place does not provide. The message names the construct, the need, the place and the path of calls |
-| `E1541` | a method of a class conforming to `Shared` writes the object's fields, or needs what a parallel loop's threads lack |
+| `E1541` | a method of a class conforming to `Synchronized` writes the object's fields, or needs what a parallel loop's threads lack |
 | `E5090` | the place provides what the construct needs, but its backend does not lower the construct yet |

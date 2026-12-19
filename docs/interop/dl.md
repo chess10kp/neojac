@@ -66,11 +66,9 @@ that type. Calling it calls the C function there with the platform's C ABI.
 - The argument is a pointer (E1053).
 - Calling it allocates nothing.
 - One made from a null address raises `TypeError` when called, as calling `None` does.
-- Called by `flow`, as `wait flow f(x)`, it gives the program's lock up until it returns, so the
-  program's other threads run while it waits, and a Jac function it calls back takes the lock
-  for that call. Called with no `flow`, it keeps the lock, as every foreign function does
-  ([How threads take turns](../library/threading.md#how-threads-take-turns)). A loop of a
-  library that runs until a window closes is called so.
+- Other Jac threads can execute while a native function runs. A library with
+  a blocking event loop can use `wait flow f(x)` to keep that loop on the current
+  thread. A callback must respect the [sharing rules](../library/threading.md#how-threads-share-data).
 
 C's `div` gives a record by value, `div_t`, which the program declares as C lays it out:
 

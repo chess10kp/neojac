@@ -437,7 +437,9 @@ impl serving(
     opened(
         "scheduled functions",
         lambda -> bool {
-            start_schedule(work, on_loop);
+            for timer in schedule_timers(work) {
+                ticks.append(Tick(name=timer.name, every=timer.every, run=timer.run));
+            }
             return True;
         },
     );

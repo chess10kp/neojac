@@ -118,12 +118,12 @@ multiple of 8; `neojac docs vector-memory` shows masked loads for a tail.
 
 **Sized numbers** keep their width, and overflow raises unless you ask for wrapping (`+%`) or
 saturating (`+|`) arithmetic. A `flow for` over plain values runs on threads, and an object
-those threads share conforms to `Shared` and holds its state in an `Atomic`:
+those threads share conforms to `Synchronized` and holds its state in an `Atomic`:
 
 ```jac
 import from atomics { Atomic }
 
-obj Hits(Shared) {
+obj Hits(Synchronized) {
     has n: Atomic[int] = Atomic[int]();
 
     def bump {
@@ -196,7 +196,7 @@ with entry {
 | E1053 `expects i32, found int` | A sized parameter given an `int` | `i32(n)`; literals that fit need none |
 | E0033 | A tensor dimension in a type is a run-time value | Use `_` and `shape=` |
 | E1418, E1235 | `run` on a function whose first parameter is not the index; wrong argument count | Put `i: int` first; pass the rest by position |
-| E1541 | A `Shared` class's method writes a field | Hold state in `Atomic` and change it with its methods |
+| E1541 | A `Synchronized` class's method writes a field | Hold state in `Atomic` and change it with its methods |
 | `OverflowError` at run time | A sized number past its range | `+%`, `+|`, or a wider type |
 
 A `flow for` over tensors keeps what its indices share (a count, a sum, a least, a greatest)
@@ -209,4 +209,4 @@ dimension. Its body still writes a tensor's items of its own, `y[i] = ...`.
 - `neojac docs parallel loop over tensors`: stepped loops and `tiles`.
 - `neojac docs simd`, `neojac docs vector-memory`: lanes, masks, gather and scatter.
 - `neojac docs devices`: `cpu()`, `cuda(i)`, `JAC_CUDA`, `JAC_THREADS` (threads, 4 by default).
-- `neojac docs grid kernel`: `launch`, `barrier`, warps (accelerator only); `neojac docs Shared`.
+- `neojac docs grid kernel`: `launch`, `barrier`, warps (accelerator only); `neojac docs Synchronized`.

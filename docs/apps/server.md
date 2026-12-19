@@ -40,7 +40,7 @@ library code compiled into the app, and what carries each thing out is a
 This page describes a server with the standard plugins. A `native` space and a `cpython` space
 serve identically; a `node` space serves a subset ([Hosts](hosts.md)).
 
-The server answers each call on a thread of its own, so a call that waits holds no other up
+The HTTP server runs calls on a pool of workers so that another worker can answer while one waits
 ([Calls at once](#calls-at-once)).
 
 ## The shortest server
@@ -279,40 +279,40 @@ def:prot remove_post(id: str) -> str {
 
 ## Calls at once
 
-Each call runs on a thread of its own, from its first line to its reply, a stream's until its last
-event. So a call that waits, for a model's answer, for a lock another call holds or in
-`time.sleep`, holds no other call up.
+The listener reads incoming requests, runs timers and sends keepalives.
+Each HTTP call uses one worker until the reply finishes, including the last event of a stream.
+The worker can then take another request.
 
-- **At most 256 calls run at once.** A call past that waits for a thread.
-- **One thread runs Jac at a time.** The calls' threads take turns as a program's own threads do:
-  a thread gives way where it waits, and at its loops when another is waiting
-  ([How threads take turns](../library/threading.md#how-threads-take-turns)). Calls that wait
-  overlap; calls that compute take turns, and are no faster for being several. Work that computes
-  at length belongs in a [job](#jobs-job).
+- **At most 256 calls run at once.** Further calls wait for a worker. Once 512
+  calls are running or queued, the server responds to new requests with HTTP 503.
+- **Calls can run concurrently.** A handler can overlap another call during a wait
+  or while computing on independent data. Follow the
+  [sharing rules](../library/threading.md#how-threads-share-data) for state that
+  more than one call uses.
 - **`root` and the caller are the call's thread's.** Calls answered at once each have their own
   caller, and a thread a call starts (`threading.Thread`, and in a native space its
   [tasks](../language/async.md#tasks-flow-and-wait) and the threads of its
   [`flow for`](../language/flow-for.md) loops) works for the caller of the call that started
   it: `root` there is the same root.
-- **The calls share the program's globals and its one graph.** A step on a builtin value
-  (`xs.append(x)`, `n += 1`) is never seen half done. Several steps that must not interleave
-  (read a value, wait, write it back) are guarded by a `threading.Lock`, which one call holds at a
-  time while the others wait their turn:
+- **Calls can reach the same graph and globals.** Use a shared handle for mutable
+  data. In this example the availability check and decrement happen under the
+  same guard, so two buyers cannot both take the last item.
 
 ```jac
-import threading;
-import time;
+import from threading { Shared }
 
-glob stock: int = 3,
-     selling: threading.Lock = threading.Lock();
+obj Stock {
+    has remaining: int = 3;
+}
+
+glob stock: Shared[Stock] = Shared[Stock](Stock());
 
 def:pub sell -> bool {
-    with selling {
-        if stock == 0 {
+    with stock as items {
+        if items.remaining == 0 {
             return False;
         }
-        time.sleep(0.1);
-        stock -= 1;
+        items.remaining -= 1;
         return True;
     }
 }
@@ -949,14 +949,15 @@ def:pub beat_count -> int {
 - A program with an `entry` runs its scheduled functions once it calls `serve()`, and never if it
   does not.
 
-What runs them is the project's `schedule` plugin. The standard one, `loop_schedule`, has the
-thread that listens run each when it is due.
+The project's `schedule` plugin supplies timers to the listening loop. The standard
+plugin, `loop_schedule`, checks which functions are due every 0.25 seconds. It uses a
+monotonic clock, so a change to the system clock does not shift the schedule. A slow
+function delays the next check. Missed intervals do not queue extra calls.
 
 ## Jobs: @job
 
-One thread of a server runs Jac at a time ([Calls at once](#calls-at-once)), so a call that
-computes at length makes every other call wait its turns. A **job** runs such work apart from the
-server and its graph. `@job` marks the function, `flow` starts it, and `wait` takes its result
+A **job** runs work apart from the server and its graph. Use one for long computations
+that need their own process. `@job` marks the function, `flow` starts it, and `wait` takes its result
 ([Tasks](../language/async.md#tasks-flow-and-wait)).
 
 <!-- example: not checked: a job is declared in a module other than the one a program starts at -->

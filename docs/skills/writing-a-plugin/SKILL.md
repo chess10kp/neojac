@@ -77,8 +77,12 @@ class = "window_limits.limits.WindowLimits"
 
    `class` is `<plugin>.<module>.<Class>`: here `WindowLimits` of `limits.jac` in the package's
    directory. `interface_ver` is the version of the abstraction's interface you wrote the plugin
-   for, as the abstraction's `jac.toml` gives it: 1 for `limits` and most others, 2 for `files`, 3 for
-   `llm` and `transport`, 4 for `auth` (`neojac docs plugins`). It is required.
+   for, as the abstraction's `jac.toml` gives it: 1 for `limits` and most others, 2 for `files` and
+   `schedule`, 3 for `llm`, 4 for `auth` and `transport` (`neojac docs plugins`). It is required.
+
+   A scheduler returns its timers from `timers(work)`. The listener runs them.
+   A transport accepts an immutable request handler in `listen` so workers can
+   share it. Keep the listener's timers and connection table on its thread.
 
    The package is a project, so it has an `archwire.jac` beside its `jac.toml` that places its
    modules; without one, a program that takes the plugin is refused (E2231). Place them as

@@ -1,13 +1,13 @@
 ---
-description: The crossing ladder, which says by a value's type whether it may go to a device, be reached by several threads, or be sent to another thread or space - plain, shared and sendable - and the Shared interface.
-keywords: sendable, Shared, crossing ladder, plain, shared value
+description: The crossing ladder, which says by a value's type whether it may go to a device, be reached by several threads, or be sent to another thread or space - plain, shared and sendable - and the Synchronized interface.
+keywords: sendable, Synchronized, crossing ladder, plain, shared value
 ---
 # What crosses into a place
 
 A value crosses into a place when a kernel is launched with it, when a parallel
 loop's threads read it, or when a call sends it to another space. Whether it may
 cross is decided by its type's rung on a ladder of three: plain, shared and
-sendable. Every plain type is shared, and every shared type but a `Shared`
+sendable. Every plain type is shared, and every shared type but a `Synchronized`
 object is sendable.
 
 Whether the code itself can run in the place is a separate question, answered by
@@ -63,7 +63,10 @@ A value is shared when several threads may reach it at once:
 - plain data, which each thread copies,
 - what never changes: a str, bytes, `None`, an enum's member, and a tuple, a
   union or a struct of shared values,
-- an object of a class that conforms to the runtime's `Shared` (below).
+- an object of a class that conforms to the runtime's `Synchronized` (below),
+- a native [guard or concurrent collection](../library/threading.md#shared-values),
+  or a native lock, condition, semaphore, event or barrier. These handles
+  coordinate threads within one process.
 
 A parallel `flow for`'s body reads outer state only when it is shared, or is an
 `imm` binding. Reading anything else is `E1308`:
@@ -95,7 +98,7 @@ main.jac:14:27: error[E1308]: 'names' is not sendable across a concurrency bound
 
 The same loop compiles with shared values in place of the two: here a str, a
 tuple, an enum's member, a struct, a vector, an `imm` dict, and an `Atomic`,
-which is a `Shared` object.
+which is a `Synchronized` object.
 
 ```jac
 import from atomics { Atomic }
@@ -139,24 +142,25 @@ with entry {
 The lists and views a body reads or writes by index are lent around the loop
 (`&xs`), which is the loop's own rule: see `neojac docs "flow for"`.
 
-## The Shared interface
+## The Synchronized interface
 
-A class conforms to `Shared` by listing it as a base, as `atomics.Atomic` does.
-It promises that each of its methods, except its construction and its drop,
-changes its object in one indivisible step. The compiler checks the promise
-(`E1541`):
+A class conforms to `Synchronized` by listing it as a base, as `atomics.Atomic` does.
+The class must synchronize changes to its state. The compiler checks two
+conditions on its methods, excluding construction and destruction (`E1541`).
 
 - no method writes the object's fields,
 - no method needs, in itself or in anything it may call, what a parallel loop's
   threads lack.
 
-So a `Shared` class keeps its state in `Atomic`s, or in other `Shared` objects,
-and a `flow for` body may capture one of its objects and change it:
+A `Synchronized` class can hold its state in `Atomic` values. A `flow for`
+body may capture an instance and call its methods. Each atomic operation
+takes effect in one step. A reader of the two counters below can observe
+an update to one before the other changes.
 
 ```jac
 import from atomics { Atomic }
 
-obj Tally(Shared) {
+obj Tally(Synchronized) {
     has hits: Atomic[int] = Atomic[int](),
         total: Atomic[int] = Atomic[int]();
 
@@ -193,7 +197,7 @@ import from c {
     def getpid -> i32;
 }
 
-obj Racy(Shared) {
+obj Racy(Synchronized) {
     has n: int = 0;
 
     def bump {
@@ -207,8 +211,8 @@ obj Racy(Shared) {
 ```
 
 ```text
-main.jac:9:5: error[E1541]: Racy conforms to Shared, so each of its methods changes its object in one indivisible step, and 'bump' writes its fields
-main.jac:13:5: error[E1541]: Racy conforms to Shared, so each of its methods changes its object in one indivisible step, and 'outside' needs C code, which threads at once do not have
+main.jac:9:5: error[E1541]: Racy conforms to Synchronized, but 'bump' writes its fields
+main.jac:13:5: error[E1541]: Racy conforms to Synchronized, but 'outside' needs C code, which threads at once do not have
 ```
 
 ## Sendable
@@ -216,7 +220,7 @@ main.jac:13:5: error[E1541]: Racy conforms to Shared, so each of its methods cha
 A value is sendable when it may be moved or serialized to another thread or
 space, and everything it reaches is its own. Sendable are:
 
-- shared values, except `Shared` objects,
+- shared values, except `Synchronized` objects,
 - the lists, dicts, sets, tuples and unions of sendable values,
 - an object, a node, an edge or a walker of a class of the program whose fields
   are all sendable. A class may hold itself among them:
@@ -231,7 +235,7 @@ a tensor and a pointer.
 
 A call between spaces sends only sendable values, both the arguments and the
 result (`E1308`). The module below is the entry of one native space and calls
-functions another native space exports; `Slot` holds an `Atomic`, a `Shared`
+functions another native space exports; `Slot` holds an `Atomic`, a `Synchronized`
 object, which stays in its process:
 
 <!-- example: not checked: needs a project of two spaces, the second exporting count, weigh, held and the classes -->
@@ -266,4 +270,4 @@ and arrive equal.
 |---|---|
 | `E1308` | a parallel `flow for`'s body reads outer state that is neither shared nor `imm`, or a call between spaces sends a value that is not sendable |
 | `E1540` | a kernel takes a parameter that is not plain data or a tensor |
-| `E1541` | a method of a class conforming to `Shared` writes its fields or needs what a parallel loop's threads lack |
+| `E1541` | a method of a class conforming to `Synchronized` writes its fields or needs what a parallel loop's threads lack |

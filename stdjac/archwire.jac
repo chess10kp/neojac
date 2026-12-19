@@ -148,7 +148,6 @@ graph import {
             carry_stream,
             forward_file,
             forward_remote,
-            on_loop,
             open_stream,
             pull_stream,
             refused,
@@ -188,7 +187,7 @@ graph import {
     mail ++> auth { mailer }
     reply ++> app | auth | files { json_ok }
     routes ++> app { route_answer, route_of, routes }
-    schedule ++> app { scheduled, start_schedule }
+    schedule ++> app { schedule_timers, scheduled }
     static_files ++> app { carried_file }
     signing_parts ++> [
         pages.check { Said, again_on_new_link, mailed_token, reason },
