@@ -61,6 +61,24 @@ MODULES_LEFT_OUT = {
     "stdjac/node_space.jac": NODE_CRATES,
     "stdjac/page_files.jac": NODE_CRATES,
 }
+PATCHED_RUNE = (
+    "its native crate needs Rune with the view-outcome patch, which cargo cannot fetch; "
+    "libraries/rune_api/native/prepare_engine.py stages a tree that builds"
+)
+MODULES_LEFT_OUT.update(
+    {
+        f"libraries/rune_api/{name}.jac": PATCHED_RUNE
+        for name in (
+            "__init__",
+            "desktop_asyncio",
+            "desktop_driver",
+            "desktop_scheduler",
+            "event_handlers",
+            "markup",
+        )
+    }
+)
+SPACES_LEFT_OUT = {"examples/rune_todo": PATCHED_RUNE}
 TESTS_LEFT_OUT = {
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
     "this check's few minutes, and do not all build and pass against the latest release yet",
@@ -163,7 +181,9 @@ def space_checks(d, declared, out, left):
     """Adds to `out` a check of each space `declared` in `d`, or to `left`
     why it has none."""
     for name, needs, _ in declared:
-        if needs:
+        if d in SPACES_LEFT_OUT:
+            left.append((f"{d}: the space {name}", SPACES_LEFT_OUT[d]))
+        elif needs:
             left.append((f"{d}: the space {name}", needs))
         else:
             out.append(Job(f"{d}: neojac check --space {name}", d, ["check", "--space", name]))

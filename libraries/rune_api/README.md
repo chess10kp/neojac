@@ -52,4 +52,6 @@ release carries the `native_*` modules. `$XKB` is the directory of a static `lib
 `python3 libraries/rune_api/native/prepare_engine.py --cache $CACHE test $RUNE_CHECKOUT` to run the
 view-pass tests against the patched engine.
 
-Native JSX does not yet lower to Rune elements, and registry distribution is separate work.
+The markup reader is interim. It reads the HTML text a native JSX element writes, because the compiler does
+not yet lower native JSX to Rune elements. It goes when the compiler does that. Registry distribution is
+separate work.
