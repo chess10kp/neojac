@@ -1,0 +1,54 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "platform": "Linux-6.18.60-instabox-x86_64-with-glibc2.41",
+  "profile": "debug",
+  "rows": 64,
+  "sha256": {
+    "examples/rune_native_proof/component_stress.jac": "a61bbf79d8d627cfc5119dcde9005e3b43489ea19b68c49cc0d5a81e9fec4309",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "examples/rune_native_proof/verify_stress.py": "79a39495d4573a000c40fa6ef6ca33d15e1a9c83de61776ffde0bd24896f9ba7"
+  },
+  "binary_sha256": "f4120e7358055f98af0c6c0fcb014cce5b6b982504c496d0867d37694d10ef27",
+  "runs": [
+    {
+      "commits": 200,
+      "explicit_discards": 40,
+      "pending_at_close": 1,
+      "effect_entries": 1120,
+      "effect_cleanups": 1120,
+      "presses": 1639,
+      "rejected_dispatches": 669,
+      "rejected_writes": 221,
+      "distinct_retired_rows_checked": 9,
+      "elapsed_seconds": 0.047165,
+      "peak_rss_kib": 7920
+    },
+    {
+      "commits": 2000,
+      "explicit_discards": 400,
+      "pending_at_close": 1,
+      "effect_entries": 10720,
+      "effect_cleanups": 10720,
+      "presses": 16399,
+      "rejected_dispatches": 6789,
+      "rejected_writes": 2381,
+      "distinct_retired_rows_checked": 64,
+      "elapsed_seconds": 0.450992,
+      "peak_rss_kib": 7960
+    },
+    {
+      "commits": 6000,
+      "explicit_discards": 1200,
+      "pending_at_close": 1,
+      "effect_entries": 32048,
+      "effect_cleanups": 32048,
+      "presses": 49199,
+      "rejected_dispatches": 20389,
+      "rejected_writes": 7181,
+      "distinct_retired_rows_checked": 64,
+      "elapsed_seconds": 1.337662,
+      "peak_rss_kib": 8028
+    }
+  ]
+}

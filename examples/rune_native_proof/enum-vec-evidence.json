@@ -1,0 +1,12 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "enum": "E1030 on generated r.__neojac_at for ChordMod",
+  "sha256": {
+    "chords/Cargo.toml": "971a19e68ef6de051261f82c68c317b10394802079475ccd7623d6319222e146",
+    "chords/src/lib.rs": "1d39bbc40ba6a5c933077a8f7ef0871d19768f9b589370afaf48fb98173a217c",
+    "main.jac": "39cadcf35074f8440e5f69096f5e217486d695b5958fa45a61424ba76c653a9a",
+    "struct/src/lib.rs": "937caada88c6f52448fe8f48e6ee3cbd1fdf6f21fbac0f5bcd54a811dae500b5",
+    "verify_enum_vec.py": "1989fadf806ed9b3ff6e4c83758f3342befe7660483df916e43da8e0a7c2bc31"
+  },
+  "struct": "passed"
+}

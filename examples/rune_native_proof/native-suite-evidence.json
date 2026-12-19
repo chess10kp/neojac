@@ -1,0 +1,102 @@
+{
+  "binary": "ddb68b2d008bd48969b061ce2ddcadcac9216350205870b5c70ae47591e0e1cf",
+  "combined_sha256": "335ef3aea2012822de255df644b82174e0f23db440ab448540b62d1e84a706e3",
+  "compiler": "rustc 1.99.0 (b940084d7 2026-09-28) (built from a source tarball)",
+  "dependencies": {
+    "librune-50a238509fe930f7.rlib": "ee15d16aa7f58d3321e3341d67b250ab3d83a6595ed0f508dff98c08f5312367",
+    "librune_kit-b28e89493fef036d.rlib": "743cee00ad837f13be1b0be2b48dbc902df78e3b4967910f3378813904ba05c0"
+  },
+  "passed": [
+    "chord_adapter_tests::modifier_identity_order_and_bounds",
+    "chord_adapter_tests::named_events_need_a_complete_identity",
+    "chord_adapter_tests::platform_override_preserves_default_and_copied_chord",
+    "context_tests::failed_view_retires_host",
+    "context_tests::input_is_transactional",
+    "context_tests::owned_snapshots_and_revoked_requests",
+    "editor_snapshot_survives_retirement",
+    "event_adapter_tests::new_wheel_gesture_reaches_replacement_after_decline",
+    "event_adapter_tests::pinch_and_rotation_own_phases_payloads_and_scope",
+    "event_adapter_tests::registrations_are_scoped_to_one_installation_even_on_clones",
+    "event_adapter_tests::revocation_during_ack_fails_closed",
+    "event_adapter_tests::spatial_input_retains_wheel_and_file_paths_after_retirement",
+    "event_adapter_tests::typed_input_preserves_owned_snapshots_after_shutdown",
+    "headless_controls",
+    "multiple_interests_tests::both_readers_wake_and_retired_reader_stays_disarmed",
+    "multiple_interests_tests::independent_write_interest_and_single_descriptor_share_generations",
+    "multiple_interests_tests::invalid_batches_leave_earlier_single_interest_armed",
+    "reactor::reactor_tests::cancel_during_readiness_repeatedly",
+    "reactor::reactor_tests::duplicates_are_owned_until_retirement",
+    "reactor::reactor_tests::idle_then_one_shot_until_rearmed_without_reading_data",
+    "reactor::reactor_tests::invalid_replacements_preserve_armed_snapshot",
+    "reactor::reactor_tests::replacing_ready_and_idle_generations_retires_old_notifications",
+    "reactor::reactor_tests::shutdown_and_drop_join_worker_and_release_callback",
+    "reactor::reactor_tests::tcp_write_then_read_and_hangup",
+    "service_tests::handles_do_not_retain_overlay_callbacks",
+    "service_tests::overlay_options_keep_placement_and_input",
+    "service_tests::service_requests_may_be_sent_without_the_ui_tree",
+    "view_tests::component_poll_drives_updates_and_hidden_commit",
+    "view_tests::component_window_rejects_replayed_revision_and_bad_ack",
+    "view_tests::editor_retained_by_cloned_element_then_swept",
+    "view_tests::editor_scene_checks_nested_ownership_and_multiline_input",
+    "view_tests::editor_store_preserves_unicode_and_owns_notifications",
+    "view_tests::persistent_host_isolates_roots_and_blocks_nested_input",
+    "view_tests::persistent_rejects_replay_and_fails_closed_on_bad_ack",
+    "view_tests::view_acknowledges_only_selected_candidate_once",
+    "view_tests::view_hidden_poll_commits_without_input_or_presentation",
+    "view_tests::view_initial_hidden_installation",
+    "view_tests::view_retries_and_mount_feedback",
+    "window_config_tests::child_ownership_survives_erasure_and_ends_with_parent",
+    "window_config_tests::independent_window_configuration_keeps_the_owned_tree",
+    "window_config_tests::launcher_overlay_and_position_follow_rune_options"
+  ],
+  "scope": "Native host tests with existing Linux dependencies. No Jac code generation.",
+  "sha256": {
+    "async_window.rs": "354acceea099d9f4301638c46260a28c1554683794e799e96ad93004d2050844",
+    "bench_host.rs": "27792225810452324a0a20d4b1a05ed82ba46135353f302367adb922f652d644",
+    "chord_adapter.rs": "9411aff2d3819ed85f1006999e270e1937b995caf0e805ee851c6b0b4a9521b7",
+    "chord_adapter_tests.rs": "43ddca4e255a67ac17cb1223a58a0fb58cf1eadeed109c0f991ab00816c46743",
+    "context_adapter.rs": "4e6222996cb66dc583c23bc19d4c60fccd7b626507ca98382e4e95c0bbe65557",
+    "controls_test.rs": "5a5d0de1c0ebf4caf538c4391762f8928bd5b3886d9594a398cb3bb0890f0103",
+    "desktop/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "desktop/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "desktop/src/lib.rs": "69e4d217e68a457467d92fbf65d641fdbcb4b21f2e4593de7e6cf58adfda1b6f",
+    "desktop/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "desktop/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "editor_adapter.rs": "cd56b0bd1c4309eeb1734e9fe42f79c3a18c9357dc15b37847075286c4d194c9",
+    "event_adapter.rs": "30005a8ce1379bf4d24406544b6bd2328847030a7c26c86cdbe5a880a3b72351",
+    "event_adapter_tests.rs": "6423793a8a800197602d106cf4a736e442b4e5af6e4cb67351f20335ff89e315",
+    "generated_exports/exports.rs": "4257ae7696e70997d031029a08beb1efc5530d29e59bac5831023a3b38a905b2",
+    "multiple_interests.rs": "6301314882fb97b802e55e7728d5a883d8c558594bbda92a04e9accc3f7ed703",
+    "native_window_smoke.rs": "90d0ac61ea9babeb0e8db92a3c4edc0e0e39cad9c0a8017f6967e8ec60532c4f",
+    "reactor.rs": "9ccbeae592f82fa9b8e41059bb3a14672ad2bf1e4e762fc7857bf763372f3e7f",
+    "runtime_controls.rs": "74a842378d6c6cb8da34140ad3d0ee8a3c1f11aa78eb71040ef0134a77e24bd5",
+    "verify_native_suite.py": "a6b43002addc859531a60bb82859db30404b012eb065ecda7c62699540556e25",
+    "window_config.rs": "713bb1dd646fe3e268df914b4e21278cc6e7cf2bf9acf753b7fe890e368fa500",
+    "window_config_tests.rs": "f70fc25ff8a50300106b62bd2a54a01b7f4c64c191b0b143889a2f07d3ca8172",
+    "window_services.rs": "420d4d78dbe380b5a786b20e5a1f5aba392d3651dd4fd9ec484b7b13ad3f1c0b",
+    "window_services_tests.rs": "0c1b7c17f1b41e55783b7e7954d20683bca6eaa0ed32af4b74c4ec586a090c4e"
+  },
+  "window": {
+    "binary": "9e351d0c40e51859b07afceb55e13186a5881cf027673ea6bc2dce2187dfe24d",
+    "runs": [
+      {
+        "commits": 3,
+        "polls": 6,
+        "stderr": ""
+      },
+      {
+        "commits": 3,
+        "polls": 5,
+        "stderr": ""
+      },
+      {
+        "commits": 3,
+        "polls": 5,
+        "stderr": ""
+      }
+    ],
+    "scope": "Rust X11, 80 ms timer, Unix socket readiness after 250 ms",
+    "source": "ab48c91909005bcfcdddfb939cd1ef9385527aa7c9ef88e4f682704d1ff05024"
+  }
+}

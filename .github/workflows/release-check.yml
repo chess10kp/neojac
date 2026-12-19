@@ -41,7 +41,8 @@ jobs:
 
       # The latest release's neojac for this runner, one file, checked against
       # the checksum the release publishes beside it.
-      - name: Install the latest neojac
+      - &install_neojac
+        name: Install the latest neojac
         run: |
           set -euo pipefail
           releases="https://github.com/jaseci-labs/neojac/releases"
@@ -79,3 +80,21 @@ jobs:
             echo "::notice title=$title::$said"
           fi
           printf '### %s\n\n%s\n' "$title" "$said" >> "$GITHUB_STEP_SUMMARY"
+
+  rune-proof:
+    name: Rune Linux evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NEOJAC_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - *install_neojac
+      - name: Test proof tools and audit saved native runs
+        working-directory: examples/rune_native_proof
+        run: |
+          python3 -I -m unittest discover
+          python3 verify_runtime_records.py
+          python3 verify_async_records.py

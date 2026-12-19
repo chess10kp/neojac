@@ -1,0 +1,22 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "debug": [
+    "['start a', 'stop a', 'start b', 'stop b', 'start done', 'start final', 'stop final']",
+    "['start a', 'stop a', 'start b', 'stop b', 'start done', 'start final', 'stop final']",
+    "socket retirement and failed job passed"
+  ],
+  "runs": 3,
+  "binary": "e6bd7c17377dad348c54c642a5e29b67547c44fe3af78f175a684f348e2ac458",
+  "sha256": {
+    "examples/rune_native_proof/component_async_effects.jac": "760938ed5ebbd2d3d14aa790745b65b14faaee05602b69bb3fcd5af5a40d955b",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "stdjac/native_asyncio.jac": "f5ae604d45e04422138b3e0af792c50da50b19868b18aa6727f59bcffa84cd6a",
+    "stdjac/impl/native_asyncio.impl.jac": "fdcb1dad4208a31e1416b08c82634db8553939706010f3070f9b8ea41d856991",
+    "stdjac/native_async_effects.jac": "70125b955c6d231c9320c14f0a56593b7f55a38661bde8a3c9f5e932d047e0b7",
+    "stdjac/impl/native_async_effects.impl.jac": "843fd74eeb7bb58c546d24971b9032102d4a85e1c7599a20df5d63269f51e744",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_async_effects.py": "1113edf5b8d5a5065b0b63a1b2e57bf0a1c28b19455ff482ab121cc35b2a4681"
+  }
+}

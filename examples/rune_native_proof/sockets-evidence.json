@@ -1,0 +1,24 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "debug": [
+    "transfer passed",
+    "timeout passed",
+    "cancellation passed",
+    "socket guards passed",
+    "stolen readiness passed",
+    "blocking mutation passed",
+    "cancel on timeout passed"
+  ],
+  "runs": 3,
+  "binary": "a63d45374c5e58f7a3ff8e222fe521e490d2534a52f85880331fff94d22b302c",
+  "sha256": {
+    "examples/rune_native_proof/component_sockets.jac": "237d452e8948b5764e881b7a694beb27074107685b3b7112453660d7aa65e504",
+    "stdjac/native_scheduler.jac": "4fb0744ec24128b14a6a986e19d09d1e652a0d473d67ad041b0d8a50e8ad0372",
+    "stdjac/impl/native_scheduler.impl.jac": "b6bef3e5388b0bf1a54557ccdb1f276de5dd377ba233f4ecad7e722a0261e73a",
+    "stdjac/native_sockets.jac": "4233b52c6d33192b274fcc0359cd706270f68ee8b7c96e7cc0c4027287fee538",
+    "stdjac/impl/native_sockets.impl.jac": "3c31d7c315adc58c4868256ef8370aac2f221fbb58d4a34433cdd293b5d48494",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_sockets.py": "9bc4b1f5e88d963c3fd16c6d3229b0ab6728fb14984ac43be9b452e9021bb559"
+  }
+}

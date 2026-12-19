@@ -1,0 +1,62 @@
+{
+  "binary": "87cf9021082db4cdac28a0d7daeb7db3e8044b3a70a03ae9342251dbb39b81d1",
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "revision": "41cfc073ca5845f1d689a41535d796f37a8f7eba",
+  "runs": [
+    {
+      "polls_while_waiting": 1,
+      "stderr": "",
+      "stdout": [
+        "[0, 1, 2]",
+        "['timer', 'reader']"
+      ],
+      "visible_windows": 1
+    },
+    {
+      "polls_while_waiting": 1,
+      "stderr": "",
+      "stdout": [
+        "[0, 1, 2]",
+        "['timer', 'reader']"
+      ],
+      "visible_windows": 1
+    }
+  ],
+  "scope": "Linux X11 with one explicit timer and one TCP reader",
+  "sha256": {
+    "examples/rune_native_proof/async_window.jac": "cfee8f5c74394b5b2b284fe033af664a117620a2f6494ad8c064c160558bfe30",
+    "examples/rune_native_proof/async_window.rs": "354acceea099d9f4301638c46260a28c1554683794e799e96ad93004d2050844",
+    "examples/rune_native_proof/desktop/Cargo.lock": "1a046b1beb6a4632f0eb8c7421ba14504c47a842d11ab294e94270553322281b",
+    "examples/rune_native_proof/desktop/Cargo.toml": "f171552dab1b45142acd2c802066a235042e185ab70410ef182ce0bbbc9326de",
+    "examples/rune_native_proof/desktop/build.rs": "f7dd519e5ef0e472935c25406f25d62d5f7746c2dfa0aac59db3e234d1778d50",
+    "examples/rune_native_proof/desktop/compat.c": "5be59bcc8b192e58ee1dfb03ed26270879931b3c147e56a1428868568ab7cc56",
+    "examples/rune_native_proof/desktop/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "examples/rune_native_proof/desktop/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "examples/rune_native_proof/desktop/src/lib.rs": "69e4d217e68a457467d92fbf65d641fdbcb4b21f2e4593de7e6cf58adfda1b6f",
+    "examples/rune_native_proof/desktop/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "examples/rune_native_proof/desktop/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "examples/rune_native_proof/desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "examples/rune_native_proof/prepare_view_engine.py": "e4c940ec5754f4a5852d15b7a03b0283ec757f57b7a2c1146da1c67e16f7c633",
+    "examples/rune_native_proof/reactor.rs": "9ccbeae592f82fa9b8e41059bb3a14672ad2bf1e4e762fc7857bf763372f3e7f",
+    "examples/rune_native_proof/rune-view-outcomes.patch": "c1a49f8b8a0207427bb150c6010f8c5fae76a459646f76e38d3b48b898788d7a",
+    "examples/rune_native_proof/verify_async_window.py": "8c5898cd106ab2ded89505fad6b49403903b2e1c5a6890b86c1106938d0d490f",
+    "examples/rune_native_proof/verify_events.py": "02d176020ea6206eaa23d6ee57961b123e791a0260056829d7b43c2e2d655067",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695"
+  },
+  "staged_sha256": {
+    "async_window.jac": "cfee8f5c74394b5b2b284fe033af664a117620a2f6494ad8c064c160558bfe30",
+    "desktop/Cargo.lock": "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905",
+    "desktop/Cargo.toml": "4a96481b8a16bf0c80fc55906fa487957171ae04eb07ab22bd2f5e1946dec514",
+    "desktop/build.rs": "f7dd519e5ef0e472935c25406f25d62d5f7746c2dfa0aac59db3e234d1778d50",
+    "desktop/compat.c": "5be59bcc8b192e58ee1dfb03ed26270879931b3c147e56a1428868568ab7cc56",
+    "desktop/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "desktop/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "desktop/src/lib.rs": "8565cfe79cc6671fc7908c07f35b222d932082bf5536dfa7562ae9e36a34e20b",
+    "desktop/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "desktop/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695"
+  }
+}

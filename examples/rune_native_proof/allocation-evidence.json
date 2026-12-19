@@ -1,0 +1,264 @@
+{
+  "benchmark": "cd45527aba7c0fd3f8bb86b50330479584c7c4e961f2f30701ca2cc3714ced07",
+  "binary": "38b5d4d7d559185e210258cb2280bf598ee5a558eb537a96da588a3c88b3c5b6",
+  "cases": [
+    {
+      "estimated_per_update": {
+        "bytes": 12178.89898989899,
+        "requests": 79.52020202020202
+      },
+      "mode": "rust",
+      "rows": 0,
+      "samples": {
+        "2": [
+          {
+            "bytes": 540332,
+            "calloc": 17,
+            "malloc": 612,
+            "posix_memalign": 0,
+            "realloc": 139,
+            "requests": 768
+          },
+          {
+            "bytes": 540323,
+            "calloc": 17,
+            "malloc": 612,
+            "posix_memalign": 0,
+            "realloc": 139,
+            "requests": 768
+          },
+          {
+            "bytes": 540323,
+            "calloc": 17,
+            "malloc": 612,
+            "posix_memalign": 0,
+            "realloc": 139,
+            "requests": 768
+          }
+        ],
+        "200": [
+          {
+            "bytes": 2951742,
+            "calloc": 17,
+            "malloc": 15734,
+            "posix_memalign": 0,
+            "realloc": 762,
+            "requests": 16513
+          },
+          {
+            "bytes": 2951745,
+            "calloc": 17,
+            "malloc": 15734,
+            "posix_memalign": 0,
+            "realloc": 762,
+            "requests": 16513
+          },
+          {
+            "bytes": 2951748,
+            "calloc": 17,
+            "malloc": 15734,
+            "posix_memalign": 0,
+            "realloc": 762,
+            "requests": 16513
+          }
+        ]
+      }
+    },
+    {
+      "estimated_per_update": {
+        "bytes": 13618.464646464647,
+        "requests": 85.48989898989899
+      },
+      "mode": "jac",
+      "rows": 0,
+      "samples": {
+        "2": [
+          {
+            "bytes": 570984,
+            "calloc": 16,
+            "malloc": 635,
+            "posix_memalign": 0,
+            "realloc": 133,
+            "requests": 784
+          },
+          {
+            "bytes": 570984,
+            "calloc": 16,
+            "malloc": 635,
+            "posix_memalign": 0,
+            "realloc": 133,
+            "requests": 784
+          },
+          {
+            "bytes": 570984,
+            "calloc": 16,
+            "malloc": 635,
+            "posix_memalign": 0,
+            "realloc": 133,
+            "requests": 784
+          }
+        ],
+        "200": [
+          {
+            "bytes": 3267440,
+            "calloc": 16,
+            "malloc": 17341,
+            "posix_memalign": 0,
+            "realloc": 354,
+            "requests": 17711
+          },
+          {
+            "bytes": 3267440,
+            "calloc": 16,
+            "malloc": 17341,
+            "posix_memalign": 0,
+            "realloc": 354,
+            "requests": 17711
+          },
+          {
+            "bytes": 3267440,
+            "calloc": 16,
+            "malloc": 17341,
+            "posix_memalign": 0,
+            "realloc": 354,
+            "requests": 17711
+          }
+        ]
+      }
+    },
+    {
+      "estimated_per_update": {
+        "bytes": 498264.4166666667,
+        "requests": 2326.8125
+      },
+      "mode": "rust",
+      "rows": 250,
+      "samples": {
+        "2": [
+          {
+            "bytes": 4378847,
+            "calloc": 21,
+            "malloc": 12794,
+            "posix_memalign": 0,
+            "realloc": 570,
+            "requests": 13385
+          },
+          {
+            "bytes": 4378847,
+            "calloc": 21,
+            "malloc": 12794,
+            "posix_memalign": 0,
+            "realloc": 570,
+            "requests": 13385
+          },
+          {
+            "bytes": 4378847,
+            "calloc": 21,
+            "malloc": 12794,
+            "posix_memalign": 0,
+            "realloc": 570,
+            "requests": 13385
+          }
+        ],
+        "50": [
+          {
+            "bytes": 28295536,
+            "calloc": 117,
+            "malloc": 123993,
+            "posix_memalign": 0,
+            "realloc": 962,
+            "requests": 125072
+          },
+          {
+            "bytes": 28295539,
+            "calloc": 117,
+            "malloc": 123993,
+            "posix_memalign": 0,
+            "realloc": 962,
+            "requests": 125072
+          },
+          {
+            "bytes": 28295539,
+            "calloc": 117,
+            "malloc": 123993,
+            "posix_memalign": 0,
+            "realloc": 962,
+            "requests": 125072
+          }
+        ]
+      }
+    },
+    {
+      "estimated_per_update": {
+        "bytes": 639219.0833333334,
+        "requests": 3082.7291666666665
+      },
+      "mode": "jac",
+      "rows": 250,
+      "samples": {
+        "2": [
+          {
+            "bytes": 4828059,
+            "calloc": 20,
+            "malloc": 15067,
+            "posix_memalign": 0,
+            "realloc": 564,
+            "requests": 15651
+          },
+          {
+            "bytes": 4828059,
+            "calloc": 20,
+            "malloc": 15067,
+            "posix_memalign": 0,
+            "realloc": 564,
+            "requests": 15651
+          },
+          {
+            "bytes": 4828059,
+            "calloc": 20,
+            "malloc": 15067,
+            "posix_memalign": 0,
+            "realloc": 564,
+            "requests": 15651
+          }
+        ],
+        "50": [
+          {
+            "bytes": 35510575,
+            "calloc": 116,
+            "malloc": 162650,
+            "posix_memalign": 0,
+            "realloc": 856,
+            "requests": 163622
+          },
+          {
+            "bytes": 35510575,
+            "calloc": 116,
+            "malloc": 162650,
+            "posix_memalign": 0,
+            "realloc": 856,
+            "requests": 163622
+          },
+          {
+            "bytes": 35510575,
+            "calloc": 116,
+            "malloc": 162650,
+            "posix_memalign": 0,
+            "realloc": 856,
+            "requests": 163622
+          }
+        ]
+      }
+    }
+  ],
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "probe": "9b389effa1e1922d92809cbb7d809022caaf8192ee7aa3cca312f0a51b578e64",
+  "sha256": {
+    "allocation_probe.c": "3aebbbf070094b80f6e34a9e02882fa7b16eb55e214bad9c30d614100cdf2c6a",
+    "verify_allocations.py": "4156436a03f67c4b31dd035a6c6a9cf848d1d936000190c002d6a6c3a931abd4",
+    "verify_bench.py": "f06c20172ccf63e08b922155f510fc72cd6706e5714120f57b5fdfc63dda5b34"
+  }
+}

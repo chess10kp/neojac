@@ -1,0 +1,19 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "debug": [
+    "automatic deadlines passed",
+    "automatic TCP passed",
+    "automatic continuation and worker wake passed",
+    "automatic cancellation and error guards passed"
+  ],
+  "runs": 3,
+  "binary": "56d1501c698656b95106ccf893111b8b36047e0d73c7c2d7c9db48aff5cc84a5",
+  "sha256": {
+    "examples/rune_native_proof/component_asyncio.jac": "db3f9e4b0a790c19b6c5eed43985f18c01ef12d76597defdbdeb78cba168de42",
+    "stdjac/native_asyncio.jac": "f5ae604d45e04422138b3e0af792c50da50b19868b18aa6727f59bcffa84cd6a",
+    "stdjac/impl/native_asyncio.impl.jac": "fdcb1dad4208a31e1416b08c82634db8553939706010f3070f9b8ea41d856991",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_asyncio.py": "2fbfb583677ae89046f35b36eb7a269b5fcb0a81a93a59b91b303680999f5f8e"
+  }
+}
