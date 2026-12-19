@@ -1,0 +1,2 @@
+Three.js 0.180.0 from the npm package three. The two ES modules are the unmodified
+build/three.module.min.js and build/three.core.min.js distributed with this license.

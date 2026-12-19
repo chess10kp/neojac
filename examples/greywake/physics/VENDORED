@@ -1,0 +1,3 @@
+Rapier 3D 0.19.3 from @dimforge/rapier3d-compat on npm.
+The unmodified ES module embeds the WebAssembly engine.
+Copyright the Dimforge contributors. Distributed under Apache-2.0.

@@ -1,6 +1,6 @@
 ---
 name: building-a-game
-description: Use when making a game or anything that draws in a window of its own - a platformer, a shooter, a puzzle, a simulation, a visualiser - with raylib, as a neojac project that is one desktop program and one page in the browser from the same main.jac, laid out in layers, tested without a window, and run from neojac code's Apps card.
+description: Use when making a game or anything that draws in a window of its own - a platformer, a shooter, a puzzle, a simulation, a visualiser - with raylib, as a neojac project that is one desktop program and one page in the browser from the same main.jac, laid out in layers, tested without a window, and run from neojac code's Apps card. Also covers connecting a browser game or a native Vulkan frame graph to Game Studio.
 ---
 # Building a game
 
@@ -13,6 +13,34 @@ animation", "a simulation I can see", "a level editor". The game is a neojac pro
 
 For a page of forms, lists and buttons use `pages-and-components` instead, and for a server use
 `building-an-app`.
+
+## For a Game Studio project
+
+For a native GPU game, start with `examples/perihelion` and
+[Connecting a native viewport](../../toolchain/code.md#connecting-a-native-viewport).
+Keep simulation buffers on the device across compute and draw passes. Inspect the
+bindings and per-pass timings in Studio. Advertise only commands the game can
+execute. Verify both standalone play and the desktop viewport, including pause,
+resize, selection and stopping. Test shader output against known data before
+measuring a release build on the target GPU.
+
+For live scene inspection in a browser space, follow
+[Connecting a game](../../toolchain/code.md#connecting-a-game) and the Greywake
+example in `examples/greywake`. Add the `libraries/gameview` path package to the
+project. Derive object ids, positions, events and tracks from the simulation.
+Keep the simulation on a fixed tick, record input per tick and replay from a
+known starting state. Keep renderer measurements separate from simulation time.
+Use the viewer's discovered Studio controls when Follow is on. Verify an actual
+run, rewind to a known tick and compare a saved take after making a change.
+
+For multiplayer, keep the clock on the server. Advertise the operations that
+are currently available and reject time changes while connected. Keep room
+credentials out of snapshots. Include the participants' input histories in a
+capture and verify that replay still works after closing the room. See the
+Greywake race service and the `network`, `crew`, `physics` and `streaming`
+fields in its inspection snapshot.
+
+The following steps cover a shared raylib desktop and browser game.
 
 ## Before you start
 

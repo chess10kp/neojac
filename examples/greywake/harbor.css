@@ -1,0 +1,16 @@
+html, body, #root {margin:0;width:100%;height:100%;overflow:hidden;background:#102531;color:#ffe8c7;font:14px/1.5 system-ui,sans-serif}
+canvas {width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active {cursor:grabbing}
+#course {position:absolute;bottom:14px;left:50%;transform:translateX(-50%);border-radius:8px;padding:6px 14px;max-width:90%;width:max-content;text-align:center;background:#0e182cdd;font-weight:500;pointer-events:none}
+#failure {padding:18px;white-space:pre-wrap}
+#regatta {position:absolute;top:10px;right:10px;display:grid;justify-items:end;gap:4px;max-width:calc(100% - 20px);color:#fef2e0}
+#regatta button,#regatta input,#race-name,#race-info {font:500 12px/1.5 system-ui;color:inherit;border:1px solid #ffffff26;border-radius:7px;padding:6px 10px;background:#111923eb;box-shadow:0 1px 3px #0002}
+#regatta button {cursor:pointer}
+#regatta button:disabled {opacity:.6;cursor:default}
+#regatta button:hover:not(:disabled) {background:#304358}
+#regatta input {width:84px}
+#regatta [hidden] {display:none}
+#regatta div:not([hidden]) {display:flex;gap:4px;flex-wrap:wrap;justify-content:end}
+#race-name {font-family:monospace;cursor:text;user-select:all}
+@media(max-width:600px){#regatta {top:auto;bottom:52px}}
+#regatta #race-address {width:172px;cursor:text}
