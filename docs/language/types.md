@@ -369,6 +369,11 @@ type_alias ::= "lazy"? "type" access_tag (KEYWORD | NAME) ("[" type_params "]")?
 `type Name = T;` at a module's top level gives a type another name. The alias and the type it
 names are the same type. An alias may take type parameters.
 
+Put an [ownership](ownership.md) modifier on the binding that uses an alias.
+For example, declare `type Rows = list[int];` and use `rows: imm Rows` for
+a frozen list or `rows: &mut Rows` for a mutable borrow. Putting the modifier
+on the alias itself, as in `type Rows = imm list[int];`, is E1163.
+
 ```jac
 type Pair = tuple[int, int];
 type Num = int | float;

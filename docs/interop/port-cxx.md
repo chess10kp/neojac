@@ -71,6 +71,7 @@ Use `--strict` to refuse incomplete translations without writing drafts.
 | `template<class... Args, std::enable_if_t<(sizeof...(Args) == 2), int> = 0>` on a static member called with two const int references | `Setup.Build[&i32, &i32]` names the deduced arguments. Clang checks the trailing constraint when it instantiates the member. |
 | `slot.reset(Factory::create(n));`, where a retained C++ function returns a class pointer by value and the receiving parameter takes ownership | `slot.reset(adopt(Factory.create(n)));` transfers the result directly, including a null pointer. A pointer returned by reference or tied to a receiver or argument by Clang's lifetime rules cannot be adopted this way. |
 | `void Pool::save(Job *p) { if (reject) { delete p; p = nullptr; } slot = p; }` with a retained C++ class | A member taking a raw handle keeps it as `p: Job \| None` when ownership depends on the path. Only the rejecting path runs `adopt(p);` before clearing its local handle. An unconditional final delete takes an `own` parameter and uses `del`. |
+| `Job *p = nullptr; make_copy(source, &p); delete p;` with a retained C++ function | Jac passes the address of the pointer slot. Clang follows writes through direct calls to helpers with visible bodies, including helpers taking `Job*&`. A qualified call such as `s.Source::make(out)` uses the named implementation, even if the object overrides it. When Clang proves which virtual method a concrete receiver calls, port uses that implementation's output contract both at the call site and inside a retained helper. A fresh allocation can be adopted even if the call borrows an input. A forwarded pointer keeps its original ownership. A pointer to static storage or a receiver field cannot be adopted (E1334). A body that only reads the slot preserves its previous ownership. If no body is available, dispatch is unresolved or the slot escapes, the pointer may borrow hidden storage. Jac rejects adoption even when the slot is the only argument. E1334 names the call that may have written a borrowed pointer into the slot. |
 | `const Job *p = box.job; p->read(); delete p;` with a retained class pointer | `raw: Job \| None = box.job; p: &Job \| None = raw;` keeps const access for reads. Each assignment updates the raw handle and its view together. The delete runs `adopt(raw);` on that handle. An owner or a borrowed source cannot be adopted. |
 | `delete this;` in a member, and `Job *d = taken(); delete d;`, of a class that stays C++'s, through a pointer that does not own its object | `adopt(self);` and `d: Job \| None = taken(); adopt(d);`: the owner `adopt` gives is kept by nothing, so the object ends at the end of the statement, by its destructor and deallocation, as C++'s `delete` ends it |
 | `keep(new Res(4));`, `Res *r = new Res(5); keep(r);`, `new Wrap(env, obj);` and `return new Res(n);`, of a class that stays C++'s, where no path of the function ends the object or gives it to what takes it; `Allocated(buf.release(), n)`; `Sock *s = new Sock(k);` of a class whose destructor is not public, whatever takes its object, and `SockPtr(new Sock(k))` of a `std::unique_ptr<Sock, Closer>` that takes it | `keep(disown(Res.make(4)));`, `r: Res = disown(Res.make(5)); keep(r);`, `disown(Wrap.make(env, obj));` and `return disown(Res.make(n));`: the object is C++'s from its `new`, and the program has its handle, which owns nothing; `Allocated(disown(buf.release()), n)`: an owner a call gives up, given to a parameter that does not take its object, is given up there; `s: Sock = disown(Sock.make(k));`: an object no Jac owner can end is always C++'s from its `new`, and its class's own code ends it; `std_unique_ptr[Sock, Closer].make_Sock(disown(Sock.make(k)))`: a parameter that takes the object of such a class takes its handle, and what holds it ends it as C++ does |
@@ -80,7 +81,7 @@ Use `--strict` to refuse incomplete translations without writing drafts.
 | `struct Slot { int tag; Inner *inner; };`, in memory C allocates, holding a pointer to an object of a class port writes as an `obj`: `s->inner = new Inner(5);`, `Inner *in = s->inner;`, `s->inner = NULL;` | `has inner: ptr = ptr();`: the address C holds the object at. `s[0].inner = held_at(held[Inner](hold(Inner(5))));`. Read the address once, then use `held[Inner](address) if not address.is_null() else None` (`held[Inner](s[0].inner)` where it is never null), `s[0].inner = ptr();`. The class is held from its `new` to its `delete`. The same lifetime applies to `struct State; State *state;` in a retained C++ class whose source defines `State`. The native class converts the address to its own opaque pointer type for field assignment and for a constructor or method taking `State *`. Passing the pointer preserves its identity and null value. The Jac implementation owns the object until `delete state;` destroys and releases it. |
 | `struct Entry { Image *image; };`, where a C++ header defines `Image`. `Entry slot{&start};`, `slot.image = &other;`, `slot.image->update(12);` | `has image: ptr = ptr();`. The field stores the C++ address, as in `slot.image = addressof(other).__neojac_part();`. Each read takes the address once and borrows its object with `Image.__neojac_view(address)` or yields `None` for a null address. The field never owns the object. Inside a function-local `obj` an addressable field of this kind uses `array[ptr, 1]`. Passing the field to `Image *&` or `Image *const &` passes `addressof(slot.image[0])`, so the reference aliases the field across writes. |
 | `struct Notifier { int total = 0; void (*on_post)(int) = nullptr; };` of a class port writes as an `obj`: `nt->on_post = posted;`, `nt->on_post = fn;` of a parameter `void (*fn)(int)`, `if (on_post != nullptr) on_post(total);` | `has total: i32 = 0, on_post: Callable[[i32], None] \| None = None;`, `nt.on_post = posted;`, `nt.on_post = fn;`, `if self.on_post is not None { self.on_post(self.total); }`: a C function pointer the object holds is the field a C record's is, `None` where it is null; a value of its type is given as it is, since both places are Jac's |
-| `typedef void (*Callback)(void *); Callback fn_; void *arg_;` of a class that stays C++'s: `h.fn_(h.arg_)`, `h.fn_ = twice;`, `h.fn_ = nullptr;`, `h.fn_ != nullptr` | `h.fn_(h.arg_)`, `h.fn_ = twice;`, `h.fn_ = None;`, `h.fn_ is not None`: the field is `Callable[[ptr], None] \| None`, the function C++ holds or `None` where it is null; a function written to it is given as one given where a library's function takes a pointer to a function is |
+| `typedef void (*Callback)(void *); Callback fn_; void *arg_;` of a class that stays C++'s: `h.fn_(h.arg_)`, `h.fn_ = twice;`, `h.fn_ = nullptr;`, `h.fn_ != nullptr` | `h.fn_(h.arg_)`, `h.fn_ = twice;`, `h.fn_ = None;`, `h.fn_ is not None`. The field has type `Callable[[ptr], None] \| None`. Assigning a function passes its native address, including when a translated subclass inherits the field from a C++ base. A const function pointer can be called but cannot be reassigned. |
 | `typedef int (*Step)(int); Step step(int which);` of a library's header: `Step f = step(0);`, `f(k)`, `step(1)(a)`, `step(2) == nullptr` | `f: Callable[[i32], i32] \| None = step(0);`, `f(k)`, `step(1)(a)`, `step(2) is None`: a function's result that points to a function is the function C++ gives, or `None` where it is null, as such a field's is |
 | `run(Step{[](int k) { return k + 100; }}, n)`, `run(Step{twice}, n)`, `run(Step{}, n)`, `run(Step(), n)` of a pointer type `Step`, and `decltype(at){at}` of a pointer `at` | `run(lambda (k: i32) -> i32 { return k + 100; }, n)`, `run(twice, n)`, `run(None, n)`, `run(None, n)`, `at`: a pointer its type makes of one value in braces is that value, and one it makes of nothing, in braces or parentheses, is the null pointer |
 | `std::thread::id thread;` of a class, `o->thread = std::this_thread::get_id();`, `std::this_thread::get_id() == o->thread`, `none != o->thread` | `has thread: own std_thread_id = std_thread_id();`, `o.thread.op_assign_move(std_this_thread_get_id());`, `std_this_thread_get_id() == o.thread.__copy__()`, `none.__copy__() != o.thread.__copy__()`: a class the standard library keeps to itself that a class of `std` names by a public member type is that name, its comparisons the operators, given copies as C++ gives them by value; a function of a namespace inside `std` is named by its path |
@@ -101,6 +102,7 @@ Use `--strict` to refuse incomplete translations without writing drafts.
 | `static int bump_by(Counter &c, int step) { ... }`, `hooks.on_bump(bump_by)`, `Apply(Bump, t, x)`, `t.Scaled(Inc, x)`, `each(&t, "named", named)` in a member of `Tag`: a function or a static member of the file given where a library's function, or one of the file's own C module, takes a pointer to a function, of C++ types or of C types alone | `def bump_by(c: &mut Counter, step: i32) -> i32 { ... }`, `hooks.on_bump(bump_by)`, `each(addressof(t), ptr[i8]("named"), Tag.named)`: the Jac function by its name, a static member by its class's, which the library keeps and calls as it called the C++ function; one a header declares, which the module's shim defines for C++, is given as that C++ function, so a pointer C++ keeps or compares is the function its header names; an exception it raises crosses back to the Jac caller of the library's call, and ends the program where the library is built without exceptions |
 | `int Relay::apply(int (*fn)(int), int x) { return fn ? fn(x) : -x; }`: a function or member defined in the file, whose header stays in C++, taking a pointer to a function of C types | `fn: Callable[[i32], i32] \| None`: the function C++ gives the Jac definition, or `None` for a null pointer. `saved = fn` or `keep(fn)` forwards its original address to a field or function that stays C++ through `Callable[[i32], i32](fn)` |
 | `int Relay::apply(int (*fn)(const Relay&), const Relay& v)`: a member defined in the file that receives a native function pointer taking a C++ class by reference | `fn: Callable[[&Relay], i32] \| None`: calling `fn(v)` gives C++ the referenced object. Passing `Callable[[&Relay], i32](fn)` to a retained C++ member forwards the same native function address or null. A function returned by C++ keeps its native address and calling convention too. For a C record parameter declared `const Raw&` or `Raw&`, Jac passes `ptr[Raw]` to the original record |
+| `int Relay::run(int (*func)(Item*), Item* input)` defined outside its C++ class | `func: Callable[[&Item \| None], i32] \| None` in both the declaration and the implementation. The callback borrows the original object or receives `None` when `input` is null. The function pointer itself can also be null. |
 | `int insert(const Key&, void*, Tap) override`, where `Tap` is `void (*)(const Key&, void*)` | `def insert(key: &Key, data: ptr, tap: Callable[[&Key, ptr], None] \| None) -> i32`. A virtual call from C++ gives the override a callable that passes the original object by reference, or `None` for a null pointer |
 | `Item *(*fetch)(void *, const Item &)` passed from C++ into a ported function | `fetch: Callable[[ptr, &Item], Item \| None] \| None`. A call returns a handle to the original object. Its owner keeps responsibility for destruction. A null result is `None`, as is a null function pointer |
 | `static int apply(llvm::function_ref<int(int)> f) { return f(2); }`, `apply([&](int n) { return n + offset; })` | `def:priv apply(f: &Callable[[i32], i32]) -> i32 { return f(2); }`. The function borrows a lambda of the exact signature for the call. Clang must identify the LLVM view and tie its lifetime to the temporary lambda. Storing, copying or capturing the view, or taking the receiving function's address, is refused |
@@ -121,7 +123,7 @@ Use `--strict` to refuse incomplete translations without writing drafts.
 | `u == nullptr` of a `std::unique_ptr` libcxx makes, `clear(nullptr)` of a parameter of `std::nullptr_t`, `reinterpret_cast<uint64_t>(nullptr)` | `None` where C++ takes `nullptr` as a `std::nullptr_t`, which is `None`'s type in a library's interface; `u64(0)` where C++ converts it to an integer |
 | `tally::Shade dark = tally::darker(tally::Shade::Light);`, `static_cast<int>(dark)`, `static_cast<tally::Flag>(tally::FlagRead \| tally::FlagWrite)`, `dark < odd`, `switch (odd) { case tally::Shade::Dark: ... }` of a library's enum | `dark: Shade = darker(Shade.Light);`, `i32(dark.value)`, `Flag(u32.wrap(i32.wrap(Flag.FlagRead.value) \| i32.wrap(Flag.FlagWrite.value)))`, `dark.value < odd.value`, `switch odd { case Shade.Dark: ... default: }`: a library's enum is the open enum its interface declares, an enumerator its member, a conversion to an integer its `.value`. A cast from an integer first converts to the enum's declared width and sign, as in `Shade(u8.wrap(n))`. A `switch` over one has a `default` that does nothing where C++ has none, as C++ falls out of it for any other value. A `case` of a value no enumerator names, and an enum of the standard library, are refused |
 | `Kind *p`, `Kind items[2]`, `&item`, `*p = Kind::First` for an enum with underlying type `unsigned char` | `ptr[u8]`, `array[u8, 2]`, `addressof(item)`, `p[0] = Kind.First.value`. A local or parameter whose address is taken uses the same storage as a C++ array element. Reading that storage constructs the enum, as in `Kind(p[0])`. |
-| `static_cast<Crate *>(l)`, `static_cast<const Crate &>(r)` of a library's `Label *l` and `const Shelf &r`, where `class Crate : public Shelf, public Label` | `held[Crate](l)`, `held[Crate](r)`: the handle of the derived class for the object the base's handle is a part of, which C++ finds at another address from a second base; where the derived class is one of the file, the Jac object that derives the base, or the handle of one that stays C++'s, which is its base's handle too: `self` in its member's body, as `self.held()` calls its library base's method |
+| `static_cast<Crate *>(l)`, `static_cast<const Crate &>(r)` of a library's `Label *l` and `const Shelf &r`, where `class Crate : public Shelf, public Label` | `held[Crate](l)`, `held[Crate](r)`: the handle of the derived class for the object the base's handle is a part of, which C++ finds at another address from a second base; where the derived class is one of the file, the Jac object that derives the base, or the handle of one that stays C++'s, which is its base's handle too: `self` in its member's body, as `self.held()` calls its library base's method. A downcast preserves access and ownership. A shared base pointer allows reads of the derived object. A write through the cast needs a writable source. A borrowed pointer remains borrowed. |
 | `reinterpret_cast<File *>(f)`, `reinterpret_cast<uintptr_t>(p)` | `ptr[File](f)`, `u64.wrap(int(p))`: C's cast of a pointer to another pointer or to an integer, and back; one of a reference or of a pointer to an object of a class with virtual functions is refused |
 | `const_cast<int *>(p)`, `const_cast<Item &>(it)` | `p`, `it`: the same place at the type without `const`, which Jac's types do not carry |
 | `total({1, 2, 3})`, `DefineClass(env, "Tally", {PrototypeMethod<Tally, &Tally::Add>("add")})`: a list in braces C++ makes an `std::initializer_list` of | `total([i32(1), i32(2), i32(3)])`: a Jac list of the items, which a library's interface takes where C++ takes an initializer list; of pointers to a library's objects, `counters_sum([addressof(first), None, addressof(second)])`, a list of the objects, `None` where C++ gives a null pointer. A local `std::initializer_list<int> xs{19, 23};` owns a native backing array through `std_initializer_list[i32].__neojac_from_items([i32(19), i32(23)])`. Copies and moves share that array. Reassignment and local lists with nontrivial element copies are refused. |
@@ -439,9 +441,12 @@ function only a source staying C++ declares, for itself (`namespace duo { int si
 }` in `one.cpp`, `int sixfold(int n)` in `six.cpp`), ports to the module's `def` of it, which
 port wires into that source's module (`duo.six --> duo.one { sixfold }`): the module's shim
 writes the source's declaration, in its namespaces, after the headers the source includes, and
-defines the function for C++ as the call of that `def`. A declaration of C's linkage (`extern
-"C" int sevenfold(int n);`) has no shim: the `def` is given by its C name. Two files of the
-module ported, together or
+defines the function for C++ as the call of that `def`. A source-only declaration with C
+linkage (`extern "C" int sevenfold(int n);`) uses the C name directly. For declarations in
+headers, Clang resolves `#include <api.h>` using the file's include paths and flags. The
+same header included as `#include "api.h"` supplies the same conversions. For example, a
+C-linkage factory returning a retained C++ class pointer gives its caller the native address.
+Two files of the module ported, together or
 apart, bind one Jac class for each class of the header (`three.cpp`'s `peek` takes `one.cpp`'s
 `Stock` and `Pair<int>`); a file whose translation unit reads one of them differently from the
 unit the header's module was read through is refused where the class is bound (E5133). A
@@ -484,6 +489,10 @@ member of a class type there is refused, saying what its initialiser does (value
 it, copies an object into it, gives it N arguments). A parameter that
 takes a library's class by reference is a borrow of it, as the interface declares it: `int
 Ag::Total(const std::vector<int> &v) const` is `impl Ag.Total(v: &std_vector[i32]) -> i32`. A
+direct call to a ported method can forward a shared borrow to a parameter that its Jac
+implementation only reads, even when C++ declared a pointer to a non-constant object.
+A call that can reach a native implementation or a virtual override still respects the
+C++ parameter's permission to write. A
 `const char *` parameter is `ptr[i8]`, the pointer C++ passed: `void Tag::relabel(const char
 *name)` is `impl Tag.relabel(name: ptr[i8])`. A header function returning `const char *`
 to ported code also gives `ptr[i8]`. The pointer can be null or point inside a buffer
@@ -564,15 +573,35 @@ the function keeps (one it binds a member, a reference or a pointer to, returns 
 address of, there or in a function it gives it to) alike, a member of a class that stays
 C++'s that the file defines among them: `void Link::link(Peer *p) { peer_ = p; }` is `impl
 Link.link(p: Peer | None)`, which the interface then declares so to every caller, and a
-ported caller gives it a handle (`l.link(addressof(p))`). A file-local function called
-directly that only uses a pointer to a retained C++ object borrows that object for the
-call. For example, `static void set(Key *k) { k->put(21); }` takes `k: &mut Key` and
-can update a member through `set(row.second)`. A function that only reads the object
+ported caller gives it a handle (`l.link(addressof(p))`). For `peer_ = use_a ? a : b`,
+either parameter can survive the call. Passing the choice to a helper carries the
+same requirement if the helper keeps it. A write through the selected pointer requires
+mutable access to both possible targets. A factory that passes a pointer to a
+constructor that stores it keeps the handle too, including through a base or
+delegating constructor. Copying just an integer from the object allows a borrow.
+A directly called free function
+that uses a class pointer only during the call borrows the object, whether the function
+has internal or external linkage. For example, `void set(Key *k) { k->put(21); }` takes
+`k: &mut Key` and can update a member through `set(row.second)`. A function that only reads the object
 takes `k: &Key`. A direct call to a function or method can borrow a `const Level *`
 as `&Level` when the pointer stays within the call. A virtual method or a function
 that retains the handle takes `const[Level]`, or `const[Level] | None` for a nullable
-pointer. A `const Level *` result carries the same qualifier. Calling a method through
+pointer. A `const Level *` result carries the same qualifier. An object's field can
+hold that handle as `has item: const[Level] | None = None;`. The pointer can be
+replaced, and the object it points to remains read-only. Calling a method through
 the handle selects the const overload even when the original object was mutable.
+A call can borrow objects through nested pointer fields of one owner. For example,
+`rep->reader->read(rep->options.key)` can update the reader while reading the key
+when Clang shows that the two classes have separate storage. For nonempty classes
+without bases, port checks whether either class contains the other by value, including
+through private fields, nested records and arrays. Aliases retain class identity.
+Unions, byte buffers and incomplete layouts prevent this containment check.
+For an embedded field, Clang also gives the size of one object or array element.
+When the pointer target needs more space even without its tail padding and cannot
+contain that field type, a method can read the field while updating the target.
+A method such as `add(item)` can update `item->n` while reading `other->value`
+when the method body and the two layouts establish separate storage. A second
+pointer of the same type can still alias the argument and prevents that loan.
 A local const reference bound
 to an lvalue borrows it. A field bound to a constructor's matching const reference keeps
 that borrow. For example, a translated struct's `const Table &ids;` becomes
@@ -638,6 +667,9 @@ beside it, the member's or the function's name and `_at`: `v.op_index_at(i)[0] =
 `v.at_at(i)[0] += x`, `m.op_index_at(k)[0] += 1`, `slot_at(i)[0] = x`, and the address of
 what it gives (`&v[i]`) is that address, `v.op_index_at(i)`; a read stays the call
 that gives the value.
+The address of a standard container element borrows the container. For example,
+the key passed to `&entries[key]` can go out of scope while the slot is still in use.
+The slot must remain valid in `entries` for as long as its address is used.
 When a method declared in a C++ header returns a pointer into its receiver, its
 Jac implementation can establish the [borrow](c-modules.md#a-pointer-into-an-object).
 For example, if `values.data()` lends the storage of `values`, the pointer returned by
@@ -844,6 +876,11 @@ Windows, `duo::twice<long long>(k)` is `twice[c_longlong](int(k))` on Linux,
 `twice[i64](int(k))` on macOS and `twice[int](int(k))` on Windows, and `s.by<long long>(3)`
 of a member template is `s.by[c_longlong](3)` on Linux.
 
+An overloaded assignment evaluates its right operand before its destination. For
+`s.dest() = s.make()`, Jac holds the result of `s.make()` in a local before it calls
+`s.dest()`. A temporary stays alive through the assignment. A compound assignment
+such as `m.dest() += m.n` reads the scalar value before `dest()` can change it.
+
 A member that has both a form taking a class by `const T&` (or by value) and one taking it by
 `T&&` gives the second as `<name>_move`: `a = b` is `a.op_assign(b)` (or the copy's name among
 `operator=`'s overloads, such as `op_assign_std_string`), `a = std::move(b)` is
@@ -967,7 +1004,10 @@ function takes has one native slot. For `WritableFile *file; open(&file);`, the 
 the call stored there. A native reference to the pointer itself also uses that slot.
 Given `Spot *p`, both `Spot *&` and `Spot *const&` take `addressof(p)`. A write through
 the first is visible through the second during the call, including a change to or from
-null. The second cannot write the pointer. A local reference can choose a slot, as in
+null. System library calls taking a const reference to the pointer, such as
+`items.push_back(p)`, leave the slot unchanged. Jac checks visible user definitions
+for writes even through a cast that removes the qualification. A parameter of type
+`const Spot **` can still replace the pointer. A local reference can choose a slot, as in
 `const Spot *&kept = use_first() ? first : other;`. The condition runs once when
 the reference binds. A write through `kept` changes the selected pointer.
 The pointer read or set through its own
@@ -1130,6 +1170,11 @@ When a local callback object stores the address of a reference parameter, the fi
 borrows the object. For example, `const Options* options;` becomes
 `options: &Options | None = None`. The block `with hold(state) { ... }` registers the view
 for synchronous calls. The callback reads `held[State](arg)` and cannot keep the view.
+
+If a header that stays in C++ forward-declares a class defined in the source,
+the definition stays in the retained header so both languages use the same class.
+Eligible method bodies still move to Jac. A forward declaration in the same source
+as its definition does not by itself prevent the class from moving to Jac.
 
 When the source of a retained class includes a header that ports too, port uses the
 header's retained declarations at the original include site. For example,

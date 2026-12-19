@@ -2067,6 +2067,12 @@ counted, and destroys it when its last reference goes, or where a `T | None` fie
 one only from where it is made, not from a managed place (E1637). A Jac class deriving such a
 class is one too.
 
+A function returning a managed value such as `-> std_string` can return a fresh
+constructor result directly or through a managed local. The caller can use it
+after the function returns. A branch that takes an owned field from a borrowed
+object is rejected, even when the other branch creates a fresh value. A function
+returning a borrow cannot return a temporary.
+
 If a class restricts dynamic allocation, an automatic object can still live in the calling
 function’s stack frame. For a local such as `Scope guard(k);`, port uses the size and alignment
 Clang gives the declaration on each target. The generated Jac passes that storage to
@@ -2177,6 +2183,11 @@ same restriction. For a C++ `const Level *` parameter, `port` can use `&Level`
 when it proves the pointer stays within the call. For a virtual method or a
 function that retains the pointer, `const[Level]` preserves the access restriction
 while allowing the usual lifetime checks to follow the handle.
+
+A field can keep the same restriction. For example, `has item: const[Level] | None = None;`
+holds a pointer to a read-only level. You can replace the pointer or clear it by
+assigning `None`. Reading the field selects the const overload of `get` and copying
+the handle to a local still prevents calls to methods that change the level.
 
 A type assertion such as `p as Level` keeps this access restriction. Jac rejects
 boxing the read-only handle as `any` or placing it in an unqualified collection.
@@ -2517,6 +2528,12 @@ with entry {
 - A name `std` does not have, or a member of an overload set imported by its own name
   (`std_to_string_i32`), is E1145 of the import. A type argument a template does not take does not
   compile in libcxx: E5200.
+
+A `std_lock_guard[std_mutex]` can synchronize through a shared `&std_mutex`.
+The guard releases the mutex when it goes out of scope. C++ requires a non-const
+mutex, so passing a `const[std_mutex]` to the guard is an error, including through
+a local alias or a closure. A Jac helper that takes `&std_mutex` may lock it,
+so it also requires a non-const mutex at the call site.
 
 ```jac
 import from libcxx { std_lock_guard, std_mutex, std_string, std_vector }

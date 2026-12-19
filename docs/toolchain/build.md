@@ -423,6 +423,11 @@ Name the output as the platform names libraries (`lib<name>.dylib`, `lib<name>.s
 neojac build main.jac --c-archive -o libadder.a
 ```
 
+When the last C import is removed, a rebuild replaces the previous archive with a valid
+empty archive. If all the modules are shared and `-o` names one of their libraries, that
+library is the requested output. If both a static archive and a shared library need the
+same path, the build refuses the collision before replacing either file.
+
 ## --gui, --icon, --monitor, --memory, --emit-ir, --explain
 
 - `--gui` builds a Windows program of the GUI subsystem, which starts without a console window. It is refused for any other target, for `--lib`, and for a test runner.

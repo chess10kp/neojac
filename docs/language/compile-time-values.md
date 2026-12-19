@@ -20,6 +20,7 @@ a compile-time value becomes part of the running program.
 | `bytes` | `b"\x7fELF"`, `b"\x00" * 16`, `embed("logo.bin")` |
 | `None` | `None` |
 | An enum member | `Color.GREEN` |
+| A sum variant holding plain data | `Shape.Circle(r=3)`, `Shape.Empty` |
 | A struct of plain data | `Layout(rows=3, scale=0.25)` |
 | `list`, `tuple`, `set`, `dict` of these | `[1, 2]`, `(1, "x")`, `{1, 2}`, `{"a": 1}` |
 
@@ -132,6 +133,13 @@ compile-time value:
 - its fields read with `p.x`: in a `comptime if`, in a type's arguments and
   anywhere a compile-time value goes;
 - two are equal where their fields are.
+
+Integer fields keep their declared width, including `i128` and `u128`.
+
+The same rules for binding fields apply to a [sum](enums.md) variant
+constructed at compile time. Two values of a sum are equal when both
+their variants and the fields in them agree. A global array of these values
+retains the variant tag and the fields of each item.
 
 Where code runs it is the struct its literal makes (`Layout(rows=3,
 scale=0.25)`), held in place, and a field read where code runs is that

@@ -1027,6 +1027,8 @@ with entry {
 A member of a struct, an enum or a collection is declared with its type and
 read as that value, through the class or through a bound; a struct's member
 may be of the struct's own type, its value made where the struct is laid out.
+In a struct's compile-time member, `Self` names the declaring struct in
+both the annotation and the initializer.
 A member whose value needs itself is E0108, as a compile-time global's is, and
 a member is no variable: `Version.ZERO = Version();` is E1030.
 
@@ -1035,7 +1037,7 @@ struct Version {
     has major: int = 0,
         minor: int = 0;
 
-    comptime ZERO: Version = Version();
+    comptime ZERO: Self = Self();
     comptime NEXT: Version = Version(minor=Version.ZERO.minor + 1);
 }
 
@@ -1173,18 +1175,20 @@ type of its own: in `def f[A: Source, B: Source](a: A, b: B)`, an `A.Item` is
 no `B.Item`. A `dyn` of an interface with a type member is not built yet
 (E5090).
 
-A type member may be bounded, as a type parameter is: `comptime Node: Shown;`
-is a type member whose type conforms to `Shown`, and `comptime Edge: Shown &
-Named;` one whose type conforms to both. A member is told apart from a
-compile-time value by what its annotation names: a value's type (a number type,
-`bool`, `str`, a struct, an enum, a collection) makes a value member, `type` a
-type member with no bound, and interfaces, an `obj` or a `class` a bounded one. A
-conforming class gives it a type as it gives any type member, `comptime Node:
-type = Meters;`, and the type must conform to the bound (E1283, as a type
-argument that misses its bound is). Where a declaration is checked, in an
-interface's default or in a function bounded by the interface, a value of
-`Self.Node` or `S.Node` has what the bound gives and nothing else, and a value
-of a member with no bound has no method at all (E1030).
+A type member can require an interface. For example, `comptime Node: Shown;`
+requires `Node` to implement `Shown`. The declaration `comptime Edge: Shown &
+Named;` requires both interfaces. A bound can include type arguments.
+If `Value[T]` declares `def read -> T abst;`, then `comptime Item: Value[int];`
+lets a default method call `read()` on a `Self.Item` and use the result as an
+`int`. A type that implements only `Value[str]` fails this bound with E1283.
+
+The annotation determines the kind of member. A number type, `bool`, `str`,
+a struct, an enum or a collection declares a compile-time value. The annotation
+`type` declares an unbounded type member. An interface, an `obj` or a `class`
+declares a bounded type member. An implementation supplies the type with a
+declaration such as `comptime Node: type = Meters;`. An interface default
+or a generic function can use only the methods the bounds guarantee.
+Calling a method on a member without a bound gives E1030.
 
 ```jac
 obj Shown {

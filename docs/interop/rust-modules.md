@@ -329,8 +329,14 @@ each call goes through a shim it compiles.
   Rust's own error for an out-of-range value. An iterator such as `rust_str.chars(text)`
   keeps its UTF-8 buffer alive. A raw pointer to that temporary storage would outlive it,
   so `rust_str.as_ptr(text)` is refused. Mutable methods cannot change Jac text.
-  Importing Rust's `str` under its own name or asking `std.primitive` for Jac's numeric
-  and boolean types is E5138.
+- **Import Rust's numeric and boolean primitives with an alias** to call their
+  inherent functions while keeping Jac's types available. For example,
+  `import from std.primitive { u32 as rust_u32 }` lets you call
+  `rust_u32.from_str_radix("ff", u32(16)).unwrap()` to get `255`. For a method that
+  reads a value, pass the receiver first. With `import from std.primitive { u8 as byte }`,
+  `byte.is_ascii_digit(u8(49))` returns `True`. The receiver crosses by value, so
+  methods requiring a mutable reference are refused. Importing any of these types
+  or Rust's `str` under its own name reports E5138.
 - **Rust's `u128` and `i128` cross as Jac's `u128` and `i128`** on every supported target.
   Functions and methods can take and return either type. On `windows-x86_64`, the
   [C calling convention](c-libraries.md) passes a value through a pointer to a copy and
@@ -743,11 +749,19 @@ each call goes through a shim it compiles.
   mutable slices and values that borrow other data.
 - **Ported traits keep their auto trait requirements.** For example,
   `trait Flag: Send + Sync` gives an interface with bases `Send` and `Sync`
-  imported from `rust`. The same checks apply to associated types and to
-  implementations added in another module. Jac checks scalars, immutable
+  imported from `rust`. The same storage requirements apply to associated types,
+  type parameters on functions and records, and conditional implementations.
+  For example, `def share[T: Send & Sync](value: T) -> T` accepts `u32` directly.
+  A record used as `T` must satisfy both bounds, including when its fields come
+  from another module. Jac checks scalars, immutable
   text and bytes, plain enums, tuples, fixed arrays and plain value structs
   recursively, including private fields. A conditional implementation can
   prove a field's requirements through its declared type parameter bounds.
+  A conditional marker implementation controls when that marker applies. For
+  example, `impl Envelope[T: Send & Sync](Send) {}` requires both guarantees
+  from `T` even when `Envelope[T]` is a field of another value. Jac checks
+  those conditions after decorators have established which fields permit
+  interior mutation.
   For shared tuples, both `Send` and `Sync` are required for either thread
   guarantee and `RefUnwindSafe` for either unwind guarantee.
   A field with interior mutation can satisfy `Send` and `UnwindSafe` but
@@ -1337,8 +1351,11 @@ each call goes through a shim it compiles.
 - **A raw pointer result** to a number crosses as `ptr[T]`. For example,
   `CStr.from_ptr(p).as_ptr()` returns the address `p`. Keep the original storage alive while
   using the pointer, and respect Rust's rules for reading or writing it. A raw pointer does
-  not keep its owner alive. The import refuses a pointer result when it would pass a receiver
-  by value or make a temporary copy of borrowed data, including a scalar, text or bytes.
+  not keep its owner alive. A native Rust `Copy` argument or receiver that holds no loans can
+  pass by value. For example, `p.as_ptr()` on `NonNull[u8]` leaves `p` usable, and
+  `alloc(layout, Unsafe.AssumeValid)` leaves the same `Layout` available for deallocation.
+  The import refuses pointer results from calls that consume an owner, pass a value carrying
+  loans by copy, or make a temporary copy of borrowed data such as a scalar, text or bytes.
 - **A direct call to a dependency’s `#[track_caller]` function** can retain its
   Rust source location. For example, port writes `home["src/lib.rs", "8", "5"]()`
   to preserve the file, line and display column that Rust reports, including
@@ -1930,7 +1947,9 @@ panic: byte index 2 is not a char boundary; it is inside 'é' (bytes 1..3) of `h
   slice of a number or of another crate's type borrows what it is a slice of, so it is a
   value that borrows (below): a parameter or a local, and its `Vec` is not changed while it
   is used (E1302). A slice of what Jac holds shares its list as any Jac object does, and
-  sees a change made to the list while it lives. `Slice[u8]` names `&[u8]` as a type
+  sees a change made to the list while it lives. You can call `sub`, `sub_from` and `to_vec`
+  through a shared borrow of that slice. A subview of an `imm` slice stays read-only.
+  `Slice[u8]` names `&[u8]` as a type
   argument; a parameter of type `&[u8]` takes a Jac `bytes`, and `bytes(s)` of a `Slice[u8]`
   copies its bytes out into a Jac `bytes`.
 

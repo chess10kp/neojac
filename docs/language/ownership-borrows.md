@@ -144,6 +144,9 @@ moves.
   an `if` whose branches each bind `r`, `r` borrows both owners, and a
   binding late in a loop's body is what a use earlier in the next turn
   holds.
+- **A consuming method requires ownership.** Calling a method declared
+  with `self: own Self` or `self: lin Self` through a shared or mutable
+  borrow is E1306. Call it on the owner after the last use of the borrow.
 - **A borrow of a local is not returned** (E1306), an `own` value's, a
   struct's (`return &mut p;` of a struct local `p`) or a parameter's taken by
   value (`p: own Buffer`, a struct `p: Spot`). A function may return a borrow
@@ -239,7 +242,17 @@ moves.
   E1303; an owner given to an `own` parameter after a loan of it in the same
   call (`take(&a, a)`) is E1304. Loans of different fields
   (`f(&mut t.left, &t.right)`) do not conflict.
-  The borrow of an argument stays live while later arguments run.
+  When a parameter takes `&mut T` and the argument is a local name, the
+  call reserves that local while it evaluates the remaining arguments.
+  For example, `set_value(s, s.n + s.items[0])` can read the old values
+  before the function gets exclusive access to `s`. A later argument
+  cannot change or move `s`, or keep another borrow of it into the call.
+  Writing `&mut s` explicitly starts exclusive access immediately, so
+  `set_value(&mut s, s.n)` is E1302.
+  The same rule applies to a mutable receiver passed as an argument.
+  In a method, `set_value(self, self.n)` reads the old value before
+  the call, while `set_value(&mut self, self.n)` is E1302.
+  An explicit borrow stays live while later arguments run.
   For example, `read_after(&a, a.change())` is E1302 when `change` takes
   a mutable receiver. In `read_after(n=a.change(), r=&a)` the change
   finishes before the borrow begins. Keyword arguments run in source order.
@@ -280,6 +293,10 @@ moves.
   is written by it only where the two containers' types can be one
   container's (the same type, or either `any`, a union that holds the
   other, or a type parameter).
+  A struct field declared `&T` passes on the original borrow. For
+  example, if `view.item` holds a shared reference to a `Link`, a local
+  `item: &Link = view.item;` can stay live across a callback. A borrow of
+  `item.next` still prevents a call that could replace `next`.
 - **Borrows split by field**: while `&p.name` is held, `p.score` may be
   written.
 - **A borrow may walk through managed values**: `cur = &cur.next` in a
@@ -1713,8 +1730,11 @@ with entry {
   `None`: `take(c.v)` of an `int` field is E1319.
 - **A container may own its elements**: `list[own T]`, `dict[str, own T]`.
   Overwriting an entry drops the old value at once, `pop` moves one out,
-  and the rest drop with the container. An element cannot be moved into
-  another owner in place (E1317).
+  and the rest drop with the container. On native targets the remaining
+  elements drop from the last slot to the first, including when a generic
+  field holds the collection. Each element releases its own fields before
+  the next element drops. Reading an element leaves it in its slot, so
+  moving it into another owner requires removing it first (E1317).
 - **An owned container's items drop with it**: `xs: own list[Buf]` drops
   each `Buf` it holds where `xs` is dropped, and an owned object's fields go
   with it the same way, unless something else still holds them.

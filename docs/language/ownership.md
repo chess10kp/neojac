@@ -272,6 +272,14 @@ still refer to that buffer. Both `imm b` and `d: imm Buffer = b` are E1311.
 Assigning a fresh `Buffer()` to `b` on every path before freezing it is safe.
 The same check applies to mutable fields of a newly built object.
 
+A function can build a fresh local `list[str]` with `append` in a loop
+and return it as `imm list[str]`. Reserving space and appending immutable
+scalars leave the list unique. The list must have no aliases and freezing
+must be its last use through the mutable binding. A direct call can supply
+a fresh list too when each return builds a list literal of immutable
+scalars. If even one return can give back an existing mutable list,
+the caller cannot freeze the result.
+
 When a function freezes an `own` or `lin` parameter, each caller must supply a
 unique value, even through another function that forwards the parameter.
 This requirement works for direct calls to free functions. A function
@@ -286,10 +294,20 @@ of it is E1309. A callback keeps this guarantee in its type, as in
 `Callable[[], imm Buffer]`. A callback returning a mutable `Buffer`
 cannot fill that slot, and the reverse is also an error.
 
+A `do` expression can supply an immutable result when every path that
+produces a value gives an already frozen value or one that can be frozen.
+This includes the last expression and every named `break` carrying a
+value. A single path returning a writable alias prevents the freeze.
+
 A field declared `has value: imm Buffer;` follows the same rule. A writable
 holder can replace the field with a fresh or already frozen buffer. Reading
 the field keeps the buffer frozen, including after narrowing an optional
 field to its present value.
+
+When you build a new object directly into an `imm` binding, an ordinary
+field can hold a frozen value, even inside a list of pairs. This works
+when construction only stores the fields and the class has no destructor.
+Putting the same value in a writable object's ordinary field is E1309.
 
 A reference to a field or item of a frozen object stays read-only. Saving
 that reference in a local, taking it through a loop or passing it along
@@ -297,6 +315,41 @@ does not grant permission to write. Pass it to a shared reader with an
 `&` parameter. Passing it to an operation that can change it, or returning
 it as a writable reference, is E1309. Replacing a local with a fresh
 object leaves the frozen object untouched and lets you edit the new one.
+
+Fieldless enum members pass by value. You can store one in an `imm`
+binding and pass it on as an ordinary value. An enum variant with a
+payload can hold shared objects, so the usual ownership checks apply.
+
+A method with `self: imm Self` can return `self` as `imm Self` or a field
+as `imm T`. Both retain the original object's identity. A method with
+an ordinary receiver cannot freeze it or its writable fields this way.
+
+You can return an item from a frozen table as `imm` through local
+bindings when every path to the return supplies a frozen reference or
+an immutable value. A lookup returning `imm (Buffer | None)` can assign
+a frozen buffer on a hit and `None` on a miss. For example, after `row = rows[0]; value = row[1];`, returning
+`value` preserves the original item's identity. For a custom indexer,
+Jac checks that every return in the resolved implementation reads
+from the receiver.
+
+Checking an optional struct against `None` preserves its fields' ownership.
+If every possible receiver declares the field as `imm`, you can return
+the field as `imm`. If only some do, you can read the value. Writing
+through it could change a frozen object, and returning it as `imm` could
+expose a writable alias. Narrow the receiver to a specific type first.
+
+For a direct call to a function returning `&T`, Jac can also trace the
+result back to a shared parameter. Every return must select the same
+parameter or an item or field stored in it. For example, a helper that
+checks `held: &(T | None)`, raises on `None` and returns `held` preserves
+a frozen input. An ordinary writable input stays writable at its source,
+so returning that call as `imm` raises E1311.
+
+A method called dynamically on an `any` receiver could change it.
+If the receiver came from a frozen value, Jac rejects the call with
+E1309. This includes items read from a generic field stored as
+`list[any]`. Use a typed read-only method on the containing object to
+access such items.
 
 An `imm` value may be read from a `flow for` body and sent to a `flow` task
 (see `neojac docs "flow for"`).
@@ -450,9 +503,19 @@ A class is **scoped** when dropping one does something a program can see: a Jac 
 guard, a lock, a collection that frees its items), a C++ class whose destructor is not trivial
 (`std::string`, a class that frees what it holds;
 [C modules](../interop/c-modules.md#c-values-whose-destructor-runs-code)), a Jac class deriving
-one, and a class that owns (`has x: own T`) a field of a scoped class. An owner of a scoped class
-is dropped where its scope ends, as Rust and C++ drop it, not at its last use, whoever wrote the
-code its drop runs:
+one, and a class that owns a scoped value through a field such as `has x: own T`.
+
+A collection that owns scoped elements also follows this rule. For example, if `Tag` has
+a destructor, a local `list[own Tag]` keeps its remaining tags until the block ends.
+A field such as `has tags: own list[own Tag]` makes its enclosing class scoped too.
+The rule follows ownership of list and set elements and dictionary values, including
+through generic fields. In `own list[Tag]` the elements are managed and their lifetimes
+depend on their references.
+
+An owner of a scoped value drops it when its scope ends. A parameter belongs to the
+function's scope, even when its last read is inside a nested block. A function that
+reads a field of an `own Tag` parameter and then prints a message runs `Tag.__del__`
+after the message and before the caller resumes.
 
 - at the end of the smallest block that holds all its uses, and on each `break` and `continue`
   that leaves that block, owners of one block in the reverse order they were bound;
@@ -468,6 +531,11 @@ runs that cleanup at the deletion.
 An `own T` field follows the same rule, even inside nested generic holders. When a function
 returns a number read from such a holder, its scoped field drops before the caller uses the
 number. Moving the holder transfers that responsibility to its new owner.
+
+An owned union keeps the scope guarantee if any alternative requires it. For example,
+a holder with `has item: own T | None = None` keeps a `Tag` until the holder's scope
+ends. Testing whether the field is present leaves the tag in place. Taking the tag
+out transfers cleanup to its new owner.
 
 If `T` is an inline struct, an `own T` parameter, local, field or result holds a copy of the
 value. Passing a struct to that parameter leaves the original available. The same generic

@@ -84,7 +84,7 @@ neojac: create: a project's first commit says who made it, and git has no name a
 
 ## The project's root
 
-A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path.
+A module's root is the nearest directory at or above its own that holds a `jac.toml`, wherever neojac is run from. `neojac check app/main.jac` and `cd app && neojac check main.jac` read the same `jac.toml`. A main module with no `jac.toml` above it has its own directory as its root, with no settings, and is built by its path. A search for a project or an archwire stops at `.jac/`. A program in that directory can have its own project and does not inherit settings or imports from the project that created it.
 
 neojac's runtime, the `rt/` a release carries, is no project's code wherever it stands: in the store a release writes out into its cache, and in a checkout of neojac, under the checkout's own `jac.toml`. The search for a root stops at the runtime's directory, so a file of it has no project, and the rules it is held to are the ones a project that names none keeps ([port](port.md#the-runtime) reads it as the place it ports).
 

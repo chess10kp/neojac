@@ -36,6 +36,18 @@ function translatable. Run `neojac port tools/read.js` and open
 `.jac/port/<source filename>/` in the directory of the intended Jac output.
 One source can produce several files, including target variants.
 
+When a standalone translation needs a module that only has a draft, port saves
+the translated consumer as a draft too. It can have no unresolved calls of its
+own. Follow the dependency named in the report and complete that module first.
+Check both modules together in their intended locations before using them.
+
+For a draft meant for a non-native host, port records the host alongside the Jac
+file, for example in `read.jac.host`. Keep both files in the draft directory while
+you edit. The editor and `neojac check tools/.jac/port/read.js/read.jac` use that
+host even after the last marker is gone. The draft directory does not contain
+the project's wiring or dependencies. To run the completed module, place it in
+its intended space and check the project first.
+
 1. Follow the reported draft lines to each `__port_unresolved__` call. Its arguments
    record the source location and diagnostic code, the reason and the original lines.
    A marker can cover an enclosing statement or declaration. Check the surrounding
@@ -201,13 +213,15 @@ follow the order of the sources.
 - **A `.rs` file outside a Cargo project** is a standalone program. Its entry point runs only
   when the Jac file is the main module.
 
-How each source is read, and where its Jac goes, depends on whether it is in a project: a
-directory with a `jac.toml` above it ([Projects](projects.md)).
+For a source governed by a [project](projects.md) manifest and an `archwire.jac`, port
+can update the project's wiring and move the original source. If the project requires an archwire and lacks one, the check fails with E2231.
+Where a module can stand alone, port keeps the original and writes a
+[standalone translation](#outside-a-project).
 
 ## In a project
 
-A project's sources are read as the project builds them, and porting one moves its module from
-its language to Jac in one change.
+Port reads a wired project's sources as the project builds them and moves each module
+from its language to Jac in one change.
 
 **What a path names is what `jac.toml` says.** When a command names paths in several
 projects, each project's own manifest determines its exclusions.
@@ -381,8 +395,8 @@ The option requires `--check` and Rust sources.
 |---|---|
 | `status`, `summary` | The [outcome](#read-the-result) and counts of `complete`, `partial` and `refused` sources and `source_gaps` (unresolved source sites). |
 | `configuration` | Only with `--target`. Names the selected `target`, `skipped_checks` (currently `target-link`), `skipped_targets` and any `skipped_sources` outside the active modules in a crate directory. |
-| `ports` | Completed `source` and `out` pairs. One source can supply a module and an annex. Several sources can share an annex. |
-| `partial` | One record per draft source, with `source`, `outputs`, `preserved`, `unparseable` and `sites`. |
+| `ports` | Completed `source` and `out` pairs. When formatting produces implementation or notes files, `annexes` lists their paths. Test annexes have their own pairs and may combine several sources. |
+| `partial` | One record per draft source, with `source`, `outputs`, `preserved`, `unparseable` and `sites`. If a required module has a draft, `blocked_by` names the source holding back an otherwise translated consumer. Its `sites` is empty. |
 | `refused`, `declarations` | Source paths without a translation or draft, and TypeScript declarations kept in place, respectively. |
 | `plan` | Each step's `modules`, `files`, dependencies (`after`), whether it `ports` and whether it can go `now`. |
 | `notices`, `explain` | Additional notices when present and reuse details when requested with `--explain`. |
@@ -706,7 +720,7 @@ port: complete. 1 checked.
   project's own file, as it did from the source tree.
 - **A module imported by a file of no space** (a script outside every space and every Python
   project's tree) is refused (E4009): that file would have nothing to import.
-- **`-o` is for sources outside a project.** In one, the Jac is written beside its source.
+- **`-o` is for standalone translations.** A wired module's Jac goes beside its source.
   When `-o` names a directory, a file named on the command line goes directly into it.
   A directory named on the command line keeps the relative paths of the files inside it.
   C and C++ files outside a project import one another relative to their Jac outputs.
@@ -802,6 +816,15 @@ them, point `NEOJAC_CARRIED` at the parent of a different runtime. This restrict
 the helper scripts. Native modules such as `rt/node/embed` have their own C module tables.
 
 ## Outside a project
+
+A project that permits modules without an archwire, such as a project of
+fixtures, also supports standalone translation. Port leaves the original source in place. The nearest `jac.toml`
+above the **output** supplies the lint and formatting rules, including when you
+choose a different destination with `-o`. For example, with the clean rules, a
+function in `app/use.cpp` can produce a declaration in `app/use.jac` and a body
+in `app/impl/use.impl.jac`. Port checks the files together and refuses the
+translation if a destination is occupied. Preview the paths with
+`neojac port --check --json app/use.cpp`.
 
 A source outside any project is read as `neojac build` reads it alone, for every target neojac
 builds its language for, and its Jac is written beside it, under its name: `tools/gcd.py`

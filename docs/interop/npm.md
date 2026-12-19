@@ -1,6 +1,6 @@
 ---
 description: Using npm packages and Node's built-in modules from a native Jac program - imports by quoted name, how their names are checked from TypeScript declarations, how values cross, Node's loop, and neojac node, npm and npx.
-keywords: npm, npm package, Node.js, JsObject, JsNull, js_error, js, node:, Node-API, TypeScript declarations, js_add, js_truthy, js_item, js_method, js_iter, JsUnpack, js_array, js_invoke, js_with_length, js_promise, js_awaited, js_for_in, js_typeof, js_meta, js_global, js_set_global, js_mod, js_shl, js_band, js_new_target, js_rest, js_delete, js_prototype, js_as_method, js_arrow, js_named, js_async_generator, new.target, extends, CommonJS, require
+keywords: npm, npm package, Node.js, JsObject, JsNull, js_error, js, node:, Node-API, TypeScript declarations, js_add, js_truthy, js_item, js_method, js_iter, JsUnpack, js_array, js_object, js_invoke, js_with_length, js_promise, js_awaited, js_for_in, js_typeof, js_meta, js_global, js_set_global, js_mod, js_shl, js_band, js_new_target, js_rest, js_delete, js_prototype, js_as_method, js_arrow, js_named, js_async_generator, new.target, extends, CommonJS, require
 ---
 # npm and Node
 
@@ -691,6 +691,7 @@ of the host's global object. For a missing property, `globalThis.status` gives
 | `js_same(a, b)`, `js_loose_eq(a, b)` | `a === b`; `a == b`, JavaScript's own loose equality (`not js_loose_eq(a, b)` is `a != b`) |
 | `js_in(key, object)` | JavaScript's `key in object` includes inherited properties. It evaluates the key expression first and the object second, then converts the key. A proxy can intercept the lookup with its `has` trap. |
 | `js_instanceof(value, ctor)` | JavaScript's `value instanceof ctor`. The right operand can supply `Symbol.hasInstance`. A Jac function crosses as its JavaScript function, so an arrow without a prototype throws when tested against an object. In native code, a Jac class as `ctor` checks membership in that class or a subclass. This also works through a variable or a function argument. |
+| `js_object(("id", n), (key, value))` | Creates a JavaScript object with an own data property for each pair. A symbol stays a symbol. The key `"__proto__"` creates a property. Use `js_proto` to change the prototype. A JS space emits pair literals directly as an object literal. |
 | `js_array(items)` | JavaScript's own array of `items`, which crosses to JavaScript as itself, not as a copy as a Jac list does; natively a `JsObject` |
 | `js_array_append(a, value)` | Defines a new own element at the end of the JavaScript array. An inherited setter for that index never runs. |
 | `js_array_extend(a, source)` | Reads the source iterator once in order and defines each value at the end of the array. Spreading a sparse array reads each missing slot as a value. |

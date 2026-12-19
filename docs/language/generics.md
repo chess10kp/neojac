@@ -86,6 +86,10 @@ with entry {
 - **A call finds its type arguments from its arguments' types.**
   `first([3, 4])` is a call with `T` as `int`, so its result is an `int`
   and `+ 1` is checked as an int's.
+  A parameter of type `Box[T] | None` infers `T` as `int` from an argument
+  of type `Box[int] | None`, even when that argument comes directly from
+  another generic call. The inference uses the type of the expression, so
+  it works when the value happens to be `None`.
 - **A result that is a union naming `T` is that union of the call's `T`**:
   `def mid[T](xs: list[T]) -> T | float` gives an `int | float` of ints. A
   type named twice is named once, so of floats its result is a `float`.

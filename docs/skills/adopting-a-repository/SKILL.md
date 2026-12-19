@@ -207,7 +207,9 @@ Follow the plan's order, with each module after the project modules it imports. 
 JSON `status` (`complete`, `partial` or `failed`). For a partial translation, inspect each
 entry in `partial` for its `source`, `outputs` and `preserved` value. Its `sites` give
 the original code, the reason for each unresolved translation and the `locations`
-in the draft. The preview writes no draft.
+in the draft. If `blocked_by` names a dependency, finish that draft first. Even a
+draft with no unresolved sites can need a module that has yet to pass its checks.
+The preview writes no draft.
 
 When a port exits with status 3, keep using the original source. Review the drafts
 under `.jac/port/<source filename>/` in the output directory. Port preserves your edits.
