@@ -1,4 +1,5 @@
-"""The app's plan as its build wrote it: spaces, pages, remotes, window and data, and the host a plugin is opened with."""
+"""The app's plan as its build wrote it: spaces, pages, remotes, window and data, and
+the host a plugin is opened with."""
 
 import json;
 import os;

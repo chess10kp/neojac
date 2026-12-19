@@ -1,4 +1,5 @@
-"""A node space run inside the app's program on neojac's Node: its bundle loaded, its calls carried in process, its jobs."""
+"""A node space run inside the app's program on neojac's Node: its bundle loaded, its
+calls carried in process, its jobs."""
 
 import threading;
 import from "node:module" { createRequire }

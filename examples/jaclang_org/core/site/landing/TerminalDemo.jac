@@ -1,4 +1,5 @@
-"""An animated terminal that types out `jac create` and `jac scale deploy` with their output, over and over."""
+"""An animated terminal that types out `jac create` and `jac scale deploy` with their
+output, over and over."""
 
 glob _SCRIPT: list[dict[str, any]] = [
     {"k": "cmd", "t": "jac create trailmate --use jac-shadcn"},

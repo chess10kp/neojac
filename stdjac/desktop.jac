@@ -1,4 +1,5 @@
-"""`show()`: an app's page in a window of its own, with the app's server started as a program beside it."""
+"""`show()`: an app's page in a window of its own, with the app's server started as a
+program beside it."""
 
 import os;
 import socket;
@@ -39,4 +40,6 @@ def ended(app: str, status: int);
 def again_here;
 
 glob _shown: list[bool] = [],
-     _window_host: bool = register_window_host(WindowHost(show=lambda (path: str) { show(path); }));
+     _window_host: bool = register_window_host(
+         WindowHost(show=lambda (path: str) { show(path); })
+     );

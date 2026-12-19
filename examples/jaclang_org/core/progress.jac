@@ -1,4 +1,5 @@
-"""A job's progress as a page shows it: its phase, the state of each step, and the last lines of its log."""
+"""A job's progress as a page shows it: its phase, the state of each step, and the last
+lines of its log."""
 
 glob LOG_DEPTH: int = 6;
 

@@ -1,4 +1,5 @@
-"""The `transport` contract: `Transport`, which sends a `Request` to another app and answers those that come to this one."""
+"""The `transport` contract: `Transport`, which sends a `Request` to another app and
+answers those that come to this one."""
 
 import json;
 import from common.contract { Host }

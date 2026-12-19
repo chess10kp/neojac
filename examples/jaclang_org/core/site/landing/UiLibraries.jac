@@ -1,8 +1,17 @@
-"""The tech demo's section of one Jac component running live under React, and under Preact and Solid in frames."""
+"""The tech demo's section of one Jac component running live under React, and under
+Preact and Solid in frames."""
 
 glob FRAMES: list[dict[str, str]] = [
-    {"name": "Preact", "src": "/demos/preact/", "note": "re-renders, on its own runtime"},
-    {"name": "Solid", "src": "/demos/solid/", "note": "fine-grained: the component runs once"},
+    {
+        "name": "Preact",
+        "src": "/demos/preact/",
+        "note": "re-renders, on its own runtime",
+    },
+    {
+        "name": "Solid",
+        "src": "/demos/solid/",
+        "note": "fine-grained: the component runs once",
+    },
 ];
 
 def:pub UiLibraries -> JsxElement;

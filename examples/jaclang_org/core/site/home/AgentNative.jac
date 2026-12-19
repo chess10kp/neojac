@@ -1,4 +1,5 @@
-"""The home page's agents section: a function, an object and a walker each made an LLM agent, and a walker's diagram."""
+"""The home page's agents section: a function, an object and a walker each made an LLM
+agent, and a walker's diagram."""
 
 glob _FN_LINES: list[str] = [
          "enum Priority { LOW, MEDIUM, HIGH, URGENT }",

@@ -1,4 +1,5 @@
-"""The page a waiting program is signed in from: the reader signs in, then allows or refuses that program by its code."""
+"""The page a waiting program is signed in from: the reader signs in, then allows or
+refuses that program by its code."""
 
 import from "@jac/runtime" {
     RemoteError,

@@ -1,4 +1,5 @@
-"""Jac source as highlighted lines: a token's span, lines with numbers and a marked range, and a titled code window."""
+"""Jac source as highlighted lines: a token's span, lines with numbers and a marked
+range, and a titled code window."""
 
 def:pub TokenSpan(tk: Token) -> JsxElement;
 

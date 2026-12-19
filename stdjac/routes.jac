@@ -1,4 +1,5 @@
-"""`@restspec` routes: each function's method and path, its arguments read from a request, and its result as the answer."""
+"""`@restspec` routes: each function's method and path, its arguments read from a
+request, and its result as the answer."""
 
 import json;
 import urllib.parse;

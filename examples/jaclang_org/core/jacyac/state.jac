@@ -1,4 +1,5 @@
-"""JacYac's whole client state as one hook: the feed, profiles, channels, trending tags, and each action's server call."""
+"""JacYac's whole client state as one hook: the feed, profiles, channels, trending tags,
+and each action's server call."""
 
 import from "@jac/runtime" {
     __getLocalStorage,

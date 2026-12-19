@@ -1,4 +1,5 @@
-"""`schedule` kept by a thread of its own, which hands each function that is due to the program's loop to run."""
+"""`schedule` kept by a thread of its own, which hands each function that is due to the
+program's loop to run."""
 
 import threading;
 import time;
@@ -14,4 +15,6 @@ obj LoopSchedule(Scheduler) {
 
 def run_once(s: Scheduled);
 def turn_of(s: Scheduled, waiting: list[bool], at: int) -> Callable[[], None];
-def keep_time(work: list[Scheduled], on_loop: Callable[[Callable[[], None]], None], tick: float);
+def keep_time(
+    work: list[Scheduled], on_loop: Callable[[Callable[[], None]], None], tick: float
+);

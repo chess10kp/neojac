@@ -1,4 +1,5 @@
-"""A BM25 search over docs pages, split at their headings, and tutorials, with the excerpt around a query's terms."""
+"""A BM25 search over docs pages, split at their headings, and tutorials, with the
+excerpt around a query's terms."""
 
 import math;
 import os;

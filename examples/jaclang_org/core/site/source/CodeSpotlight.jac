@@ -1,4 +1,5 @@
-"""A window onto a span of the site's own source found by an anchor string, scrolled back to its highlight when left idle."""
+"""A window onto a span of the site's own source found by an anchor string, scrolled
+back to its highlight when left idle."""
 
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { ArrowUpRight01Icon }

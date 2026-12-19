@@ -1,4 +1,5 @@
-"""The `store` contract: `Store`, which keeps a space's graph as `Row`s of nodes and edges, its roots, and changes by mark."""
+"""The `store` contract: `Store`, which keeps a space's graph as `Row`s of nodes and
+edges, its roots, and changes by mark."""
 
 import from common.contract { Host }
 

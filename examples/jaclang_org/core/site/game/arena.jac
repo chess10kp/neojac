@@ -1,4 +1,5 @@
-"""Rocket Arena's frame in wasm: input sampled, the simulation stepped, the world and HUD drawn; score, health and deaths."""
+"""Rocket Arena's frame in wasm: input sampled, the simulation stepped, the world and
+HUD drawn; score, health and deaths."""
 
 obj RenderView {
     has cmd: &Cmd,

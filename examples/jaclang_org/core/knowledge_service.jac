@@ -1,4 +1,5 @@
-"""The knowledge space's timers and API: the docs repository refreshed, and ninjaclaw's jobs run, swept and promoted."""
+"""The knowledge space's timers and API: the docs repository refreshed, and ninjaclaw's
+jobs run, swept and promoted."""
 
 import logging;
 import os;

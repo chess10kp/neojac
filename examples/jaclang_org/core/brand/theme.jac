@@ -1,4 +1,5 @@
-"""The light or dark theme a component is drawn in, kept in local storage and switched for every listener at once."""
+"""The light or dark theme a component is drawn in, kept in local storage and switched
+for every listener at once."""
 
 import from "@jac/runtime" { __getLocalStorage, __setLocalStorage }
 

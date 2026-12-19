@@ -1,4 +1,5 @@
-"""JacYac's Explore tab: every profile with its bio, and a Follow or Unfollow button on each."""
+"""JacYac's Explore tab: every profile with its bio, and a Follow or Unfollow button on
+each."""
 
 import from "lucide-react" { Users }
 

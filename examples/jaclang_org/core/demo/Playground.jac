@@ -1,4 +1,5 @@
-"""The UI demo: state, a derived value, an effect, a list, a custom hook and a server call, in a named UI library."""
+"""The UI demo: state, a derived value, an effect, a list, a custom hook and a server
+call, in a named UI library."""
 
 obj Tally {
     has total: int,

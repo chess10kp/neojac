@@ -1,4 +1,5 @@
-"""A space's pages and files answered by path, from a directory or carried in the program, and written out to one."""
+"""A space's pages and files answered by path, from a directory or carried in the
+program, and written out to one."""
 
 import os;
 import urllib.parse;

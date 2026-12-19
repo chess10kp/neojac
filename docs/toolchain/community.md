@@ -1,6 +1,6 @@
 ---
-description: Find shared Jac projects, remix a version with attribution, offer changes and browse published apps.
-keywords: neojac explore, neojac clone, lineage, share, projects, neojac apps, download, saved, remix, Git
+description: Find shared Jac projects, fork a version with attribution, offer changes and browse published apps.
+keywords: neojac explore, neojac clone, lineage, share, projects, neojac apps, download, saved, fork, Git
 ---
 # Sharing and discovery
 
@@ -10,7 +10,7 @@ can play, open or download. You can [publish](publish.md) without sharing your s
 ## Save a repository
 
 Run `neojac login`, then open a project with a committed `jac.toml` at the Git root.
-In Desktop, choose **Repo → Overview → Save to Neojac**. To work in the terminal, use
+In Desktop, choose **Repo → Project → Save to Neojac**. To work in the terminal, use
 the repository commands from that folder.
 
 ```sh
@@ -57,7 +57,7 @@ has shared one.
 Use **Code only** to read long lines, then **Show diagram** to return to the split view.
 Select a line number or focus the code and use the up and down arrows to select a line.
 Choose **Copy link** to share that place in that version.
-**Remix in Desktop** opens a local copy at the selected line after you choose a folder.
+**Open in Neojac** opens a local copy at the selected line after you choose a folder.
 
 When you share a version, Neojac builds its diagrams locally from the committed project.
 The public reader uses those diagrams and reads the committed files. It does not need a
@@ -67,7 +67,7 @@ Versions shared without diagrams still have **Files**. Share a new version with 
 
 ## Start with a project
 
-Choose **Remix in Desktop** on a project page to review that version and choose a local
+Choose **Open in Neojac** on a project page to review that version and choose a local
 folder. If your browser has no registered Neojac handler, open **Clone options, history
 and license** and choose **Copy project ID**. Paste it in **Explore projects** in Desktop.
 
@@ -76,7 +76,7 @@ listing name from the search results.
 
 ```sh
 neojac explore "multiplayer"
-neojac explore --creator river --order remixes
+neojac explore --creator river --order forks
 neojac projects info river/arena
 neojac projects source river/arena@3
 neojac projects source river/arena@3 jac.toml
@@ -97,6 +97,11 @@ Review downloaded code before building or running it.
 
 ## Share your work
 
+In Desktop, open **Repo → Share project**. The next share updates the same listing.
+Use a different listing slug only to start a separate project. Set your public name in
+the developer dashboard. **Manage** lets you list a release publicly or make it unlisted
+without creating a version. Unlisted releases remain available to anyone with the link.
+
 [Sign in](publish.md#signing-in), review your Git history for private data, and choose a license
 that permits your use. Only committed work on the current branch is shared. The platform
 records the original version and verifies that its commit is in your history.
@@ -109,7 +114,7 @@ neojac projects
 ```
 
 The first share command stops with the terms link. Use `--agree` after reviewing it.
-Use the same name to share a new version. Use `--offer` on a public remix to tell the original
+Use the same name to share a new version. Use `--offer` on a public fork to tell the original
 creator about it. Incoming offers appear in `neojac projects`.
 
 Use `--private` to keep the project in your account or `--unlisted` to let anyone with the ID

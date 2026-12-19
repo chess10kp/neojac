@@ -1,4 +1,5 @@
-"""What the signing pages share: a failure's reason in words, a line said to the reader, the token a mailed link carries."""
+"""What the signing pages share: a failure's reason in words, a line said to the reader,
+the token a mailed link carries."""
 
 import from "@jac/runtime" { RemoteDecodeError, RemoteUnavailable }
 

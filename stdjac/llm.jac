@@ -1,4 +1,5 @@
-"""`by llm()`: the model the bound `llm` plugin answers with, asked in rounds of tool calls, with its usage reported."""
+"""`by llm()`: the model the bound `llm` plugin answers with, asked in rounds of tool
+calls, with its usage reported."""
 
 import json;
 import time;
@@ -53,7 +54,8 @@ obj LLM(By, ByStreams, ByChooser) {
     def choose(choice: ByChoice) -> list[int];
     def answer(call: ByCall, live: bool) -> Iterator[ByEvent];
     def run_tool(named: dict[str, ByTool], u: Part) -> tuple[Part, Shown | None];
-    def run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown | None]];
+    def run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown
+        | None]];
 }
 
 def llm(

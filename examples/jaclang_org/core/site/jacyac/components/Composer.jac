@@ -1,4 +1,5 @@
-"""The post composer: an avatar, a text box, a ring counting down the characters left, and the post button."""
+"""The post composer: an avatar, a text box, a ring counting down the characters left,
+and the post button."""
 
 def:pub Composer(
     avatar: str,

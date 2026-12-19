@@ -1,4 +1,5 @@
-"""The signed-in session as a hook: who is signed in, signing in and out, and the error a sign-in gave."""
+"""The signed-in session as a hook: who is signed in, signing in and out, and the error
+a sign-in gave."""
 
 import from "@jac/runtime" {
     RemoteRejected,

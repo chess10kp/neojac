@@ -1,4 +1,5 @@
-"""The home page's readable-tiers section: wiring, declarations and bodies, each quoted from this repository."""
+"""The home page's readable-tiers section: wiring, declarations and bodies, each quoted
+from this repository."""
 
 glob _ARCH_LINES: list[str] = [
          "graph import {",
@@ -35,14 +36,24 @@ glob _ARCH_LINES: list[str] = [
          "}",
      ],
      _SCOPES: list[dict[str, str]] = [
-         {"tier": "1", "name": "Wiring", "scope": "one file for the whole project", "width": "14%"},
+         {
+             "tier": "1",
+             "name": "Wiring",
+             "scope": "one file for the whole project",
+             "width": "14%",
+         },
          {
              "tier": "2",
              "name": "Declarations",
              "scope": "every module's types and signatures",
              "width": "46%",
          },
-         {"tier": "3", "name": "Implementations", "scope": "every body", "width": "100%"},
+         {
+             "tier": "3",
+             "name": "Implementations",
+             "scope": "every body",
+             "width": "100%",
+         },
      ];
 
 def:pub ScopeBars -> JsxElement;

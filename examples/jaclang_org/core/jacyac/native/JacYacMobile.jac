@@ -1,4 +1,5 @@
-"""The phone app's root: sign-in until signed in, then the header, an error banner, the active tab's screen, the tab bar."""
+"""The phone app's root: sign-in until signed in, then the header, an error banner, the
+active tab's screen, the tab bar."""
 
 import from "@jac/mobui" {
     View,

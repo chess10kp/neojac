@@ -1,4 +1,5 @@
-"""Semantic versions: parsing, ordering, and ranges (`^`, `~`, comparators) as sets of versions."""
+"""Semantic versions: parsing, ordering, and ranges (`^`, `~`, comparators) as sets of
+versions."""
 
 import re;
 
@@ -52,7 +53,13 @@ obj Interval {
     def is_empty -> bool;
 }
 
-glob NO_KEY: tuple[int, int, int, int, tuple[tuple[int, int, str], ...]] = (0, 0, 0, 0, ());
+glob NO_KEY: tuple[int, int, int, int, tuple[tuple[int, int, str], ...]] = (
+    0,
+    0,
+    0,
+    0,
+    (),
+);
 
 def _lo_key(
     b: Bound

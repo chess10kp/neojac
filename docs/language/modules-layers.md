@@ -156,7 +156,8 @@ graph import {
   is a box that says what language it is in, and has none to write. An edge rule's is its
   author's to give.
 - **Its first paragraph is its summary**: the lines up to the first blank line, joined into one.
-  It is 120 characters at most (E2373). It is what the box shows in
+  Each source line fits in 88 columns, including indentation and quotes (W3058).
+  The summary is 120 characters at most (E2373). It is what the box shows in
   [`neojac arch`](../toolchain/arch.md) and [`neojac code`](../toolchain/code.md).
 - **What follows a blank line is Markdown**, and has no limit. `neojac code` shows it where the
   summary leaves off ([The picture and the code](../toolchain/code.md#the-picture-and-the-code)).

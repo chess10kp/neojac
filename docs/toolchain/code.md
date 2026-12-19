@@ -530,10 +530,7 @@ opens [the welcome](#the-welcome-no-project) and no project.
   - **From the keyboard,** Enter on a box opens it, or chooses it where it does not open, and
     Space chooses it.
 - **The picture's bar**, above the crumbs, holds what the picture shows: **Layers** and
-  **Spaces**, the profile, **Words** and **Holds**, **Trace**, **Weights** and **Changes**. The
-  cards Trace and Weights open, and the card of a layer that is opened or chosen, stand at the
-  picture's upper left under it, and the picture is fitted again beside them where the window has
-  the room.
+  **Spaces**, the profile and **Changes**. Layer details sit inside the canvas.
 - **The picture is a canvas.** A drag moves it, and so do the wheel and two fingers on a trackpad;
   a pinch, or the wheel with Ctrl or Cmd held, zooms where the pointer is. At the lower right,
   `−` and `+` zoom, the percentage fits the picture so that it reads (a tall one to its width),
@@ -562,33 +559,12 @@ opens [the welcome](#the-welcome-no-project) and no project.
   declaration.
 - **Layers and Spaces** switch the view, in a project of more than one space, and a project
   with profiles has a list of them.
-- **Words and Holds** say what a layer's box shows, where a box of the picture has a
-  [docstring](../language/modules-layers.md#what-a-box-says-it-is-for): **Words** what each layer
-  is for, its summary, and **Holds** what each holds. A module's box shows its summary either way.
-  The choice is in the address (`say=members` for Holds).
-- **Resting the pointer on a box** lights it, the boxes an arrow joins it to and those arrows.
-  Where its docstring says more than the box shows, a card under the box says it: the summary
-  and the paragraph after it, for a box that shows its summary alone, and for a layer that lists
-  what it holds under **Holds**.
+- **Layer summaries** appear in the diagram. Hover over a layer or focus it with the
+  keyboard to see its contents.
 - **A layer opened says what it is for**: where it has a docstring, a card holds its name, its
   summary and the rest of the docstring as Markdown, which **Less** folds and **More** opens
   again. A layer that is chosen takes the card's place until nothing is chosen.
-- **Trace** follows the wires from a box. Pressed, a click on a box traces it in place of choosing
-  it, and a click with Shift held does so whether Trace is pressed or not.
-  - **One box:** what it provides to, or with **Takes from** what it takes from, directly or
-    through others. The card lists each box reached, with how many arrows away it is and, for a
-    box of several modules, how many of them are reached, and counts the modules reached outside
-    the picture.
-  - **A second box:** the way between the two, by the shortest chain of wires, in whichever
-    direction one exists. The card lists each wire on the way, in order, with the names it
-    carries, and a click on one shows it in `archwire.jac`.
-  - **Draw only these**, on until it is taken off, draws only the boxes and arrows traced; off,
-    the whole picture is drawn with them lit. Escape takes back the second box, then the first,
-    then puts Trace away. The trace is in the address (`trace=`, `to=`, `reach=up`, `all=1`).
-- **Weights** draws each arrow as thick as the number of names it carries, and opens a card that
-  lists every box with the names it provides and how many boxes it provides them to, and the
-  names it takes and how many boxes it takes them from. **Provides** and **Takes** sort the list,
-  and a click on a box shows it in the picture. The address keeps it (`weigh=1`).
+- Thicker arrows carry more distinct names. Select a wire to inspect them.
 - **Changes** always carries the lines added and removed since the revision it compares with,
   whatever is shown. Pressed, it marks [what has changed](arch.md#what-has-changed---diff) on the
   picture. Hover over **Changes** to see the comparison point and file count. The code pane
@@ -697,11 +673,19 @@ beside it. The pane that lists the sessions stays where it is. The address keeps
 
 ## The repository
 
-**Repo** shows the project's git repository in place of the picture and the conversation beside
-it: what is changed here, its history and its branches, and what the host of its remote holds of
-it, the pull requests, the issues and the workflow runs. The host is GitHub, or a GitHub
-Enterprise server. The pane that lists the sessions stays where it is. The address keeps the view
-(`stage=repo`) and the tab shown in it (`repo=changes`).
+**Repo** opens on **Changes** alongside the conversation and terminal. Select **Settings →
+Open projects in → Repo** to make it your starting view. Use **Project** for storage,
+**History** for past revisions and **Branches** for branches and stashes.
+
+When the project has a GitHub remote, **Pull requests**, **Issues** and **Actions**
+appear in Repo. Sign in to GitHub when prompted. If the repository has issues disabled,
+Repo hides **Issues**. You can [connect a remote](#saving-and-sharing-a-repository)
+from **Project**.
+
+Changes refresh while you work. Select **All changes** to leave a file or module.
+Review history and draft a message during a turn. Staging, committing, discarding and
+stashing wait until the agent finishes. **Stash all** includes untracked files, even
+outside a filtered view. Commit messages survive tab changes.
 
 Everything it does to the repository is a command of [`neojac git`](git.md) run in the project,
 and what the command said is shown when it is refused. It starts no `git` and no `gh` of the
@@ -715,8 +699,8 @@ revert that stopped part way is said there, with **Go on** and **Abort**.
 
 | Tab | Shows, and does |
 |---|---|
-| **Overview** | [Save or share a repository](#saving-and-sharing-a-repository), inspect the project architecture and see the current branch. When connected to GitHub, review pull requests, assigned issues and runs on this branch |
 | **Changes** | The files staged, changed, not tracked and in conflict, each with the lines it adds and takes away, and the change of the one chosen. A file, a module, a layer or all listed files can be staged and unstaged, a change is discarded, the changes are stashed. **Commit** makes a commit of what is staged with what you wrote (Ctrl or Cmd with Enter does too), and **Amend** changes the last one |
+| **Project** | [Save or share a repository](#saving-and-sharing-a-repository), see the current branch and manage storage. With a GitHub remote, review pull requests, assigned issues and runs on this branch |
 | **History** | The commits of every branch, or of this one, newest first, each with the branches and tags at it, narrowed by text in their messages. A commit chosen shows its message and what it changed, file by file |
 | **Branches** | The branches, each with what it follows and how far apart they are: one is switched to, made (**New**), merged into this one, and deleted, one whose commits are nowhere else only by **Delete unmerged**. Below them the stashes (**Apply**, **Drop**), the work trees, the remote branches and the tags |
 | **Pull requests** | The host's pull requests, filtered as the host filters them (`is:open author:@me`). One opened shows its conversation, its review threads, its checks and its files as patches. It is commented on, reviewed (a click on a line of a patch writes a comment there; **Approve**, **Request changes** or **Send as comments** sends them as one review), its threads answered and resolved, its branch updated, and it is made a draft or ready, merged, closed and opened again. **Check out** fetches its branch and goes to it. **Architecture** shows the changes since the common ancestor. If the revisions are missing locally, **Fetch for review** gets them without switching branches. **New** opens one for this branch |
@@ -725,16 +709,15 @@ revert that stopped part way is said there, with **Go on** and **Abort**.
 
 ### Review changes on the architecture
 
-**Overview** shows the working tree on [the project diagram](#the-picture-and-the-code).
+**Changes** shows the working tree on [the project diagram](#the-picture-and-the-code).
 Choose a file to open its change. In **Changes**, choose a layer or module to narrow the
-file list. The project name above the diagram restores the whole list. **Stage shown** and
+file list. Select **All changes** to restore the whole list. **Stage shown** and
 **Unstage shown** affect only the files listed in that group. **Commit** includes everything
 staged, including files outside the current selection.
 
 Select a connection to inspect it. Expand the changed wires to see which names were added
-or removed. **Overview** opens the diagram at actual size. Scroll to explore it or
-choose **Fit diagram** to see it all at once. **Actual size** restores the scrollable
-view. **Open in Code** takes the selected revision and focus to the source view.
+or removed. Choose **Actual size** to scroll through the diagram and **Fit diagram**
+to see the whole picture. **Open in Code** takes the selected revision and focus to the source view.
 
 - In **History**, select a commit or use the slider to move through the listed commits.
   The diagram compares a commit with its first parent.
@@ -791,7 +774,7 @@ each tab that asks the host shows **Sign in** in place of what it would show.
   ([Signing in to a server](git.md#signing-in-to-a-server)): once signed in, **Push**, **Pull**
   and **Fetch**, and `neojac git push` in a terminal, need nothing more. A transfer the host
   refuses for want of a sign-in shows the same card.
-- **Sign out**, under the name signed in on the Overview, forgets it.
+- **Sign out**, under your account name in **Project**, forgets it.
 - **An organization that asks for its single sign-on** refuses a sign-in that has not been through
   it. The view then shows **Single sign-on** with the address the host gave: **Open its single
   sign-on** opens it, and **Check again** reads once it is done. **Sign in again** forgets the
@@ -805,13 +788,13 @@ them as git's own (`user.name` and `user.email`, for every repository of yours) 
 
 ### Saving and sharing a repository
 
-On **Repo → Overview**, choose **Save to Neojac** to save the committed branch to your
+On **Repo → Project**, choose **Save to Neojac** to save the committed branch to your
 developer account. You can also select **Connect GitHub** to sign in and create a repository
 under your account or organization. Review the owner, name and visibility before choosing
 **Create and push**. To use an existing repository, connect its Git URL and review the
 destination before pushing. A push to a public GitHub repository is public on GitHub.
 
-Use **Share** in the top bar to release a specific version of the project. Use **Publish**
+Use **Repo → Share project** to share a committed version. Use **Repo → Publish app**
 to distribute an app built from it. See [Sharing and discovery](community.md) and
 [Publishing](publish.md) for visibility options and how to prepare a draft.
 
@@ -1437,7 +1420,7 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 
 | Function | Asks for |
 |---|---|
-| `picture(focus, view, profile, diff, base, at, trace, goal, up, whole, members)` | The picture, with the project's name and stamp. With `trace`, a box's id, what it reaches (what it takes from, with `up`), or with `goal` the way to that box, and the picture of those boxes alone unless `whole`; with `members`, each layer's box lists what it holds in place of its summary |
+| `picture(focus, view, profile, diff, base, at)` | The picture with layer summaries, contents, project name and stamp |
 | `source(file, line, diff, base, at)` | A file's lines |
 | `find(q)` | What a word names |
 | `stamp(client)` | The number that changes when the project's files do |

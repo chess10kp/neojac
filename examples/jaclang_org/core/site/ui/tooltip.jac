@@ -1,4 +1,5 @@
-"""Tooltip parts over Radix's: the provider, the tooltip, its trigger and its content."""
+"""Tooltip parts over Radix's: the provider, the tooltip, its trigger and its
+content."""
 
 import from "radix-ui" { Tooltip as TooltipPrimitive }
 

@@ -1,4 +1,5 @@
-"""The docs tree drawn as a small SVG graph, animating the path from the root to the page being read."""
+"""The docs tree drawn as a small SVG graph, animating the path from the root to the
+page being read."""
 
 glob ROW_H: float = 16.0,
      COL_W: float = 44.0,

@@ -1,22 +1,25 @@
-"""Form field parts: sets, legends, groups, a field in three orientations, its label and description, and its errors."""
+"""Form field parts: sets, legends, groups, a field in three orientations, its label and
+description, and its errors."""
 
 import from "react" { useMemo }
 import from "class-variance-authority" { cva }
 
 glob _fieldVariants: any = cva(
-    "data-[invalid=true]:text-destructive gap-2 data-[invalid=true]:text-destructive gap-2 "
-    "group/field flex w-full",
+    "data-[invalid=true]:text-destructive gap-2 data-[invalid=true]:text-destructive "
+    "gap-2 group/field flex w-full",
     {
         "variants": {
             "orientation": {
-                "vertical": "data-[invalid=true]:text-destructive gap-2-orientation-vertical "
-                    "flex-col *:w-full [&>.sr-only]:w-auto",
-                "horizontal": "data-[invalid=true]:text-destructive gap-2-orientation-horizontal "
-                    "flex-row items-center *:data-[slot=field-label]:flex-auto "
+                "vertical": "data-[invalid=true]:text-destructive "
+                    "gap-2-orientation-vertical flex-col *:w-full [&>.sr-only]:w-auto",
+                "horizontal": "data-[invalid=true]:text-destructive "
+                    "gap-2-orientation-horizontal flex-row items-center "
+                    "*:data-[slot=field-label]:flex-auto "
                     "has-[>[data-slot=field-content]]:items-start "
                     "has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
-                "responsive": "data-[invalid=true]:text-destructive gap-2-orientation-responsive "
-                    "flex-col *:w-full [&>.sr-only]:w-auto @md/field-group:flex-row "
+                "responsive": "data-[invalid=true]:text-destructive "
+                    "gap-2-orientation-responsive flex-col *:w-full "
+                    "[&>.sr-only]:w-auto @md/field-group:flex-row "
                     "@md/field-group:items-center @md/field-group:*:w-auto "
                     "@md/field-group:*:data-[slot=field-label]:flex-auto "
                     "@md/field-group:has-[>[data-slot=field-content]]:items-start "

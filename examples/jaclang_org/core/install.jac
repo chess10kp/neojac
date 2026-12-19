@@ -1,4 +1,5 @@
-"""The install script served at /install.sh: fetched from the Jac repository, cached on disk, fetched again when stale."""
+"""The install script served at /install.sh: fetched from the Jac repository, cached on
+disk, fetched again when stale."""
 
 obj InstallStatus {
     has updated: bool = False,
@@ -35,7 +36,12 @@ def looks_like_script(text: str) -> bool;
 def _fetch_script -> str | None;
 
 def _write_cache(text: str);
-@restspec(method=HTTPMethod.GET, path="/install.sh", produces="text/x-shellscript", envelope=False)
+@restspec(
+    method=HTTPMethod.GET,
+    path="/install.sh",
+    produces="text/x-shellscript",
+    envelope=False,
+)
 def:pub install_sh -> str;
 
 def:pub ensure_install -> InstallStatus;

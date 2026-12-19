@@ -1,4 +1,5 @@
-"""`@limit` and `consume_limit`: uses of a function counted against its limit through the bound `limits` plugin."""
+"""`@limit` and `consume_limit`: uses of a function counted against its limit through
+the bound `limits` plugin."""
 
 import from jaclang.comptime { note, noted }
 import from limits.contract { Limits }

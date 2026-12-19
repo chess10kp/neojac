@@ -1,4 +1,5 @@
-"""Where the hosts of a space, of the window and of the server register, so that the app's program finds each."""
+"""Where the hosts of a space, of the window and of the server register, so that the
+app's program finds each."""
 
 import from schedule.contract { Scheduled }
 
@@ -9,7 +10,8 @@ obj:pub SpaceHost {
             list[str],
             Callable[[str, bytes, str, bool], tuple[int, bytes]],
         ], list[Scheduled]],
-        job: Callable[[str, str, str, any, Callable[[str, str], None]], any] | None = None;
+        job: Callable[[str, str, str, any, Callable[[str, str], None]], any]
+            | None = None;
 }
 
 obj:pub WindowHost {

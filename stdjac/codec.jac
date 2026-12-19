@@ -1,4 +1,5 @@
-"""Values encoded as JSON and decoded by their type: objects, lists, tuples, dicts, and what is kept or sent."""
+"""Values encoded as JSON and decoded by their type: objects, lists, tuples, dicts, and
+what is kept or sent."""
 
 import from jaclang.comptime {
     fields,

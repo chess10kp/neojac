@@ -1,4 +1,5 @@
-"""JacYac's Channels tab: the channels with create, join and leave, and a chosen channel's posts and composer."""
+"""JacYac's Channels tab: the channels with create, join and leave, and a chosen
+channel's posts and composer."""
 
 import from "lucide-react" { Hash, Users, Plus, ArrowLeft }
 

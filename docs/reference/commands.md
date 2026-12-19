@@ -512,6 +512,59 @@ neojac login [<address>] [<option>...]
 
 Its guide: [toolchain/publish](../toolchain/publish.md) (`neojac docs toolchain/publish`).
 
+### `neojac repo`
+
+Show storage and branch status for this project.
+
+```sh
+neojac repo [<option>...]
+neojac repo <action> [<argument>...]
+```
+
+Every action accepts `--json`.
+
+| Action | What it does |
+|---|---|
+| `neojac repo list` | List your stored repositories |
+| `neojac repo connect <provider>` | Save the committed branch on Neojac or its GitHub remote |
+| `neojac repo push` | Save the current branch to its connected repository |
+| `neojac repo pull` | Fast-forward from the connected repository |
+| `neojac repo clone <name> <directory>` | Clone a stored repository into a new directory |
+
+| Options for `neojac repo` | What it does |
+|---|---|
+| `--json` | Print machine-readable JSON |
+
+| Options for `neojac repo connect` | What it does |
+|---|---|
+| `--as <name>` | Repository name |
+| `--move` | Replace this project’s storage provider after syncing |
+
+| Options for `neojac repo clone` | What it does |
+|---|---|
+| `--branch <name>` | Branch to check out |
+
+Its guide: [toolchain/community](../toolchain/community.md) (`neojac docs toolchain/community`).
+
+### `neojac draft`
+
+Review or edit a local sharing draft.
+
+```sh
+neojac draft [<target>] [<option>...]
+```
+
+| Option | What it does |
+|---|---|
+| `--json` | Print machine-readable JSON |
+| `--title <title>` | Display title |
+| `--about <text>` | Short description |
+| `--tags <tags>` | Comma-separated tags |
+| `--cover <path>` | Project-relative PNG cover image, up to 2 MiB |
+| `--notes <text>` | Release notes |
+
+Its guide: [toolchain/community](../toolchain/community.md) (`neojac docs toolchain/community`).
+
 ### `neojac account`
 
 Show your developer account and sharing terms.
@@ -561,11 +614,11 @@ neojac explore [<query>] [<option>...]
 | `--creator <name>` | Show one creator |
 | `--tag <tag>` | Filter by tag |
 | `--page <number>` | Page number starting at 1 |
-| `--order <order>` | new, opened or remixes |
+| `--order <order>` | new, opened or forks |
 
 | Example | What it does |
 |---|---|
-| `neojac explore --order remixes` | Browse frequently remixed projects |
+| `neojac explore --order forks` | Browse frequently forked projects |
 
 Its guide: [toolchain/community](../toolchain/community.md) (`neojac docs toolchain/community`).
 
@@ -648,7 +701,7 @@ neojac share --agree --license <license> [<option>...]
 | `--unlisted` | Only accessible by link |
 | `--agree` | Accept the current sharing terms |
 | `--private` | Only available to your account |
-| `--offer` | Offer this remix to the original creator |
+| `--offer` | Offer this fork to the original creator |
 | `--license <license>` | License for this version of the source |
 
 Review all committed history for private data. Omit --agree to see the terms URL.
@@ -737,7 +790,7 @@ Every action accepts `--json`.
 | `--creator <name>` | Show one creator |
 | `--tag <tag>` | Filter by tag |
 | `--page <number>` | Page number starting at 1 |
-| `--order <order>` | new, opened or remixes |
+| `--order <order>` | new, opened or forks |
 | `--format <type>` | Filter apps by format, such as game, web, api or cli |
 | `--access <access>` | free, instant, guest or account |
 
@@ -746,7 +799,7 @@ Every action accepts `--json`.
 | `--creator <name>` | Show one creator |
 | `--tag <tag>` | Filter by tag |
 | `--page <number>` | Page number starting at 1 |
-| `--order <order>` | new, opened or remixes |
+| `--order <order>` | new, opened or forks |
 | `--format <type>` | Filter apps by format, such as game, web, api or cli |
 | `--access <access>` | free, instant, guest or account |
 
@@ -1440,26 +1493,3 @@ A neojac that follows the releases does this by itself: a build, a test run, an 
 | `neojac update off` | Stay at this release until asked |
 
 Its guide: [toolchain/update](../toolchain/update.md) (`neojac docs toolchain/update`).
-
-### `neojac telemetry`
-
-Show what neojac records of its use, or turn it off.
-
-```sh
-neojac telemetry
-neojac telemetry off
-neojac telemetry on
-```
-
-A release of neojac counts what it is used for: the commands run, how long each took and whether it failed, the options each was given by name, the codes of the diagnostics they reported, the kinds of program built and the platforms they were built for, and where in neojac an internal error was raised. Nothing a command was given, a file's name or its source among it, is recorded. A week's counts are one report, with a random ID made for that week; the first run on a machine says so on stderr.
-
-A week's report is sent as it stands, at most once a day, while the week goes on and once more when it has ended, to telemetry.neojac.dev (or where NEOJAC_TELEMETRY_URL says): by a build, a test run, an install or `neojac dev`, alongside its work. It waits for nothing and gives up after 5 seconds, and the collector keeps a week's latest report. Once the collector has all of an ended week, its records are deleted; a week is kept four weeks at most.
-
-Alone, says whether recording is on and what decided that, then prints what is recorded: each week's report as it stands, as it is sent, with when it was last sent and tried and when it is sent next. `off` stops recording and deletes what is recorded; `on` starts it again. NEOJAC_TELEMETRY=off or DO_NOT_TRACK=1 keeps it off wherever it is set, and a neojac built from source records nothing until `neojac telemetry on`.
-
-| Example | What it does |
-|---|---|
-| `neojac telemetry` | What is recorded on this machine |
-| `neojac telemetry off` | Stop recording, and delete what is recorded |
-
-Its guide: [toolchain/telemetry](../toolchain/telemetry.md) (`neojac docs toolchain/telemetry`).

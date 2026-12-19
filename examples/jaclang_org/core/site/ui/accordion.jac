@@ -1,4 +1,5 @@
-"""Accordion parts over Radix's, styled for the site: the root, an item, a trigger with arrow icons, its content."""
+"""Accordion parts over Radix's, styled for the site: the root, an item, a trigger with
+arrow icons, its content."""
 
 import from "radix-ui" { Accordion as AccordionPrimitive }
 

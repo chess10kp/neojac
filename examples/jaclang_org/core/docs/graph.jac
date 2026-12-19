@@ -1,4 +1,5 @@
-"""The docs as a graph of versions, sections and pages: the nav tree, the reading order, a page served, and llms.txt."""
+"""The docs as a graph of versions, sections and pages: the nav tree, the reading order,
+a page served, and llms.txt."""
 
 import os;
 import re;
@@ -112,7 +113,10 @@ def:pub docs_status -> DocsStatus;
 
 def:pub doc_tree(version: str = "latest") -> DocTree | None;
 def _llms_sections(
-    nodes: list[TreeNode], trail: list[str], by_path: dict[str, DocPage], lines: list[str]
+    nodes: list[TreeNode],
+    trail: list[str],
+    by_path: dict[str, DocPage],
+    lines: list[str],
 );
 
 def _llms_entry(pg: TreeNode, by_path: dict[str, DocPage]) -> str;
@@ -136,7 +140,9 @@ glob LLMS_HEADER: str = ("# neojac\n\n"
     " `neojac skills` lists playbooks for tasks, and `neojac skills <name>`"
     " prints one.\n");
 
-@restspec(method=HTTPMethod.GET, path="/llms.txt", produces="text/plain", envelope=False)
+@restspec(
+    method=HTTPMethod.GET, path="/llms.txt", produces="text/plain", envelope=False
+)
 def:pub llms_txt -> str;
 
 walker find_page {

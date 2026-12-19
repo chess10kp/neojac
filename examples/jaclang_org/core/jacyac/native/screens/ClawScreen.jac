@@ -1,4 +1,5 @@
-"""The ninjaclaw tab: tutorials it wrote, read as Markdown, and its activity on the questions it was asked."""
+"""The ninjaclaw tab: tutorials it wrote, read as Markdown, and its activity on the
+questions it was asked."""
 
 import from "@jac/mobui" { View, Text, Pressable, ScrollView }
 

@@ -1,4 +1,5 @@
-"""The project's own source files served to the browser: the tree, a file's lines, and the span around a needle."""
+"""The project's own source files served to the browser: the tree, a file's lines, and
+the span around a needle."""
 
 glob EXCLUDE_DIRS: set[str] = {".git", ".jac", "node_modules", "__pycache__", "assets"},
      ALLOW_EXT: set[str] = {".jac", ".toml", ".css", ".md"};

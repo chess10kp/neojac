@@ -1,4 +1,5 @@
-"""JacYac's social graph: profiles, follows, posts, channels, likes and comments as walkers, and ninjaclaw's help desk."""
+"""JacYac's social graph: profiles, follows, posts, channels, likes and comments as
+walkers, and ninjaclaw's help desk."""
 
 import re;
 import datetime;
@@ -56,7 +57,9 @@ def live_tweets -> dict[str, Tweet];
 
 def scan_floor(desk: NinjaclawDesk) -> str;
 
-def desk_asks(desk: NinjaclawDesk, help: Channel, tweets: dict[str, Tweet]) -> list[AskInput];
+def desk_asks(
+    desk: NinjaclawDesk, help: Channel, tweets: dict[str, Tweet]
+) -> list[AskInput];
 
 def throttled(desk: NinjaclawDesk, asker: str) -> bool;
 

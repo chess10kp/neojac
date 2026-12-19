@@ -1,4 +1,5 @@
-"""Rocket Arena's simulation at a fixed 60 Hz step: player, strafing enemies, rockets, enemy shots, sparks, and hit events."""
+"""Rocket Arena's simulation at a fixed 60 Hz step: player, strafing enemies, rockets,
+enemy shots, sparks, and hit events."""
 
 glob TICK_DT: float = 0.016666666666666666,
      TICK_MAX_CATCHUP: float = 0.1,
@@ -226,7 +227,15 @@ def spawn_spark(
 );
 
 def spark_burst(
-    w: &mut Game, x: float, y: float, z: float, n: int, speed: float, cr: int, cg: int, cb: int
+    w: &mut Game,
+    x: float,
+    y: float,
+    z: float,
+    n: int,
+    speed: float,
+    cr: int,
+    cg: int,
+    cb: int,
 );
 
 def remove_spark(w: &mut Game, i: int);

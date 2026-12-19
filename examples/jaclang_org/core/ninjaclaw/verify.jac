@@ -1,4 +1,5 @@
-"""A tutorial's Jac blocks checked, and run when they are programs, by the jac command in a sandbox, each with its result."""
+"""A tutorial's Jac blocks checked, and run when they are programs, by the jac command
+in a sandbox, each with its result."""
 
 import os;
 import re;
@@ -53,4 +54,6 @@ def run_jac(args: list[str], cwd: Path, timeout: int) -> tuple[bool, str];
 
 def verify_block(index: int, code: str) -> BlockView;
 
-def verify_markdown(markdown: str, note: Callable, deadline: float = 0.0) -> list[BlockView];
+def verify_markdown(
+    markdown: str, note: Callable, deadline: float = 0.0
+) -> list[BlockView];

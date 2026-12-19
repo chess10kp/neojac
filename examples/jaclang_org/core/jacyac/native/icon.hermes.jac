@@ -1,4 +1,5 @@
-"""The phone app's icons: each name the screens use mapped to its lucide-react-native glyph."""
+"""The phone app's icons: each name the screens use mapped to its lucide-react-native
+glyph."""
 
 import from "lucide-react-native" {
     House,

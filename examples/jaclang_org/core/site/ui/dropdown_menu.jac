@@ -1,4 +1,5 @@
-"""Dropdown menu parts over Radix's: content, items, checkbox and radio items, labels, separators, submenus."""
+"""Dropdown menu parts over Radix's: content, items, checkbox and radio items, labels,
+separators, submenus."""
 
 import from "radix-ui" { DropdownMenu as DropdownMenuPrimitive }
 

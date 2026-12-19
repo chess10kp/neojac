@@ -7,7 +7,7 @@ keywords: neojac login, neojac publish, neojac hosting, hosting logs, domains, e
 Run `neojac publish` in your project for a guided release. The publisher reads the apps and
 spaces in `archwire.jac`, offers delivery options, and shows a summary before you confirm.
 Desktop uses the same local builds and publishing service. [Share the project](community.md)
-separately if you want people to remix it.
+separately if you want people to fork it.
 
 ## Prepare the listing
 

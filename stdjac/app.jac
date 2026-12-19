@@ -1,4 +1,5 @@
-"""How an app's program starts and serves: its data opened, each request dispatched, its scheduled work, a window or a job."""
+"""How an app's program starts and serves: its data opened, each request dispatched, its
+scheduled work, a window or a job."""
 
 import datetime;
 import json;
@@ -11,7 +12,14 @@ import urllib.parse;
 import from common.contract { DataError }
 import from schedule.contract { Scheduled }
 import from store.contract { Store }
-import from transport.contract { CannotListen, Claim, Request, Response, Tick, json_fail }
+import from transport.contract {
+    CannotListen,
+    Claim,
+    Request,
+    Response,
+    Tick,
+    json_fail,
+}
 
 glob _relaunch: list[bool] = [],
      _again: list[Callable[[], None]] = [],
@@ -37,7 +45,9 @@ def claim_address(window: bool, at: str) -> tuple[Claim, str];
 def open_data(callers: bool);
 def opened(what: str, opening: Callable[[], bool]) -> bool;
 def set_aside(d: str);
-def:pub in_process(path: str, body: bytes, caller: str, trusted: bool) -> tuple[int, bytes];
+def:pub in_process(
+    path: str, body: bytes, caller: str, trusted: bool
+) -> tuple[int, bytes];
 def:pub space_scheduled -> list[Scheduled];
 def handle(r: Request) -> Response;
 
@@ -73,7 +83,10 @@ def serving(
     again: Callable[[], None] | None,
 );
 def heard_at(
-    url: str, host: str, listening: Callable[[str], None] | None, told: Callable[[str], None] | None
+    url: str,
+    host: str,
+    listening: Callable[[str], None] | None,
+    told: Callable[[str], None] | None,
 );
 def serve_window(told: str, listening: Callable[[str], None] | None);
 def told_window(link: any, said: str);

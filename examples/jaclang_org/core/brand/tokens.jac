@@ -1,4 +1,5 @@
-"""The brand's design tokens: the dark and light palettes, spacing, radii, font sizes and the font family."""
+"""The brand's design tokens: the dark and light palettes, spacing, radii, font sizes
+and the font family."""
 
 obj Colors {
     has bg: str = "#171717",

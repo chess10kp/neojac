@@ -1,4 +1,5 @@
-"""The `files` contract: `Files`, which keeps each file's bytes by its id, appended in pieces, and `Kept`, a file's record."""
+"""The `files` contract: `Files`, which keeps each file's bytes by its id, appended in
+pieces, and `Kept`, a file's record."""
 
 import from common.contract { Host }
 

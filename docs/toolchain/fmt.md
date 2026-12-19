@@ -103,7 +103,7 @@ True
 
 | Rule | |
 |---|---|
-| Line width | At most 100 columns |
+| Line width | 88 columns |
 | Indentation | Four spaces |
 | A group of brackets (a list, a call's arguments, parameters) | On one line when it fits. Otherwise one item to a line, with a trailing comma |
 | A list of numbers that does not fit | Packed several to a line, with a trailing comma |

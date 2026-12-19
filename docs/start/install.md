@@ -166,7 +166,7 @@ A neojac installed as the latest release follows the releases. When a build, a t
 
 ## Usage statistics
 
-A release of neojac counts what it is used for (which commands run, the codes of the diagnostics they report, its version and platform) and nothing a command was given: no file names, no source, no arguments. Its first run prints a notice saying so. `neojac telemetry` shows what is recorded, `neojac telemetry off` stops it and deletes what is recorded, and `NEOJAC_TELEMETRY=off` or `DO_NOT_TRACK=1` keeps it off wherever it is set. [telemetry](../toolchain/telemetry.md) (`neojac docs telemetry`) lists every field of a report.
+A release of neojac counts what it is used for (which commands run, the codes of the diagnostics they report, its version and platform) and nothing a command was given: no file names, no source, no arguments. Its first run prints a notice saying so. `NEOJAC_TELEMETRY=off` or `DO_NOT_TRACK=1` keeps it off wherever it is set. [telemetry](../toolchain/telemetry.md) (`neojac docs telemetry`) lists every field of a report.
 
 ## Options
 
@@ -203,7 +203,7 @@ Four more places are written when neojac runs, not when it is installed:
 
 - Its store, in your per-user cache directory (`~/Library/Caches/neojac` on macOS, `$XDG_CACHE_HOME/neojac` or `~/.cache/neojac` on Linux, `%LOCALAPPDATA%\neojac` on Windows): what builds keep, what neojac fetches, and what it writes out of itself the first time a tool has to read it as a file. What nothing holds any more is taken out when a new neojac first runs, or by `neojac store collect`, and all of it is made again when it is missing. See [The store](../toolchain/store.md).
 - A `.jac/` directory in each project you build or test. See [Projects](../toolchain/projects.md).
-- `~/.neojac/telemetry/`, what is recorded of neojac's use and whether recording is on. See [telemetry](../toolchain/telemetry.md#where-it-is-kept).
+- `~/.neojac/telemetry/`, records of neojac's use. See [telemetry](../toolchain/telemetry.md#where-it-is-kept).
 - `~/.neojac/update/`, which neojac follows the releases and when it last asked for the newest; and `.neojac.next` beside neojac, a release that is ready to take its place. See [update](../toolchain/update.md#where-it-is-kept).
 
 ## Uninstalling

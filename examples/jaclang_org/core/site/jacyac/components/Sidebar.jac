@@ -1,4 +1,5 @@
-"""JacYac's left navigation: the tabs, the notification count, the post button, and the signed-in user with log out."""
+"""JacYac's left navigation: the tabs, the notification count, the post button, and the
+signed-in user with log out."""
 
 import from "lucide-react" {
     Home,

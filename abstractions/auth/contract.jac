@@ -1,4 +1,5 @@
-"""The `auth` contract: `Auth`, which names a caller and signs one in, with its forms, its sessions and `AuthHost`."""
+"""The `auth` contract: `Auth`, which names a caller and signs one in, with its forms,
+its sessions and `AuthHost`."""
 
 import from common.contract { Host, Secret }
 

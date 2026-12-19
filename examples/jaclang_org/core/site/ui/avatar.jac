@@ -1,4 +1,5 @@
-"""Avatar parts over Radix's: a round image with a fallback, a status badge, and a group of avatars with a count."""
+"""Avatar parts over Radix's: a round image with a fallback, a status badge, and a group
+of avatars with a count."""
 
 import from "radix-ui" { Avatar as AvatarPrimitive }
 

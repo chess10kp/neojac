@@ -1,8 +1,17 @@
-"""`@job`: a job started through the bound `jobs` plugin and read as it runs, and a job run when the program is asked one."""
+"""`@job`: a job started through the bound `jobs` plugin and read as it runs, and a job
+run when the program is asked one."""
 
 import sys;
 import time;
-import from jaclang.comptime { apply, args_type, note, noted, params, restore, set_field }
+import from jaclang.comptime {
+    apply,
+    args_type,
+    note,
+    noted,
+    params,
+    restore,
+    set_field,
+}
 import from jobs.contract { Jobs, JobsHost }
 
 comptime def job(f: Callable);
@@ -17,7 +26,9 @@ obj JobsProgram(ProgramHost, JobsHost) {
 
     def run(name: str, input: any, note: Callable[[str, str], None]) -> any;
 
-    def run_space(owner: str, name: str, input: any, note: Callable[[str, str], None]) -> any;
+    def run_space(
+        owner: str, name: str, input: any, note: Callable[[str, str], None]
+    ) -> any;
 }
 
 def:pub jobs -> dyn Jobs;
@@ -56,4 +67,6 @@ def:pub run_job(name: str, input: any, note: Callable[[str, str], None]) -> any;
 glob _hosted_jobs: list[Callable[[], bool]] = [];
 def:pub register_hosted_jobs -> bool;
 def:pub ran_job -> bool;
-def run_space_job(owner: str, name: str, input: any, note: Callable[[str, str], None]) -> any;
+def run_space_job(
+    owner: str, name: str, input: any, note: Callable[[str, str], None]
+) -> any;

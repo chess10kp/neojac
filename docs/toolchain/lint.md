@@ -150,6 +150,7 @@ not a program anyone runs.
 | `too-many-params` | W3030 | A signature with more than 7 parameters | none | no |
 | `no-print` | E3012 | A call of the builtin `print` | none | no |
 | `strip-comments` | W3050 | Every comment | `clean` | yes: deletes it, or moves it to notes under `notes = true` |
+| `docstring-width` | W3058 | A module, layer or edge rule docstring exceeds 88 columns, including indentation and quotes | `clean` | no, wrap the prose |
 | `strip-docstrings` | W3051 | Every docstring but the one a module's declaration file opens with, and every string written as a statement | `clean` | yes: deletes it, or moves it to notes under `notes = true` |
 | `separate-impls` | W3055 | A body written inline that an `impl` could hold | `clean` | yes: moves it |
 | `impls-in-annex` | W3056 | An `impl` in its module, or an annex beside its module instead of in `impl/` | `clean` | yes: moves it |

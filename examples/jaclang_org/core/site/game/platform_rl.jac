@@ -1,4 +1,5 @@
-"""The game's platform layer as raylib calls: window, frame time, keys and mouse, camera, boxes, floor grid, 2D rectangles."""
+"""The game's platform layer as raylib calls: window, frame time, keys and mouse,
+camera, boxes, floor grid, 2D rectangles."""
 
 import from raylib {
     def CloseWindow -> None;
@@ -23,8 +24,12 @@ import from raylib {
     def rlPopMatrix -> None;
     def rlTranslatef(x: f32, y: f32, z: f32) -> None;
     def rlRotatef(angle: f32, x: f32, y: f32, z: f32) -> None;
-    def rlFrustum(left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64) -> None;
-    def rlOrtho(left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64) -> None;
+    def rlFrustum(
+        left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64
+    ) -> None;
+    def rlOrtho(
+        left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64
+    ) -> None;
     def rlBegin(mode: i32) -> None;
     def rlEnd -> None;
     def rlVertex3f(x: f32, y: f32, z: f32) -> None;
@@ -79,7 +84,9 @@ def begin_frame(r: int, g: int, b: int);
 
 def end_frame;
 
-def set_camera(px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float);
+def set_camera(
+    px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float
+);
 
 def begin_overlay(width: float, height: float);
 
@@ -107,7 +114,15 @@ def _quad(
 def _shade(c: int, pct: int) -> int;
 
 def draw_box(
-    cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, r: int, g: int, b: int
+    cx: float,
+    cy: float,
+    cz: float,
+    sx: float,
+    sy: float,
+    sz: float,
+    r: int,
+    g: int,
+    b: int,
 );
 
 def draw_floor(half: int, step: float);

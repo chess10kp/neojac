@@ -1,4 +1,5 @@
-"""The jacorg command: the docs' sync and status, and the social feed read or posted to, on the running site's spaces."""
+"""The jacorg command: the docs' sync and status, and the social feed read or posted to,
+on the running site's spaces."""
 
 import sys;
 import from stdjac { RemoteError, RemoteRejected, RemoteTimeout, RemoteUnavailable }
@@ -10,8 +11,8 @@ glob EXIT_OK: int = 0,
      EXIT_TIMEOUT: int = 4,
      EXIT_REJECTED: int = 5;
 
-glob START_HINT: str = "hint: start the site with `neojac run web`, and set JAC_REMOTE_SOCIAL and "
-    "JAC_REMOTE_SITE_API to its URL";
+glob START_HINT: str = "hint: start the site with `neojac run web`, and set "
+    "JAC_REMOTE_SOCIAL and JAC_REMOTE_SITE_API to its URL";
 
 def warn(text: str);
 
@@ -37,7 +38,8 @@ def run_feed(limit: int, query: str) -> int;
 
 def run_post(text: str) -> int;
 
-glob USAGE: str = "usage: jacorg docs {sync,status} | feed [--limit N] [--search TEXT] | post TEXT",
+glob USAGE: str = "usage: jacorg docs {sync,status} | feed [--limit N] [--search TEXT] "
+         "| post TEXT",
      PROG: str = "jacorg",
      DEFAULT_LIMIT: int = 20;
 

@@ -1,4 +1,5 @@
-"""The home page's close: the install and MCP commands to copy, and links to the tech demo, the docs and Wait, Wuuut?!."""
+"""The home page's close: the install and MCP commands to copy, and links to the tech
+demo, the docs and Wait, Wuuut?!."""
 
 import from "@jac/runtime" { Link }
 
@@ -7,14 +8,19 @@ glob _INSTALL: str = "curl -fsSL https://jaclang.org/install.sh | bash",
          {
              "to": "/tech_demo",
              "title": "Tech demo",
-             "body": "A WebAssembly game, this site's live source, the mobile app and more.",
+             "body": "A WebAssembly game, this site's live source, the mobile app and "
+                 "more.",
          },
          {
              "to": "/docs/latest",
              "title": "Documentation",
              "body": "The install guide, a first app and the language reference.",
          },
-         {"to": "/wait_wuuut", "title": "Wait, Wuuut?!", "body": "The ideas behind Jac's design."},
+         {
+             "to": "/wait_wuuut",
+             "title": "Wait, Wuuut?!",
+             "body": "The ideas behind Jac's design.",
+         },
      ];
 
 def:pub HomeClose -> JsxElement;

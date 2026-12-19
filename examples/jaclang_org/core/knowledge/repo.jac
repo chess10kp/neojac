@@ -1,4 +1,5 @@
-"""A sparse checkout of the Jac repository's docs, skills and examples, at the release tag nearest the served version."""
+"""A sparse checkout of the Jac repository's docs, skills and examples, at the release
+tag nearest the served version."""
 
 import os;
 import re;
@@ -12,7 +13,11 @@ import from datetime { datetime, UTC }
 glob REPO_URL_ENV: str = "JACORG_REPO_URL",
      DEFAULT_REPO_URL: str = "https://github.com/jaseci-labs/jac.git",
      DIR_ENV: str = "JACORG_KNOWLEDGE_DIR",
-     SPARSE_PATHS: list[str] = ["jac/jaclang/cli/docs", "jac/jaclang/cli/skills", "jac/examples"],
+     SPARSE_PATHS: list[str] = [
+         "jac/jaclang/cli/docs",
+         "jac/jaclang/cli/skills",
+         "jac/examples",
+     ],
      DOCS_PATH: str = "jac/jaclang/cli/docs",
      SKILLS_PATH: str = "jac/jaclang/cli/skills",
      FETCH_EVERY_S: float = 3600.0,
@@ -35,7 +40,9 @@ def repo_dir -> Path;
 def repo_url -> str;
 def docs_source_url(tag: str) -> str;
 
-def git(args: list[str], cwd: Path | None = None, extra_env: dict[str, str] | None = None) -> str;
+def git(
+    args: list[str], cwd: Path | None = None, extra_env: dict[str, str] | None = None
+) -> str;
 
 def git_available -> bool;
 

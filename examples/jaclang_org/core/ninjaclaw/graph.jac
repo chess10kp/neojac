@@ -1,4 +1,5 @@
-"""ninjaclaw's graph: its hub, jobs, tutorials and gaps, the job queue with leases and a daily budget, sweeps and PRs."""
+"""ninjaclaw's graph: its hub, jobs, tutorials and gaps, the job queue with leases and a
+daily budget, sweeps and PRs."""
 
 import from stdjac { jobj, grant, AccessLevel }
 import os;
@@ -92,7 +93,9 @@ glob DAILY_JOBS: int = int(os.environ.get("NINJACLAW_DAILY_JOBS", "200") or 200)
      MAX_ATTEMPTS: int = 2,
      RECENT_LIMIT: int = 30,
      PR_POLL_S: float = 3600.0,
-     JOB_RETENTION: int = int(os.environ.get("NINJACLAW_JOB_RETENTION", "1000") or 1000);
+     JOB_RETENTION: int = int(
+         os.environ.get("NINJACLAW_JOB_RETENTION", "1000") or 1000
+     );
 
 def find_hub -> ClawHub | None;
 
@@ -143,7 +146,10 @@ def prune_jobs(keep: int) -> int;
 def sweep_inputs -> list[tuple[str, str, str, str, str]];
 
 def apply_sweep(
-    results: dict[str, list[BlockView]], version: str, error: str, complete: bool = False
+    results: dict[str, list[BlockView]],
+    version: str,
+    error: str,
+    complete: bool = False,
 );
 
 def promote_candidates -> list[PromoteCandidate];

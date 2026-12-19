@@ -1,4 +1,5 @@
-"""A file explorer over the site's own source: a collapsible tree of its .jac, .toml, .css and .md files, and one open."""
+"""A file explorer over the site's own source: a collapsible tree of its .jac, .toml,
+.css and .md files, and one open."""
 
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" { ArrowRight01Icon, Folder01Icon }

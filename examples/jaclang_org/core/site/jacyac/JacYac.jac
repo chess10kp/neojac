@@ -1,4 +1,5 @@
-"""JacYac, the site's social network: its tabs, the sign-in all but the public ones need, and avatars cut to a square."""
+"""JacYac, the site's social network: its tabs, the sign-in all but the public ones
+need, and avatars cut to a square."""
 
 import from "lucide-react" { Feather, ArrowLeft }
 import from "@jac/runtime" { useLocation }

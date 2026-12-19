@@ -1,4 +1,5 @@
-"""Channels: the list with joined badges, the dialog a channel is created in, and a channel's posts with join and leave."""
+"""Channels: the list with joined badges, the dialog a channel is created in, and a
+channel's posts with join and leave."""
 
 import from "@jac/mobui" { View, Text, Pressable, TextInput, ScrollView, Modal }
 

@@ -1,4 +1,5 @@
-"""The one background chore at a time, with its progress, and the sweep that verifies tutorials again on a new release."""
+"""The one background chore at a time, with its progress, and the sweep that verifies
+tutorials again on a new release."""
 
 import threading;
 import from uuid { uuid4 }
@@ -27,7 +28,9 @@ obj Chore {
 
 glob CHORE: Chore = Chore();
 
-def sweep_items(tutorials: list[tuple[str, str, str, str, str]], version: str) -> list[SweepItem];
+def sweep_items(
+    tutorials: list[tuple[str, str, str, str, str]], version: str
+) -> list[SweepItem];
 
 def sweep(items: list[SweepItem], note: Callable) -> dict[str, list[BlockView]];
 

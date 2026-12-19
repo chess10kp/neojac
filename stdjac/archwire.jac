@@ -1,24 +1,29 @@
 graph layers {
     codec | reply | hosts | app;
 
-    """The app's plan and the host a plugin is opened with, and the plugin bound to each abstraction."""
+    """The app's plan and the host a plugin is opened with, and the plugin bound to each
+    abstraction."""
     layer binding { plan | bound; }
 
-    """What a program says of each abstraction, and the plugin bound for it that answers."""
+    """What a program says of each abstraction, and the plugin bound for it that
+    answers."""
     layer abstractions {
         auth | files | graph | jobs | limits | mail | schedule;
 
         """`by llm()`: what a `by` call is, and the model that answers it."""
         layer models { by | llm; }
 
-        """Calls that cross into the app: endpoints between spaces, REST routes, and a space's files by path."""
+        """Calls that cross into the app: endpoints between spaces, REST routes, and a
+        space's files by path."""
         layer calls { remote | routes | static_files; }
     }
 
-    """The spaces an app's program runs inside itself, and the window it shows its page in."""
+    """The spaces an app's program runs inside itself, and the window it shows its page
+    in."""
     layer hosted { cpython_space | node_space | desktop; }
 
-    """What a JS space's program runs with: its calls to other spaces, its `File`, JSX's types, and the signing pages."""
+    """What a JS space's program runs with: its calls to other spaces, its `File`, JSX's
+    types, and the signing pages."""
     layer js {
         crossing | page_files | jsx;
 
@@ -49,10 +54,25 @@ graph import {
         by { decode, each_sent, encode },
         crossing { CodecError, declares_reports, decode, each_held, each_sent, encode },
         files { CodecError, each_held },
-        graph { CodecError, EncodeError, decode_object, encode_object, fill_object, shape_of },
+        graph {
+            CodecError,
+            EncodeError,
+            decode_object,
+            encode_object,
+            fill_object,
+            shape_of,
+        },
         jobs { decode, encode },
         plan { decode },
-        remote { CodecError, EncodeError, declares_reports, decode, each_held, each_sent, encode },
+        remote {
+            CodecError,
+            EncodeError,
+            declares_reports,
+            decode,
+            each_held,
+            each_sent,
+            encode,
+        },
         routes { CodecError, decode, encode },
     ]
     plan ++> [

@@ -1,4 +1,5 @@
-"""The game's math without a math library: cosine and sine by series, square root by Newton's method, and a seeded random."""
+"""The game's math without a math library: cosine and sine by series, square root by
+Newton's method, and a seeded random."""
 
 glob PI: float = 3.141592653589793,
      TWO_PI: float = 6.283185307179586,

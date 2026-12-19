@@ -1,4 +1,5 @@
-"""The `jobs` contract: `Jobs`, which starts a job apart and reads its `JobState`, over a `JobsHost` that runs it."""
+"""The `jobs` contract: `Jobs`, which starts a job apart and reads its `JobState`, over
+a `JobsHost` that runs it."""
 
 import from common.contract { Host }
 
@@ -13,7 +14,9 @@ obj JobsHost(Host) {
     def command -> list[str] abst;
     def owner -> str abst;
     def run(name: str, input: any, note: Callable[[str, str], None]) -> any abst;
-    def run_space(owner: str, name: str, input: any, note: Callable[[str, str], None]) -> any abst;
+    def run_space(
+        owner: str, name: str, input: any, note: Callable[[str, str], None]
+    ) -> any abst;
 }
 
 obj Jobs {

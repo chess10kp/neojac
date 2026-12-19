@@ -1,4 +1,5 @@
-"""The bound `mail` plugin, opened once for the program and handed to what sends mail."""
+"""The bound `mail` plugin, opened once for the program and handed to what sends
+mail."""
 
 import from mail.contract { Mailer }
 

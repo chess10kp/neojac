@@ -1,4 +1,5 @@
-"""A decorative SVG graph behind a section: fixed nodes and edges, and two walker dots that travel along them."""
+"""A decorative SVG graph behind a section: fixed nodes and edges, and two walker dots
+that travel along them."""
 
 glob _NODES: list[dict[str, any]] = [
          {"x": 120, "y": 140, "r": 4, "d": "0s"},

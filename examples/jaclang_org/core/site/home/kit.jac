@@ -1,4 +1,5 @@
-"""The pieces of a home page section: the section and its heading, a captioned figure, a code window, prose and a fact."""
+"""The pieces of a home page section: the section and its heading, a captioned figure, a
+code window, prose and a fact."""
 
 def:pub HomeSection(id: str, children: any = None, className: str = "") -> JsxElement;
 

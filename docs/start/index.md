@@ -41,7 +41,7 @@ Use `neojac --version`, `neojac -V` or `neojac version` to see the release and p
 |---|---|---|
 | Learn | `docs`, `skills` | Print this documentation, and playbooks for common tasks |
 | Build and run | `create`, `build`, `run`, `dev`, `code`, `desktop`, `check`, `test`, `fmt`, `port`, `precommit` | Create a project, open it in Desktop or a browser, build and test apps, format or translate source and check a commit |
-| Community | `login`, `account`, `logout`, `explore`, `clone`, `projects`, `share`, `publish`, `apps`, `hosting` | Manage your account, [find and remix projects](../toolchain/community.md), [publish apps](../toolchain/publish.md) and manage hosting |
+| Community | `login`, `account`, `logout`, `explore`, `clone`, `projects`, `share`, `publish`, `apps`, `hosting` | Manage your account, [find and fork projects](../toolchain/community.md), [publish apps](../toolchain/publish.md) and manage hosting |
 | Packages | `install`, `remove`, `absorb`, `packages`, `npm`, `npx` | A project's packages of every ecosystem, a repository's manifests taken into `jac.toml`, and npm on neojac's Node |
 | Runtimes and toolchains | `python`, `node`, `cc`, `c++`, `cargo`, `rustc`, `git`, ... | The CPython, Node, Clang and LLD, Rust and git that neojac carries |
 | Inspect | `lsp`, `query`, `browse`, `arch`, `turns`, `mcp`, `agent`, `parse`, `grammar`, `emit-js`, `emit-py` | Query the language server, drive a browser, work with agents and inspect architecture, syntax, grammar or generated code |

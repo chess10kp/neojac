@@ -1,4 +1,5 @@
-"""A SQLite file a plugin keeps beside the program, opened at a layout and upgraded from an older one, kept aside first."""
+"""A SQLite file a plugin keeps beside the program, opened at a layout and upgraded from
+an older one, kept aside first."""
 
 import os;
 import shutil;

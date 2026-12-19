@@ -1,4 +1,5 @@
-"""The `mail` contract: `Mailer`, which says whether it sends mail and sends a letter's subject and text to an address."""
+"""The `mail` contract: `Mailer`, which says whether it sends mail and sends a letter's
+subject and text to an address."""
 
 import from common.contract { Host }
 

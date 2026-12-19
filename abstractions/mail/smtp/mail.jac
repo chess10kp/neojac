@@ -1,4 +1,5 @@
-"""`mail` sent over SMTP: each letter handed to an SMTP server, by STARTTLS unless told not to, which sends it on."""
+"""`mail` sent over SMTP: each letter handed to an SMTP server, by STARTTLS unless told
+not to, which sends it on."""
 
 import smtplib;
 import from email.mime.text { MIMEText }

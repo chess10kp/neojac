@@ -1,4 +1,5 @@
-"""`transport` over HTTP: requests sent to other apps, and the server that answers them, with streams and CORS."""
+"""`transport` over HTTP: requests sent to other apps, and the server that answers them,
+with streams and CORS."""
 
 import http.client;
 import ipaddress;
@@ -42,13 +43,18 @@ obj Refused(Exception) {
 def parse_request(buf: bytes) -> Request | None;
 def reads_interim(buf: bytes) -> bool;
 def write_response(
-    conn: any, r: Response, head_only: bool = False, headers: dict[str, str] | None = None
+    conn: any,
+    r: Response,
+    head_only: bool = False,
+    headers: dict[str, str] | None = None,
 );
 def respond(handle: Callable[[Request], Response], req: Request) -> Response;
 def client_of(headers: dict[str, str], peer: str, named: str) -> str;
 def origins_of(listed: str) -> list[str];
 def allowed_origin(req: Request, origins: list[str]) -> str;
-def crossed(headers: dict[str, str], req: Request, origins: list[str]) -> dict[str, str];
+def crossed(
+    headers: dict[str, str], req: Request, origins: list[str]
+) -> dict[str, str];
 def preflight(req: Request, origins: list[str]) -> Response | None;
 
 obj Sending {
@@ -87,7 +93,12 @@ def answer_on(
     calls: Calls,
 );
 def keep_alive(sending: dict[int, Sending], now: float);
-def finish(calls: Calls, sending: dict[int, Sending], work: list[Callable[[], None]], woken: any);
+def finish(
+    calls: Calls,
+    sending: dict[int, Sending],
+    work: list[Callable[[], None]],
+    woken: any,
+);
 def run_work(work: list[Callable[[], None]]);
 def events_of(r: any) -> Iterator[bytes];
 

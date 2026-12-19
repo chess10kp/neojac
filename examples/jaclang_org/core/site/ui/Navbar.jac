@@ -1,13 +1,23 @@
-"""The fixed top bar: logo, Explore menu, JacYac and docs links, theme toggle and GitHub; it refreshes the install script."""
+"""The fixed top bar: logo, Explore menu, JacYac and docs links, theme toggle and
+GitHub; it refreshes the install script."""
 
 import from "@jac/runtime" { Link }
 
 import from "@hugeicons/react" { HugeiconsIcon }
-import from "@hugeicons/core-free-icons" { ArrowDown01Icon, GithubIcon, Moon01Icon, Sun01Icon }
+import from "@hugeicons/core-free-icons" {
+    ArrowDown01Icon,
+    GithubIcon,
+    Moon01Icon,
+    Sun01Icon,
+}
 
 glob _EXPLORE: list[dict[str, str]] = [
     {"to": "/tech_demo", "label": "Tech Demo", "note": "The full tour, game included"},
-    {"to": "/wait_wuuut", "label": "Wait, Wuuut?!", "note": "How this site is built, line by line"},
+    {
+        "to": "/wait_wuuut",
+        "label": "Wait, Wuuut?!",
+        "note": "How this site is built, line by line",
+    },
     {"to": "/packages", "label": "Packages", "note": "Libraries and templates for Jac"},
 ];
 

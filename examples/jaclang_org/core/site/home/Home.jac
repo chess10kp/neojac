@@ -1,4 +1,5 @@
-"""The home page: its sections in order, from the hero to the closing install commands, with a rail between them."""
+"""The home page: its sections in order, from the hero to the closing install commands,
+with a rail between them."""
 
 glob HOME_SECTIONS: list[dict[str, any]] = [
     {"id": "one-language", "label": "one language"},

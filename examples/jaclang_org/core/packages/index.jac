@@ -1,4 +1,5 @@
-"""The Jac package registry's index read over HTTP: each package's entries by version, its API surface, its settings."""
+"""The Jac package registry's index read over HTTP: each package's entries by version,
+its API surface, its settings."""
 
 import hashlib;
 import json;

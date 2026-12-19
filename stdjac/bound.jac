@@ -1,4 +1,5 @@
-"""The plugin a program was built with for each abstraction, picked by an environment variable, and its settings given."""
+"""The plugin a program was built with for each abstraction, picked by an environment
+variable, and its settings given."""
 
 import json;
 import os;

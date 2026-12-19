@@ -109,6 +109,8 @@ There are no layout options. `fmt` never changes meaning, keeps every comment, a
 
 ### 4. Satisfy the lint rules
 
+Jac formats to 88 columns. Wrap module, layer and edge rule docstrings by hand, counting quotes and indentation.
+
 Every project keeps the `"clean"` rules (`writing-jac`, step 2), and `neojac check`, `build`, `run` and `test` all report them. A program in no project (no `jac.toml` above it) is judged by none.
 
 - `[check.lint] select` only adds the two rules in no group: `select = ["no-print"]`. A name the project keeps already (`"style"`, `"clean"`) is E3058.
@@ -125,7 +127,7 @@ calc.jac:3:5: error[W3002]: a `has` after one with the same modifiers belongs in
 calc.jac:23:5: error[E3012]: print() is not allowed in this project [no-print]
 ```
 
-`neojac fmt --fix <files>` rewrites every finding that has a fix (every rule of the `clean` group) and every old spelling the language rejects, then formats: it moves bodies into `impl/<module>.impl.jac`, and deletes comments and docstrings, but the docstring a module's file opens with. `no-print` and `too-many-params` need you. `neojac fmt --fix --check <files>` lists what `--fix` would change, writing nothing.
+`neojac fmt --fix <files>` rewrites every finding that has a fix (the `clean` rules except `docstring-width`) and every old spelling the language rejects, then formats: it moves bodies into `impl/<module>.impl.jac`, and deletes comments and docstrings, but the docstring a module's file opens with. `no-print` and `too-many-params` need you. `neojac fmt --fix --check <files>` lists what `--fix` would change, writing nothing.
 
 ## What a correct result looks like
 

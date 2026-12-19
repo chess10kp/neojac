@@ -1,4 +1,5 @@
-"""The Jac release the site's knowledge follows, from JAC_VERSION or the pinned default."""
+"""The Jac release the site's knowledge follows, from JAC_VERSION or the pinned
+default."""
 
 import os;
 

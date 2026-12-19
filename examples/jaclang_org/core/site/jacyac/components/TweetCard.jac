@@ -1,4 +1,5 @@
-"""One post: its author, age and text, its like, reply, repost and delete actions, and its replies with a reply box."""
+"""One post: its author, age and text, its like, reply, repost and delete actions, and
+its replies with a reply box."""
 
 import from "lucide-react" { Heart, MessageCircle, Trash2, Repeat2, Send }
 

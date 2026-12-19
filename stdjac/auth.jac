@@ -1,4 +1,5 @@
-"""The bound `auth` plugin opened for the program: who a call is from, and the sign-in routes under `/__jac/auth/`."""
+"""The bound `auth` plugin opened for the program: who a call is from, and the sign-in
+routes under `/__jac/auth/`."""
 
 import hmac;
 import json;

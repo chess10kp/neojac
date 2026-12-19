@@ -1,4 +1,5 @@
-"""A package's API tab: each module's symbols as cards with their signatures, members and doc text."""
+"""A package's API tab: each module's symbols as cards with their signatures, members
+and doc text."""
 
 def param_text(p: ApiParam) -> str;
 

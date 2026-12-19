@@ -1,19 +1,22 @@
-"""Tab parts over Radix's: the tab list in its default or line style, its triggers, and each tab's content."""
+"""Tab parts over Radix's: the tab list in its default or line style, its triggers, and
+each tab's content."""
 
 import from "radix-ui" { Tabs as TabsPrimitive }
 import from "class-variance-authority" { cva }
 
 glob _tabsListVariants: any = cva(
-    "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 data-[variant=line]:rounded-none "
-    "group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center "
-    "group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
+    "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 "
+    "data-[variant=line]:rounded-none group/tabs-list text-muted-foreground "
+    "inline-flex w-fit items-center justify-center group-data-vertical/tabs:h-fit "
+    "group-data-vertical/tabs:flex-col",
     {
         "variants": {
             "variant": {
                 "default": "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 "
                     "data-[variant=line]:rounded-none-variant-default bg-muted",
                 "line": "rounded-lg p-[3px] group-data-horizontal/tabs:h-8 "
-                    "data-[variant=line]:rounded-none-variant-line gap-1 bg-transparent",
+                    "data-[variant=line]:rounded-none-variant-line gap-1 "
+                    "bg-transparent",
             },
         },
         "defaultVariants": {"variant": "default"},

@@ -1,4 +1,5 @@
-"""A tutorial promoted to the Jac docs: the most-asked one old enough, written as a page, opened as a GitHub PR."""
+"""A tutorial promoted to the Jac docs: the most-asked one old enough, written as a
+page, opened as a GitHub PR."""
 
 import base64;
 import json;
@@ -43,16 +44,23 @@ glob DOCS_ROOT: str = "jac/jaclang/cli/docs",
 def promote_config -> PromoteConfig;
 
 def eligible(
-    candidates: list[PromoteCandidate], version: str, config: PromoteConfig, now: datetime
+    candidates: list[PromoteCandidate],
+    version: str,
+    config: PromoteConfig,
+    now: datetime,
 ) -> PromoteCandidate | None;
 
 def docs_page(c: PromoteCandidate) -> str;
 
 def nav_with_page(nav: dict[str, any], page: str, title: str) -> dict[str, any];
 
-def github(method: str, path: str, token: str, payload: dict[str, any] | None = None) -> any;
+def github(
+    method: str, path: str, token: str, payload: dict[str, any] | None = None
+) -> any;
 
-def open_docs_pr(c: PromoteCandidate, config: PromoteConfig, http: Callable) -> PrResult;
+def open_docs_pr(
+    c: PromoteCandidate, config: PromoteConfig, http: Callable
+) -> PrResult;
 
 def pr_state(number: int, config: PromoteConfig, http: Callable) -> str;
 

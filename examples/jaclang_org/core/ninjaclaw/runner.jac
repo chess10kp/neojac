@@ -1,4 +1,5 @@
-"""A question answered as a background job: classified, matched to a doc, or a verified tutorial written, and replied."""
+"""A question answered as a background job: classified, matched to a doc, or a verified
+tutorial written, and replied."""
 
 import os;
 import time;
@@ -90,11 +91,13 @@ def generated_reply(job_id: str) -> str;
 
 def step_fits(deadline: float, step_s: float) -> bool;
 
-def write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[TutorialDraft
-    | None, list[BlockView], str];
+def write_verified(
+    spec: JobSpec, note: Callable, deadline: float
+) -> tuple[TutorialDraft | None, list[BlockView], str];
 
-def _write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[TutorialDraft
-    | None, list[BlockView], str];
+def _write_verified(
+    spec: JobSpec, note: Callable, deadline: float
+) -> tuple[TutorialDraft | None, list[BlockView], str];
 
 @job
 def run_question(input: RunInput, note: JobNote) -> Outcome;

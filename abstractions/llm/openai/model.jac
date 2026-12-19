@@ -1,4 +1,5 @@
-"""An `llm` model behind an OpenAI-compatible Chat Completions API: its answer streamed as events, with usage and cost."""
+"""An `llm` model behind an OpenAI-compatible Chat Completions API: its answer streamed
+as events, with usage and cost."""
 
 import base64;
 import json;

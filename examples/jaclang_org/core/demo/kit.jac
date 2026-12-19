@@ -1,4 +1,5 @@
-"""The UI demo's plain building blocks: a card, a line, a title, a label and a button, with their stylesheet."""
+"""The UI demo's plain building blocks: a card, a line, a title, a label and a button,
+with their stylesheet."""
 
 import "./demo.css";
 

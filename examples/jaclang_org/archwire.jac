@@ -21,7 +21,8 @@ graph layers {
                 | core.brand.tokens;
         }
 
-        """Timing, progress, releases, installation, syntax highlighting and class names."""
+        """Timing, progress, releases, installation, syntax highlighting and class
+        names."""
         layer support {
             core.async_utils
                 | core.github
@@ -34,11 +35,16 @@ graph layers {
         }
 
         """Documentation guides, graph and synchronization."""
-        layer corpus { core.docs.corpus | core.docs.graph | core.docs.guides | core.docs.sync; }
+        layer corpus {
+            core.docs.corpus | core.docs.graph | core.docs.guides | core.docs.sync;
+        }
 
         """Package metadata, versions, and the source files served to readers."""
         layer catalog {
-            core.packages.catalog | core.packages.index | core.packages.semver | core.source.files;
+            core.packages.catalog
+                | core.packages.index
+                | core.packages.semver
+                | core.source.files;
         }
 
         """Repository indexing, retrieval, verification and the knowledge service."""
@@ -73,7 +79,9 @@ graph layers {
 
     """The JacYac phone interface."""
     layer phoneUi {
-        core.jacyac.native.JacYacMobile | core.jacyac.native.icon | core.jacyac.native.theme;
+        core.jacyac.native.JacYacMobile
+            | core.jacyac.native.icon
+            | core.jacyac.native.theme;
 
         """Reusable controls and cards for the phone."""
         layer phoneParts {
@@ -286,12 +294,17 @@ graph spaces {
             | core.packages.catalog;
     }
     space social: native { core.social_graph | core.jacyac.limits; }
-    space knowledge: native { core.knowledge_service | core.knowledge.* | core.ninjaclaw.*; }
+    space knowledge: native {
+        core.knowledge_service | core.knowledge.* | core.ninjaclaw.*;
+    }
     space cli: native { entry cli; }
     space demo_preact: browser { entry demos.preact; }
     space demo_solid: browser { entry demos.solid; }
 
-    app web { run site_api, social, knowledge; serve site, arena, demo_preact, demo_solid; }
+    app web {
+        run site_api, social, knowledge;
+        serve site, arena, demo_preact, demo_solid;
+    }
     app desktop { run site, arena, demo_preact, demo_solid; }
     app mobile { run phone; }
     app cli { run cli; }
@@ -303,7 +316,9 @@ graph spaces fleet {
 }
 
 graph spaces offline {
-    app desktop { run site, arena, demo_preact, demo_solid, site_api, social, knowledge; }
+    app desktop {
+        run site, arena, demo_preact, demo_solid, site_api, social, knowledge;
+    }
 }
 
 graph import {
@@ -413,7 +428,13 @@ graph import {
         spacing,
     }
     core.brand.tokens ++> core.brand.theme { Colors, dark_palette, light_palette }
-    core.brand.tokens ++> core.jacyac.native.theme { Colors, font_family, fonts, radii, spacing }
+    core.brand.tokens ++> core.jacyac.native.theme {
+        Colors,
+        font_family,
+        fonts,
+        radii,
+        spacing,
+    }
     core.docs.corpus ++> core.docs.sync { DocBundle, bundle_from, label_of }
     core.docs.graph ++> cli { docs_status }
     core.docs.graph ++> core.docs.sync {
@@ -459,43 +480,88 @@ graph import {
     core.jacyac.claw ++> core.site.jacyac.components.NinjaclawTab { ClawModel }
     core.jacyac.claw ++> core.site.jacyac.components.TutorialsTab { ClawModel }
     core.jacyac.format ++> core.jacyac.identity { handle_of }
-    core.jacyac.format ++> core.jacyac.native.components.Avatar { handle_of, initial_of }
+    core.jacyac.format ++> core.jacyac.native.components.Avatar {
+        handle_of,
+        initial_of,
+    }
     core.jacyac.format ++> core.jacyac.native.components.TweetCard { handle_of }
     core.jacyac.format ++> core.jacyac.native.screens.ChannelsScreen { count_label }
-    core.jacyac.format ++> core.jacyac.native.screens.ClawScreen { count_label, handle_of }
+    core.jacyac.format ++> core.jacyac.native.screens.ClawScreen {
+        count_label,
+        handle_of,
+    }
     core.jacyac.format ++> core.jacyac.native.screens.ExploreScreen { handle_of }
     core.jacyac.format ++> core.jacyac.native.screens.ProfileScreen { handle_of }
-    core.jacyac.format ++> core.site.jacyac.components.ExploreTab { handle_of, initial_of }
+    core.jacyac.format ++> core.site.jacyac.components.ExploreTab {
+        handle_of,
+        initial_of,
+    }
     core.jacyac.format ++> core.site.jacyac.components.NinjaclawTab { handle_of }
-    core.jacyac.format ++> core.site.jacyac.components.ProfileHeader { handle_of, initial_of }
+    core.jacyac.format ++> core.site.jacyac.components.ProfileHeader {
+        handle_of,
+        initial_of,
+    }
     core.jacyac.format ++> core.site.jacyac.components.RichText { text_segments }
-    core.jacyac.format ++> core.site.jacyac.components.RightSidebar { handle_of, initial_of }
+    core.jacyac.format ++> core.site.jacyac.components.RightSidebar {
+        handle_of,
+        initial_of,
+    }
     core.jacyac.format ++> core.site.jacyac.components.Sidebar { handle_of }
     core.jacyac.format ++> core.site.jacyac.components.TutorialsTab { count_label }
-    core.jacyac.format ++> core.site.jacyac.components.TweetCard { handle_of, initial_of }
+    core.jacyac.format ++> core.site.jacyac.components.TweetCard {
+        handle_of,
+        initial_of,
+    }
     core.jacyac.identity ++> core.jacyac.native.components.Avatar { avatar_of }
     core.jacyac.identity ++> core.jacyac.native.screens.ExploreScreen { name_of }
     core.jacyac.identity ++> core.jacyac.native.screens.ProfileScreen { name_of }
     core.jacyac.identity ++> core.jacyac.state { avatars_of }
     core.jacyac.identity ++> core.site.jacyac.JacYac { avatar_of, name_of }
-    core.jacyac.identity ++> core.site.jacyac.components.ExploreTab { avatar_of, name_of }
-    core.jacyac.identity ++> core.site.jacyac.components.ProfileHeader { avatar_of, name_of }
-    core.jacyac.identity ++> core.site.jacyac.components.RightSidebar { avatar_of, name_of }
+    core.jacyac.identity ++> core.site.jacyac.components.ExploreTab {
+        avatar_of,
+        name_of,
+    }
+    core.jacyac.identity ++> core.site.jacyac.components.ProfileHeader {
+        avatar_of,
+        name_of,
+    }
+    core.jacyac.identity ++> core.site.jacyac.components.RightSidebar {
+        avatar_of,
+        name_of,
+    }
     core.jacyac.identity ++> core.site.jacyac.components.TweetCard { avatar_of }
     core.jacyac.limits ++> core.social_graph { posting_limit }
-    core.jacyac.native.JacYacMobile ++> core.site.landing.MobileShowcase { JacYacMobile }
+    core.jacyac.native.JacYacMobile ++> core.site.landing.MobileShowcase {
+        JacYacMobile,
+    }
     core.jacyac.native.JacYacMobile ++> mobile.main { JacYacMobile }
-    core.jacyac.native.components.Avatar ++> core.jacyac.native.components.Composer { Avatar }
-    core.jacyac.native.components.Avatar ++> core.jacyac.native.components.TweetCard { Avatar }
-    core.jacyac.native.components.Avatar ++> core.jacyac.native.screens.ExploreScreen { Avatar }
-    core.jacyac.native.components.Avatar ++> core.jacyac.native.screens.ProfileScreen { Avatar }
-    core.jacyac.native.components.BrandMark ++> core.jacyac.native.JacYacMobile { BrandMark }
-    core.jacyac.native.components.BrandMark ++> core.jacyac.native.screens.AuthScreen { BrandMark }
-    core.jacyac.native.components.RemoteBanner ++> core.jacyac.native.JacYacMobile { RemoteBanner }
+    core.jacyac.native.components.Avatar ++> core.jacyac.native.components.Composer {
+        Avatar,
+    }
+    core.jacyac.native.components.Avatar ++> core.jacyac.native.components.TweetCard {
+        Avatar,
+    }
+    core.jacyac.native.components.Avatar ++> core.jacyac.native.screens.ExploreScreen {
+        Avatar,
+    }
+    core.jacyac.native.components.Avatar ++> core.jacyac.native.screens.ProfileScreen {
+        Avatar,
+    }
+    core.jacyac.native.components.BrandMark ++> core.jacyac.native.JacYacMobile {
+        BrandMark,
+    }
+    core.jacyac.native.components.BrandMark ++> core.jacyac.native.screens.AuthScreen {
+        BrandMark,
+    }
+    core.jacyac.native.components.RemoteBanner ++> core.jacyac.native.JacYacMobile {
+        RemoteBanner,
+    }
     core.jacyac.native.components.Composer ++> core.jacyac.native.screens.ChannelsScreen {
         Composer,
     }
-    core.jacyac.native.components.Composer ++> core.jacyac.native.screens.FeedScreen { Composer }
+    core.jacyac.native.components.Composer ++> core.jacyac.native.screens.FeedScreen {
+        Composer,
+    }
     core.jacyac.native.components.StatusView ++> core.jacyac.native.screens.ChannelsScreen {
         EmptyState,
         LoadingRows,
@@ -519,7 +585,9 @@ graph import {
     core.jacyac.native.components.TweetCard ++> core.jacyac.native.screens.ChannelsScreen {
         TweetCard,
     }
-    core.jacyac.native.components.TweetCard ++> core.jacyac.native.screens.FeedScreen { TweetCard }
+    core.jacyac.native.components.TweetCard ++> core.jacyac.native.screens.FeedScreen {
+        TweetCard,
+    }
     core.jacyac.native.components.TweetCard ++> core.jacyac.native.screens.ProfileScreen {
         TweetCard,
     }
@@ -532,21 +600,37 @@ graph import {
     core.jacyac.native.icon ++> core.jacyac.native.screens.ExploreScreen { Icon }
     core.jacyac.native.icon ++> core.jacyac.native.screens.FeedScreen { Icon }
     core.jacyac.native.icon ++> core.jacyac.native.screens.ProfileScreen { Icon }
-    core.jacyac.native.screens.AuthScreen ++> core.jacyac.native.JacYacMobile { AuthScreen }
-    core.jacyac.native.screens.ChannelsScreen ++> core.jacyac.native.JacYacMobile { ChannelsScreen }
-    core.jacyac.native.screens.ClawScreen ++> core.jacyac.native.JacYacMobile { ClawScreen }
-    core.jacyac.native.screens.ExploreScreen ++> core.jacyac.native.JacYacMobile { ExploreScreen }
-    core.jacyac.native.screens.FeedScreen ++> core.jacyac.native.JacYacMobile { FeedScreen }
-    core.jacyac.native.screens.ProfileScreen ++> core.jacyac.native.JacYacMobile { ProfileScreen }
+    core.jacyac.native.screens.AuthScreen ++> core.jacyac.native.JacYacMobile {
+        AuthScreen,
+    }
+    core.jacyac.native.screens.ChannelsScreen ++> core.jacyac.native.JacYacMobile {
+        ChannelsScreen,
+    }
+    core.jacyac.native.screens.ClawScreen ++> core.jacyac.native.JacYacMobile {
+        ClawScreen,
+    }
+    core.jacyac.native.screens.ExploreScreen ++> core.jacyac.native.JacYacMobile {
+        ExploreScreen,
+    }
+    core.jacyac.native.screens.FeedScreen ++> core.jacyac.native.JacYacMobile {
+        FeedScreen,
+    }
+    core.jacyac.native.screens.ProfileScreen ++> core.jacyac.native.JacYacMobile {
+        ProfileScreen,
+    }
     core.jacyac.native.theme ++> core.jacyac.native.JacYacMobile { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.components.Avatar { makeStyles }
-    core.jacyac.native.theme ++> core.jacyac.native.components.RemoteBanner { makeStyles }
+    core.jacyac.native.theme ++> core.jacyac.native.components.RemoteBanner {
+        makeStyles,
+    }
     core.jacyac.native.theme ++> core.jacyac.native.components.Composer { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.components.StatusView { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.components.TabBar { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.components.TweetCard { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.screens.AuthScreen { makeStyles }
-    core.jacyac.native.theme ++> core.jacyac.native.screens.ChannelsScreen { makeStyles }
+    core.jacyac.native.theme ++> core.jacyac.native.screens.ChannelsScreen {
+        makeStyles,
+    }
     core.jacyac.native.theme ++> core.jacyac.native.screens.ClawScreen { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.screens.ExploreScreen { makeStyles }
     core.jacyac.native.theme ++> core.jacyac.native.screens.FeedScreen { makeStyles }
@@ -598,7 +682,12 @@ graph import {
     core.model.docs ++> core.site.docs.DocsShell { DocPageView, TreeNode, VersionInfo }
     core.model.docs ++> core.site.docs.DocsSidebar { TreeNode, VersionInfo }
     core.model.docs ++> core.site.docs.DocsTocRail { TocEntry }
-    core.model.ninjaclaw ++> core.jacyac.claw { Activity, JobView, TutorialCard, TutorialView }
+    core.model.ninjaclaw ++> core.jacyac.claw {
+        Activity,
+        JobView,
+        TutorialCard,
+        TutorialView,
+    }
     core.model.ninjaclaw ++> core.jacyac.native.screens.ClawScreen { JobView }
     core.model.ninjaclaw ++> core.knowledge_service {
         Activity,
@@ -623,8 +712,14 @@ graph import {
     core.model.ninjaclaw ++> core.ninjaclaw.runner { BlockView, LinkView, StepView }
     core.model.ninjaclaw ++> core.ninjaclaw.upkeep { BlockView }
     core.model.ninjaclaw ++> core.ninjaclaw.verify { BlockView }
-    core.model.ninjaclaw ++> core.site.jacyac.components.NinjaclawTab { JobView, StepView }
-    core.model.ninjaclaw ++> core.site.jacyac.components.TutorialsTab { TutorialCard, TutorialView }
+    core.model.ninjaclaw ++> core.site.jacyac.components.NinjaclawTab {
+        JobView,
+        StepView,
+    }
+    core.model.ninjaclaw ++> core.site.jacyac.components.TutorialsTab {
+        TutorialCard,
+        TutorialView,
+    }
     core.model.ninjaclaw ++> core.social_graph { AskInput }
     core.model.packages ++> core.packages.catalog {
         ApiMember,
@@ -637,16 +732,36 @@ graph import {
         PackageVersion,
         RepoReadme,
     }
-    core.model.packages ++> core.site.packages.ApiDocs { ApiMember, ApiModule, ApiParam, ApiSymbol }
-    core.model.packages ++> core.site.packages.PackagePage { PackageDetail, PackageVersion }
-    core.model.packages ++> core.site.packages.PackagesIndex { PackageCatalog, PackageSummary }
-    core.model.packages ++> core.site.packages.PackagesShell { PackageCatalog, PackageDetail }
+    core.model.packages ++> core.site.packages.ApiDocs {
+        ApiMember,
+        ApiModule,
+        ApiParam,
+        ApiSymbol,
+    }
+    core.model.packages ++> core.site.packages.PackagePage {
+        PackageDetail,
+        PackageVersion,
+    }
+    core.model.packages ++> core.site.packages.PackagesIndex {
+        PackageCatalog,
+        PackageSummary,
+    }
+    core.model.packages ++> core.site.packages.PackagesShell {
+        PackageCatalog,
+        PackageDetail,
+    }
     core.model.social ++> cli { Tweet }
     core.model.social ++> core.jacyac.identity { Profile }
     core.model.social ++> core.jacyac.limits { PostingDenied }
     core.model.social ++> core.jacyac.native.components.TweetCard { Tweet }
-    core.model.social ++> core.jacyac.native.screens.ChannelsScreen { ChannelBundle, Tweet }
-    core.model.social ++> core.jacyac.native.screens.ExploreScreen { Profile, TrendingTag }
+    core.model.social ++> core.jacyac.native.screens.ChannelsScreen {
+        ChannelBundle,
+        Tweet,
+    }
+    core.model.social ++> core.jacyac.native.screens.ExploreScreen {
+        Profile,
+        TrendingTag,
+    }
     core.model.social ++> core.jacyac.native.screens.FeedScreen { Tweet }
     core.model.social ++> core.jacyac.native.screens.ProfileScreen { ProfileBundle }
     core.model.social ++> core.jacyac.state {
@@ -656,12 +771,18 @@ graph import {
         TrendingTag,
         Tweet,
     }
-    core.model.social ++> core.site.jacyac.components.ChannelsTab { ChannelBundle, Tweet }
+    core.model.social ++> core.site.jacyac.components.ChannelsTab {
+        ChannelBundle,
+        Tweet,
+    }
     core.model.social ++> core.site.jacyac.components.ExploreTab { Profile }
     core.model.social ++> core.site.jacyac.components.FeedTab { Tweet }
     core.model.social ++> core.site.jacyac.components.ProfileEditor { Profile }
     core.model.social ++> core.site.jacyac.components.ProfileHeader { ProfileBundle }
-    core.model.social ++> core.site.jacyac.components.RightSidebar { Profile, TrendingTag }
+    core.model.social ++> core.site.jacyac.components.RightSidebar {
+        Profile,
+        TrendingTag,
+    }
     core.model.social ++> core.site.jacyac.components.TweetCard { Tweet }
     core.model.social ++> core.social_graph {
         Channel,
@@ -723,7 +844,11 @@ graph import {
         tutorial_by_slug,
         tutorial_card,
     }
-    core.ninjaclaw.index ++> core.knowledge_service { IndexDoc, docs_from_tree, index_doc }
+    core.ninjaclaw.index ++> core.knowledge_service {
+        IndexDoc,
+        docs_from_tree,
+        index_doc,
+    }
     core.ninjaclaw.index ++> core.ninjaclaw.runner { IndexDoc, excerpt, search }
     core.ninjaclaw.index ++> core.ninjaclaw.tools {
         IndexDoc,
@@ -743,7 +868,12 @@ graph import {
     }
     core.ninjaclaw.promote ++> core.ninjaclaw.graph { PrResult, PromoteCandidate }
     core.ninjaclaw.runner ++> core.knowledge_service { JobSpec, Outcome, RUNNER }
-    core.ninjaclaw.runner ++> core.ninjaclaw.graph { JOB_LEASE_S, Outcome, WORKER_ID, stamp }
+    core.ninjaclaw.runner ++> core.ninjaclaw.graph {
+        JOB_LEASE_S,
+        Outcome,
+        WORKER_ID,
+        stamp,
+    }
     core.ninjaclaw.tools ++> core.ninjaclaw.brain {
         list_jac_guides,
         read_jac_file,
@@ -755,14 +885,23 @@ graph import {
     core.ninjaclaw.upkeep ++> core.ninjaclaw.graph { sweep_passed }
     core.ninjaclaw.verify ++> core.ninjaclaw.runner { verify_markdown }
     core.ninjaclaw.verify ++> core.ninjaclaw.upkeep { verify_markdown }
-    core.packages.catalog ++> core.site.packages.PackagesShell { package_catalog, package_detail }
-    core.site.docs.DocsArticle ++> core.site.docs.DocsShell { DocsArticle, DocsArticleSkeleton }
+    core.packages.catalog ++> core.site.packages.PackagesShell {
+        package_catalog,
+        package_detail,
+    }
+    core.site.docs.DocsArticle ++> core.site.docs.DocsShell {
+        DocsArticle,
+        DocsArticleSkeleton,
+    }
     core.site.docs.DocsGraphFloat ++> core.site.docs.DocsSidebar { DocsGraphFloat }
     core.site.docs.DocsShell ++> pages.docs.index { DocsShell }
     core.site.docs.DocsSidebar ++> core.site.docs.DocsShell { DocsSidebar, section_key }
     core.site.docs.DocsTocRail ++> core.site.docs.DocsShell { DocsTocRail }
     core.site.docs.Markdown ++> core.site.docs.DocsArticle { Markdown }
-    core.site.docs.Markdown ++> core.site.jacyac.components.TutorialsTab { MDSpans, Markdown }
+    core.site.docs.Markdown ++> core.site.jacyac.components.TutorialsTab {
+        MDSpans,
+        Markdown,
+    }
     core.site.docs.Markdown ++> core.site.packages.PackagePage { Markdown }
     core.site.docs.MermaidDiagram ++> core.site.docs.Markdown { MermaidDiagram }
     core.site.game.arena ++> core.site.game.webgl_host {
@@ -863,8 +1002,18 @@ graph import {
         SectionHead,
     }
     core.site.home.kit ++> core.site.home.HomeClose { HomeSection, Prose }
-    core.site.home.kit ++> core.site.home.InProduction { Fact, Figure, HomeSection, SectionHead }
-    core.site.home.kit ++> core.site.home.NativeBench { Fact, Figure, HomeSection, SectionHead }
+    core.site.home.kit ++> core.site.home.InProduction {
+        Fact,
+        Figure,
+        HomeSection,
+        SectionHead,
+    }
+    core.site.home.kit ++> core.site.home.NativeBench {
+        Fact,
+        Figure,
+        HomeSection,
+        SectionHead,
+    }
     core.site.home.kit ++> core.site.home.NoGlue {
         CodeWindow,
         Fact,
@@ -873,7 +1022,12 @@ graph import {
         Prose,
         SectionHead,
     }
-    core.site.home.kit ++> core.site.home.OneLanguage { Fact, Figure, HomeSection, SectionHead }
+    core.site.home.kit ++> core.site.home.OneLanguage {
+        Fact,
+        Figure,
+        HomeSection,
+        SectionHead,
+    }
     core.site.home.kit ++> core.site.home.ReadableTiers {
         CodeWindow,
         Fact,
@@ -888,22 +1042,44 @@ graph import {
     core.site.jacyac.JacYac ++> pages.socialize { JacYac }
     core.site.jacyac.components.AuthForm ++> core.site.jacyac.JacYac { AuthForm }
     core.site.jacyac.components.ChannelsTab ++> core.site.jacyac.JacYac { ChannelsTab }
-    core.site.jacyac.components.Composer ++> core.site.jacyac.components.ChannelsTab { Composer }
-    core.site.jacyac.components.Composer ++> core.site.jacyac.components.FeedTab { Composer }
+    core.site.jacyac.components.Composer ++> core.site.jacyac.components.ChannelsTab {
+        Composer,
+    }
+    core.site.jacyac.components.Composer ++> core.site.jacyac.components.FeedTab {
+        Composer,
+    }
     core.site.jacyac.components.ExploreTab ++> core.site.jacyac.JacYac { ExploreTab }
     core.site.jacyac.components.FeedTab ++> core.site.jacyac.JacYac { FeedTab }
     core.site.jacyac.components.MobileNav ++> core.site.jacyac.JacYac { MobileNav }
-    core.site.jacyac.components.NinjaclawTab ++> core.site.jacyac.JacYac { NinjaclawTab }
-    core.site.jacyac.components.ProfileEditor ++> core.site.jacyac.JacYac { ProfileEditor }
-    core.site.jacyac.components.ProfileHeader ++> core.site.jacyac.JacYac { ProfileHeader }
-    core.site.jacyac.components.RichText ++> core.site.jacyac.components.NinjaclawTab { RichText }
-    core.site.jacyac.components.RichText ++> core.site.jacyac.components.TweetCard { RichText }
-    core.site.jacyac.components.RightSidebar ++> core.site.jacyac.JacYac { RightSidebar }
+    core.site.jacyac.components.NinjaclawTab ++> core.site.jacyac.JacYac {
+        NinjaclawTab,
+    }
+    core.site.jacyac.components.ProfileEditor ++> core.site.jacyac.JacYac {
+        ProfileEditor,
+    }
+    core.site.jacyac.components.ProfileHeader ++> core.site.jacyac.JacYac {
+        ProfileHeader,
+    }
+    core.site.jacyac.components.RichText ++> core.site.jacyac.components.NinjaclawTab {
+        RichText,
+    }
+    core.site.jacyac.components.RichText ++> core.site.jacyac.components.TweetCard {
+        RichText,
+    }
+    core.site.jacyac.components.RightSidebar ++> core.site.jacyac.JacYac {
+        RightSidebar,
+    }
     core.site.jacyac.components.Sidebar ++> core.site.jacyac.JacYac { Sidebar }
-    core.site.jacyac.components.TutorialsTab ++> core.site.jacyac.JacYac { TutorialsTab }
+    core.site.jacyac.components.TutorialsTab ++> core.site.jacyac.JacYac {
+        TutorialsTab,
+    }
     core.site.jacyac.components.TweetCard ++> core.site.jacyac.JacYac { TweetCard }
-    core.site.jacyac.components.TweetCard ++> core.site.jacyac.components.ChannelsTab { TweetCard }
-    core.site.jacyac.components.TweetCard ++> core.site.jacyac.components.FeedTab { TweetCard }
+    core.site.jacyac.components.TweetCard ++> core.site.jacyac.components.ChannelsTab {
+        TweetCard,
+    }
+    core.site.jacyac.components.TweetCard ++> core.site.jacyac.components.FeedTab {
+        TweetCard,
+    }
     core.site.jacyac.components.WelcomeBanner ++> core.site.jacyac.components.FeedTab {
         WelcomeBanner,
     }
@@ -912,7 +1088,9 @@ graph import {
     core.site.landing.CopyCommand ++> core.site.home.HomeClose { CopyCommand }
     core.site.landing.CopyCommand ++> core.site.home.HomeHero { CopyCommand }
     core.site.landing.CopyCommand ++> core.site.landing.Agents { CopyCommand }
-    core.site.landing.CopyCommand ++> core.site.landing.ExplorerFinale { CopyCommandBlock }
+    core.site.landing.CopyCommand ++> core.site.landing.ExplorerFinale {
+        CopyCommandBlock,
+    }
     core.site.landing.CopyCommand ++> core.site.packages.PackagePage { CopyCommand }
     core.site.landing.CopyCommand ++> core.site.packages.PackagesIndex { CopyCommand }
     core.site.landing.ExplorerFinale ++> core.site.landing.TechDemo { ExplorerFinale }
@@ -940,12 +1118,18 @@ graph import {
     core.site.landing.WasmGame ++> core.site.landing.TechDemo { WasmGame }
     core.site.packages.ApiDocs ++> core.site.packages.PackagePage { ApiDocs }
     core.site.packages.PackagePage ++> core.site.packages.PackagesShell { PackagePage }
-    core.site.packages.PackagesIndex ++> core.site.packages.PackagesShell { PackagesIndex }
+    core.site.packages.PackagesIndex ++> core.site.packages.PackagesShell {
+        PackagesIndex,
+    }
     core.site.packages.PackagesShell ++> pages.packages.index { PackagesShell }
-    core.site.source.CodeSpotlight ++> core.site.landing.MobileShowcase { CodeSpotlight }
+    core.site.source.CodeSpotlight ++> core.site.landing.MobileShowcase {
+        CodeSpotlight,
+    }
     core.site.source.CodeSpotlight ++> core.site.landing.WaitWuuut { CodeSpotlight }
     core.site.source.FloatingSource ++> core.site.landing.WaitWuuut { FloatingSource }
-    core.site.source.SourceBrowser ++> core.site.landing.ExplorerFinale { SourceBrowser }
+    core.site.source.SourceBrowser ++> core.site.landing.ExplorerFinale {
+        SourceBrowser,
+    }
     core.site.source.SourceBrowser ++> core.site.source.FloatingSource { SourceBrowser }
     core.site.ui.CodeBlock ++> core.site.docs.Markdown { CodeLines }
     core.site.ui.CodeBlock ++> core.site.docs.MermaidDiagram { CodeLines }
@@ -1095,7 +1279,10 @@ graph import {
         EmptyTitle,
     }
     core.site.ui.field ++> core.site.jacyac.components.ChannelsTab { Field, FieldLabel }
-    core.site.ui.field ++> core.site.jacyac.components.ProfileEditor { Field, FieldLabel }
+    core.site.ui.field ++> core.site.jacyac.components.ProfileEditor {
+        Field,
+        FieldLabel,
+    }
     core.site.ui.hover_card ++> core.site.jacyac.components.RightSidebar {
         HoverCard,
         HoverCardContent,
@@ -1122,7 +1309,12 @@ graph import {
     core.site.ui.skeleton ++> core.site.jacyac.components.ChannelsTab { Skeleton }
     core.site.ui.skeleton ++> core.site.jacyac.components.ExploreTab { Skeleton }
     core.site.ui.skeleton ++> core.site.jacyac.components.FeedTab { Skeleton }
-    core.site.ui.tabs ++> core.site.docs.Markdown { Tabs, TabsContent, TabsList, TabsTrigger }
+    core.site.ui.tabs ++> core.site.docs.Markdown {
+        Tabs,
+        TabsContent,
+        TabsList,
+        TabsTrigger,
+    }
     core.site.ui.textarea ++> core.site.jacyac.components.ChannelsTab { Textarea }
     core.site.ui.textarea ++> core.site.jacyac.components.Composer { Textarea }
     core.site.ui.textarea ++> core.site.jacyac.components.ProfileEditor { Textarea }

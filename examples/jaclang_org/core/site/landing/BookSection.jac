@@ -1,4 +1,5 @@
-"""The tech demo's book section: the ninja book's cover and link, and cards for the four concepts it introduces."""
+"""The tech demo's book section: the ninja book's cover and link, and cards for the four
+concepts it introduces."""
 
 import from "@hugeicons/react" { HugeiconsIcon }
 import from "@hugeicons/core-free-icons" {

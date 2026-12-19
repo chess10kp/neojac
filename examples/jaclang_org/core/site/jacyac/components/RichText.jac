@@ -1,4 +1,5 @@
-"""A post's text with its links made links, internal ones by the router, and its @mentions highlighted."""
+"""A post's text with its links made links, internal ones by the router, and its
+@mentions highlighted."""
 
 import from "@jac/runtime" { Link }
 

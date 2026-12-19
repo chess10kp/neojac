@@ -1,4 +1,5 @@
-"""The signed-in user's profile: name, handle, bio and its editor, follow and post counts, their posts, logging out."""
+"""The signed-in user's profile: name, handle, bio and its editor, follow and post
+counts, their posts, logging out."""
 
 import from "@jac/mobui" { View, Text, Pressable, TextInput, ScrollView }
 

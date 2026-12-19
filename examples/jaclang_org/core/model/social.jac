@@ -1,4 +1,5 @@
-"""The social feed's data: profiles, posts and channels as graph nodes, and the bundles and results its walkers report."""
+"""The social feed's data: profiles, posts and channels as graph nodes, and the bundles
+and results its walkers report."""
 
 obj ProfileBundle {
     has profile: Profile,

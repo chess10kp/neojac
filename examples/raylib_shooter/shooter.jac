@@ -1,4 +1,5 @@
-"""A first-person 3D shooter drawn through raylib's shared library, with a flock of boids and a benchmark mode."""
+"""A first-person 3D shooter drawn through raylib's shared library, with a flock of
+boids and a benchmark mode."""
 
 import from vendor.raylib {
     def InitWindow(width: i32, height: i32, title: str) -> None;
@@ -23,8 +24,12 @@ import from vendor.raylib {
     def rlPopMatrix -> None;
     def rlTranslatef(x: f32, y: f32, z: f32) -> None;
     def rlRotatef(angle: f32, x: f32, y: f32, z: f32) -> None;
-    def rlFrustum(left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64) -> None;
-    def rlOrtho(left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64) -> None;
+    def rlFrustum(
+        left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64
+    ) -> None;
+    def rlOrtho(
+        left: f64, right: f64, bottom: f64, top: f64, znear: f64, zfar: f64
+    ) -> None;
     def rlBegin(mode: i32) -> None;
     def rlEnd -> None;
     def rlVertex3f(x: f32, y: f32, z: f32) -> None;
@@ -58,7 +63,9 @@ def begin_frame(r: int, g: int, b: int);
 def end_frame;
 def end_camera(width: float, height: float);
 def draw_fps(x: int, y: int);
-def set_camera(px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float);
+def set_camera(
+    px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float
+);
 def _quad(
     x0: float,
     y0: float,
@@ -75,12 +82,22 @@ def _quad(
 );
 def _shade(c: int, pct: int) -> int;
 def draw_box(
-    cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, r: int, g: int, b: int
+    cx: float,
+    cy: float,
+    cz: float,
+    sx: float,
+    sy: float,
+    sz: float,
+    r: int,
+    g: int,
+    b: int,
 );
 def draw_floor(half: int, step: float);
 def clock -> float;
 def bench_seconds -> float;
-def write_bench_result(avg_fps: float, peak_fps: float, frame_count: int, seconds: float);
+def write_bench_result(
+    avg_fps: float, peak_fps: float, frame_count: int, seconds: float
+);
 
 glob flock_mode: bool = FileExists(".flock");
 

@@ -1,4 +1,5 @@
-"""The `limits` contract: `Limits`, which counts an actor's uses in a scope and says how long until the next is allowed."""
+"""The `limits` contract: `Limits`, which counts an actor's uses in a scope and says how
+long until the next is allowed."""
 
 import from common.contract { Host }
 

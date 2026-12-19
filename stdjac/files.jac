@@ -1,4 +1,5 @@
-"""`File` as the program keeps it: the bound `files` plugin, `@accepts`, uploads in pieces, files sent and swept."""
+"""`File` as the program keeps it: the bound `files` plugin, `@accepts`, uploads in
+pieces, files sent and swept."""
 
 import json;
 import re;
@@ -126,7 +127,9 @@ def sent_headers(k: Kept) -> dict[str, str];
 def send_file(r: Request, k: Kept) -> Response;
 def pieces_of(id: str, start: int, count: int) -> Iterator[bytes];
 def:pub files_route(
-    r: Request, admits: Callable[[str, str], Response | None], often: Callable[[str, str], int]
+    r: Request,
+    admits: Callable[[str, str], Response | None],
+    often: Callable[[str, str], int],
 ) -> Response;
 def begin_file(r: Request, a: Accepted, seconds: int) -> Response;
 def take_piece(r: Request, k: Kept, a: Accepted) -> Response;

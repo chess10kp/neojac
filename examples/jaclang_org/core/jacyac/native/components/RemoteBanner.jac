@@ -1,4 +1,5 @@
-"""The banner a failed server call shows: its message, a retry button where retrying helps, and a close button."""
+"""The banner a failed server call shows: its message, a retry button where retrying
+helps, and a close button."""
 
 import from "@jac/mobui" { View, Text, Pressable }
 

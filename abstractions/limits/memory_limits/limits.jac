@@ -1,4 +1,5 @@
-"""`limits` counted in the program's own memory: each actor's uses in a scope within the last so many seconds."""
+"""`limits` counted in the program's own memory: each actor's uses in a scope within the
+last so many seconds."""
 
 import threading;
 import time;

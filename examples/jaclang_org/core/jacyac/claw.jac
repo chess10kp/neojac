@@ -1,4 +1,5 @@
-"""The ninjaclaw and tutorials views' data: activity, a job, the tutorials, fetched, and activity polled every 3 seconds."""
+"""The ninjaclaw and tutorials views' data: activity, a job, the tutorials, fetched, and
+activity polled every 3 seconds."""
 
 import from "react" { useRef }
 import from "@jac/runtime" { RemoteError }

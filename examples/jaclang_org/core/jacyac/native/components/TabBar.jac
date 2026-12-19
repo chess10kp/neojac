@@ -1,4 +1,5 @@
-"""The bottom tab bar: Home, Explore, Channels, ninjaclaw and Profile, the active one highlighted."""
+"""The bottom tab bar: Home, Explore, Channels, ninjaclaw and Profile, the active one
+highlighted."""
 
 import from "@jac/mobui" { View, Text, Pressable }
 
@@ -16,4 +17,6 @@ glob TABS: list[Tab] = [
     Tab(key="profile", icon="user", label="Profile"),
 ];
 
-def TabBar(activeTab: str, onNavigate: Callable[[str], Coroutine[any, any, None]]) -> JsxElement;
+def TabBar(
+    activeTab: str, onNavigate: Callable[[str], Coroutine[any, any, None]]
+) -> JsxElement;

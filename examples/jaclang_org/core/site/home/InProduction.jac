@@ -1,4 +1,5 @@
-"""The home page's production section: a bar chart of the lines a Next.js platform lost when rewritten in Jac."""
+"""The home page's production section: a bar chart of the lines a Next.js platform lost
+when rewritten in Jac."""
 
 glob _AXIS_MAX: int = 640000,
      _TICKS: list[dict[str, any]] = [

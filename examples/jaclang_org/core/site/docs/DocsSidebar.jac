@@ -1,4 +1,5 @@
-"""The docs sidebar: the version picker, a filter, the collapsible tree of sections and pages, and the docs graph."""
+"""The docs sidebar: the version picker, a filter, the collapsible tree of sections and
+pages, and the docs graph."""
 
 import from "@jac/runtime" { Link }
 

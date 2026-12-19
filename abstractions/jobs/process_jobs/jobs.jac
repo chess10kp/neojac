@@ -1,4 +1,5 @@
-"""`jobs` each run in a copy of the program, which writes its notes and its result to a log this one reads."""
+"""`jobs` each run in a copy of the program, which writes its notes and its result to a
+log this one reads."""
 
 import json;
 import os;
@@ -16,7 +17,9 @@ obj Run {
         failed: str = "";
 }
 
-def run_to_log(in_path: str, log_path: str, run: Callable[[any, Callable[[str, str], None]], any]);
+def run_to_log(
+    in_path: str, log_path: str, run: Callable[[any, Callable[[str, str], None]], any]
+);
 
 obj ProcessJobs(Jobs) {
     has dir: str = "";

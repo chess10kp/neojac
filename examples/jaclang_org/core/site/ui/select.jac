@@ -1,9 +1,15 @@
-"""Select parts over Radix's: the trigger, the popup list with scroll buttons, groups, labels, ticked items."""
+"""Select parts over Radix's: the trigger, the popup list with scroll buttons, groups,
+labels, ticked items."""
 
 import from "radix-ui" { Select as SelectPrimitive }
 
 import from "@hugeicons/react" { HugeiconsIcon }
-import from "@hugeicons/core-free-icons" { UnfoldMoreIcon, Tick02Icon, ArrowUpIcon, ArrowDownIcon }
+import from "@hugeicons/core-free-icons" {
+    UnfoldMoreIcon,
+    Tick02Icon,
+    ArrowUpIcon,
+    ArrowDownIcon,
+}
 
 def:pub Select(**kwargs: any) -> JsxElement;
 

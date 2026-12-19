@@ -1,4 +1,5 @@
-"""The shooter's game loop with no window, under the ownership contract: a scripted pilot, and a digest of what it draws."""
+"""The shooter's game loop with no window, under the ownership contract: a scripted
+pilot, and a digest of what it draws."""
 
 import sys;
 import time;

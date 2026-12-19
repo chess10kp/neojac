@@ -1,4 +1,5 @@
-"""A docs tree on disk: where it is, its version, each page's front matter and body, and nav.json's pages in order."""
+"""A docs tree on disk: where it is, its version, each page's front matter and body, and
+nav.json's pages in order."""
 
 import json;
 import os;

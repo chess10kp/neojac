@@ -1,4 +1,5 @@
-"""The home page's one-language section: many stacks converging into Jac's platforms, and one import for every ecosystem."""
+"""The home page's one-language section: many stacks converging into Jac's platforms,
+and one import for every ecosystem."""
 
 import from "motion/react" { motion }
 
@@ -9,7 +10,11 @@ glob ConvPath: any = motion.path,
              "eco": "PyPI · servers, data, ML",
              "tools": "pyproject.toml · pip · venv",
          },
-         {"name": "TypeScript", "eco": "npm · browser logic", "tools": "package.json · tsc · node"},
+         {
+             "name": "TypeScript",
+             "eco": "npm · browser logic",
+             "tools": "package.json · tsc · node",
+         },
          {
              "name": "C / C++ / Rust",
              "eco": "C ABI · systems, speed",
@@ -28,7 +33,11 @@ glob ConvPath: any = motion.path,
          {"name": "Desktop", "sub1": "native window", "sub2": "over the OS webview"},
          {"name": "Cloud", "sub1": "API server +", "sub2": "Kubernetes deploy"},
          {"name": "Microservices", "sub1": "each service", "sub2": "its own process"},
-         {"name": "Databases", "sub1": "graph persistence", "sub2": "no schema to write"},
+         {
+             "name": "Databases",
+             "sub1": "graph persistence",
+             "sub2": "no schema to write",
+         },
          {"name": "Native", "sub1": "LLVM binaries", "sub2": "and WebAssembly"},
      ];
 
@@ -40,10 +49,23 @@ glob _LAYERS: list[dict[str, any]] = [
          {"name": "Web", "tools": ["JavaScript", "TypeScript", "React", "CSS", "npm"]},
          {
              "name": "Mobile",
-             "tools": ["Swift", "Kotlin", "Xcode", "Android Studio", "App Store", "Google Play"],
+             "tools": [
+                 "Swift",
+                 "Kotlin",
+                 "Xcode",
+                 "Android Studio",
+                 "App Store",
+                 "Google Play",
+             ],
          },
-         {"name": "Backend", "tools": ["Python", "FastAPI", "PyPI", "pytest", "Celery"]},
-         {"name": "Database", "tools": ["PostgreSQL", "SQLAlchemy", "Alembic", "MongoDB"]},
+         {
+             "name": "Backend",
+             "tools": ["Python", "FastAPI", "PyPI", "pytest", "Celery"],
+         },
+         {
+             "name": "Database",
+             "tools": ["PostgreSQL", "SQLAlchemy", "Alembic", "MongoDB"],
+         },
          {"name": "Deployment", "tools": ["Docker", "Kubernetes", "Terraform", "AWS"]},
      ],
      _GLUE_KINDS: list[dict[str, str]] = [
@@ -83,7 +105,10 @@ glob _LAYERS: list[dict[str, any]] = [
                      "segs": [
                          {"kind": "", "lines": [72, 58]},
                          {"kind": "ser", "lines": [46, 56, 40, 52, 36]},
-                         {"kind": "rest", "lines": [40, 66, 54, 72, 46, 60, 76, 50, 64, 42]},
+                         {
+                             "kind": "rest",
+                             "lines": [40, 66, 54, 72, 46, 60, 76, 50, 64, 42],
+                         },
                          {"kind": "", "lines": [30]},
                      ],
                  },
@@ -98,7 +123,10 @@ glob _LAYERS: list[dict[str, any]] = [
                      "name": "db.py",
                      "segs": [
                          {"kind": "schema", "lines": [56, 70, 46, 62, 50, 66]},
-                         {"kind": "orm", "lines": [50, 66, 44, 60, 54, 72, 48, 64, 58, 40, 62]},
+                         {
+                             "kind": "orm",
+                             "lines": [50, 66, 44, 60, 54, 72, 48, 64, 58, 40, 62],
+                         },
                          {"kind": "", "lines": [42, 30]},
                      ],
                  },
@@ -126,7 +154,9 @@ glob _LAYERS: list[dict[str, any]] = [
      _JAC_FILE: list[dict[str, any]] = [
          {
              "kind": "",
-             "lines": [34, 52, 20, 62, 48, 40, 20, 58, 44, 20, 60, 50, 70, 40, 20, 66, 30],
+             "lines": [
+                 34, 52, 20, 62, 48, 40, 20, 58, 44, 20, 60, 50, 70, 40, 20, 66, 30,
+             ],
          },
      ],
      _IMPORTS: list[dict[str, str]] = [

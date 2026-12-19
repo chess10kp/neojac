@@ -1,4 +1,5 @@
-"""Rocket Arena run on a canvas: the wasm bound to the WebGL host, a frame per animation frame, its HUD values, its stop."""
+"""Rocket Arena run on a canvas: the wasm bound to the WebGL host, a frame per animation
+frame, its HUD values, its stop."""
 
 import asyncio;
 import from "@jac/wasm_host" { bind_na_host }
@@ -19,5 +20,6 @@ async def _frame_tick(sh: Shim, session: int, ts: float);
 async def _boot(sh: Shim, session: int);
 
 def:pub run_game(
-    canvas: HTMLCanvasElement, on_tick: Callable[[int, float, int, int], None] | None = None
+    canvas: HTMLCanvasElement,
+    on_tick: Callable[[int, float, int, int], None] | None = None,
 ) -> Callable[[], None];

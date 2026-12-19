@@ -1,4 +1,5 @@
-"""MkDocs-flavoured Markdown rendered: headings, code, tables, lists, admonitions, content tabs, icons and Mermaid blocks."""
+"""MkDocs-flavoured Markdown rendered: headings, code, tables, lists, admonitions,
+content tabs, icons and Mermaid blocks."""
 
 import from "@jac/runtime" { Link, unsafe_html }
 
@@ -47,7 +48,9 @@ def _is_table_sep(s: str) -> bool;
 
 def _split_row(s: str) -> list[str];
 
-def _parse_blocks(lines: list[str], anchors: list[str] | None = None) -> list[dict[str, any]];
+def _parse_blocks(
+    lines: list[str], anchors: list[str] | None = None
+) -> list[dict[str, any]];
 
 def _icon_name_ok(name: str) -> bool;
 

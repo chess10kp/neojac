@@ -1,4 +1,5 @@
-"""raylib's calls answered in the browser by WebGL: matrix stacks, batched vertices, a shader, keyboard and mouse input."""
+"""raylib's calls answered in the browser by WebGL: matrix stacks, batched vertices, a
+shader, keyboard and mouse input."""
 
 import math;
 
@@ -82,7 +83,9 @@ def _m_translate(x: float, y: float, z: float) -> list[float];
 
 def _m_rotate(ang: float, x: float, y: float, z: float) -> list[float];
 
-def _m_frustum(l: float, r: float, b: float, t: float, n: float, f: float) -> list[float];
+def _m_frustum(
+    l: float, r: float, b: float, t: float, n: float, f: float
+) -> list[float];
 
 def _m_ortho(l: float, r: float, b: float, t: float, n: float, f: float) -> list[float];
 

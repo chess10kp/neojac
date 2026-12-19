@@ -1,4 +1,5 @@
-"""A source file of the project as the browser shows it: its place in the tree, its lines, or a span with lines marked."""
+"""A source file of the project as the browser shows it: its place in the tree, its
+lines, or a span with lines marked."""
 
 obj SourceFile {
     has path: str,

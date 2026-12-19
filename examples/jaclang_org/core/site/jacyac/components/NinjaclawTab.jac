@@ -1,4 +1,5 @@
-"""The activity of ninjaclaw, the bot that answers Jac questions: its state, its queue, and each job's outcome and steps."""
+"""The activity of ninjaclaw, the bot that answers Jac questions: its state, its queue,
+and each job's outcome and steps."""
 
 import from "lucide-react" {
     Bot,

@@ -45,6 +45,7 @@ The codes a new program meets most, what usually raises each, and its fix:
 |---|---|---|
 | W3050 | A `# comment` | `neojac fmt --fix` deletes it; say it in the commit message or the docs (step 6) |
 | W3051 | A docstring, or any string written as a statement, but the docstring a module's file opens with | As W3050 |
+| W3058 | A docstring extends past column 88 | Wrap prose at a space, counting indentation and quotes. A single newline keeps the paragraph together. |
 | E2373 | A module's, a layer's or an edge rule's docstring whose first paragraph is over 120 characters | Say what it is for in a shorter first paragraph; the rest follows a blank line |
 | E2201 | A module `graph layers` places nowhere | Name it in its layer, or by its name at the top of `graph layers`: `tools;` |
 | E2376 | A layer in `archwire.jac` with no docstring | Write one on the line before `layer <name> {`, saying what the layer owns in a first paragraph of 120 characters at most |

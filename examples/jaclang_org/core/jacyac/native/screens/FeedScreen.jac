@@ -1,4 +1,5 @@
-"""The home feed: post search, the composer, and the posts, with pull to refresh and an empty state."""
+"""The home feed: post search, the composer, and the posts, with pull to refresh and an
+empty state."""
 
 import from "@jac/mobui" { View, Pressable, TextInput, ScrollView, RefreshControl }
 
