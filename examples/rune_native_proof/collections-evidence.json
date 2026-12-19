@@ -1,0 +1,16 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "debug": [
+    "collection snapshots, batching and ownership passed"
+  ],
+  "sha256": {
+    "examples/rune_native_proof/component_collections.jac": "c0ff0f71fbc1974c6f97a7249a72ea78f21a38460820e48aa3e6dca490d8f581",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "stdjac/native_collections.jac": "ffa6298de1a9cb183abc1b5879685e6d88f7e0425c5132153e0f2285c04b0f45",
+    "stdjac/impl/native_collections.impl.jac": "dafcb817d9721731d5dd8a55c20b41e64ef878555a3255c9405a7bbebaeb6417",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_collections.py": "0102be7ae76f2b38e168abe1eb6e5f089130acf0b7af53b919cb7cd59ef61eb6"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "debug": [
+    "record snapshots, reducers and lifetime passed"
+  ],
+  "sha256": {
+    "examples/rune_native_proof/component_records.jac": "fba145ade2bdad098018621fa876257f5a06788e0bf674bc6eb2c2549ec4a2eb",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "stdjac/native_records.jac": "c39186a1f56c17b53aa57e9327591fd5d94ec9eab0707e2b75d9c2137fe521ed",
+    "stdjac/impl/native_records.impl.jac": "e17d54860400289592599911bc92edea3e3b58a471474b25e52a6d5c13ecb1f6",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_records.py": "27e7320351b8e9475a246d8a510ff96eddb24eaf50ad224d8091c09b39a3c156"
+  }
+}

@@ -1,0 +1,524 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "headless": [
+    "['+A0', '+B0', '-A0', '+A4', '-B0', '-A4', '+A0', '-A0']",
+    "component runtime passed"
+  ],
+  "revision": "41cfc073ca5845f1d689a41535d796f37a8f7eba",
+  "rune": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "['+0', '-0', '+1', '-1', '+2', '-2', '+3', '-3', '+4', '-4']",
+    "center=(160, 120)",
+    "279",
+    "abc\u65e5"
+  ],
+  "binary": "2951b5694c1d0964284811888429c91e74e66aac4c81e851576724061b6dbffb",
+  "coverage": {
+    "profile": "rune: no defaults + embedded-fonts + view patch; rune-kit: no defaults",
+    "target": "x86_64-unknown-linux-gnu",
+    "metadata": {
+      "rune.json": "2d186c476aca27ab125864194d054a474e5c6b0b4d080e9d0801f0bab39bd640",
+      "rune_kit.json": "36c92f7fbd9242f8e010139842e1f85765fcc5e2368e1a6d1d485cd8b21fbd78"
+    },
+    "local_callables": 3085,
+    "public_uses": 796,
+    "families": {
+      "rune::El": {
+        "total": 560,
+        "direct": [
+          "a11y_hidden",
+          "a11y_value",
+          "absolute",
+          "active_descendant",
+          "anchored_in",
+          "anchored_round",
+          "anchored_unscaled",
+          "animate_edit_layout",
+          "animate_layout",
+          "animated_changes",
+          "aria_disabled",
+          "arrives_whole",
+          "aspect_fit",
+          "aspect_ratio",
+          "autofocus",
+          "backdrop_blur",
+          "blur",
+          "border",
+          "border_dash",
+          "border_dash_phase",
+          "border_gradient",
+          "border_layout",
+          "busy",
+          "cache",
+          "cache_key",
+          "caret",
+          "caret_browsing",
+          "center",
+          "center_y",
+          "checked",
+          "checked_mixed",
+          "child",
+          "clip_fade",
+          "clip_fade_linear",
+          "clip_rounded",
+          "clip_soft",
+          "color",
+          "column_count",
+          "column_index",
+          "continuous_corners",
+          "controls",
+          "copy_breaks",
+          "default_button",
+          "described_by",
+          "description",
+          "dim",
+          "disabled",
+          "dissolve",
+          "drag_threshold",
+          "effect",
+          "effect_backdrop",
+          "effect_bleed",
+          "elide_head",
+          "elide_middle",
+          "enter_delay",
+          "enter_in_instant",
+          "equal_columns",
+          "exact_lines",
+          "expanded",
+          "fill",
+          "flex_wrap",
+          "focus_border",
+          "focus_fill",
+          "focus_follows",
+          "focus_group",
+          "focus_highlight",
+          "focus_return",
+          "focus_ring",
+          "focus_ring_for",
+          "focus_ring_radius",
+          "focus_selected",
+          "focus_visible_within_ring",
+          "focus_within_flat",
+          "focus_within_ring",
+          "focusable",
+          "fold_feather",
+          "gap",
+          "gaps",
+          "gradient",
+          "grid_caret",
+          "grid_cell",
+          "group_color",
+          "group_opacity",
+          "grow",
+          "h",
+          "h_fit",
+          "h_frac",
+          "h_full",
+          "hairline",
+          "help",
+          "help_above",
+          "help_open",
+          "help_row",
+          "help_when_truncated",
+          "hit",
+          "hold_landing_width",
+          "hover",
+          "hover_alone",
+          "hover_border",
+          "hover_fill",
+          "hover_group",
+          "hover_group_pointer",
+          "hover_passes_below",
+          "hover_tracks_bounds",
+          "href",
+          "icon_one_color",
+          "icon_rotation",
+          "ime_cursor",
+          "ime_option_as_alt",
+          "inert",
+          "instant_changes",
+          "invalid",
+          "items_center",
+          "items_end",
+          "items_start",
+          "items_stretch",
+          "justify",
+          "justify_around",
+          "justify_between",
+          "justify_center",
+          "justify_end",
+          "justify_evenly",
+          "justify_start",
+          "keeps_text_selection",
+          "key",
+          "keyboard_focus_only",
+          "label",
+          "labelled_by",
+          "layer_opacity",
+          "level",
+          "line_home_end",
+          "link_menu",
+          "list_start",
+          "loop_times",
+          "mark",
+          "matched",
+          "matched_crop",
+          "matched_in_place",
+          "max_h",
+          "max_lines",
+          "max_w",
+          "mb",
+          "min_h",
+          "min_w",
+          "mirror_in_rtl",
+          "ml",
+          "modal_click_outside",
+          "modal_trap",
+          "modal_wheel_outside",
+          "motion_snaps",
+          "mr",
+          "mt",
+          "multiselectable",
+          "mx",
+          "my",
+          "no_focus_ring",
+          "no_scroll_anchor",
+          "no_window_drag",
+          "nowrap",
+          "offset",
+          "opacity",
+          "origin",
+          "outline",
+          "owns",
+          "padding",
+          "paint_order",
+          "pb",
+          "pixel_snap",
+          "pixels_tint",
+          "pl",
+          "placeholder",
+          "position_in_set",
+          "pr",
+          "preserve_focus_on_press",
+          "press",
+          "press_border",
+          "press_color",
+          "press_fill",
+          "press_focuses_below",
+          "press_offset",
+          "press_on_down",
+          "press_on_return",
+          "press_scale",
+          "pt",
+          "px",
+          "py",
+          "radius",
+          "raise",
+          "range_step",
+          "range_value",
+          "read_only",
+          "required",
+          "reveal",
+          "reveal_caret_on_focus",
+          "reveal_selected",
+          "revealed",
+          "ride_trailing",
+          "rotate",
+          "rounded_lines",
+          "row_count",
+          "row_index",
+          "scale",
+          "scroll_anchor",
+          "scroll_edge_fade",
+          "scroll_margin",
+          "scroll_x",
+          "scroll_xy",
+          "secure",
+          "selectable",
+          "selection_color",
+          "selection_enabled",
+          "selection_group",
+          "self_auto",
+          "self_center",
+          "self_end",
+          "self_start",
+          "self_stretch",
+          "shadow",
+          "shortcut_hint",
+          "shrink",
+          "single_line",
+          "size",
+          "span_radius",
+          "spellcheck",
+          "sticky_bottom",
+          "sticky_left",
+          "sticky_top",
+          "sticky_top_showing",
+          "streaming",
+          "stuck_fade",
+          "stuck_reveal",
+          "surface_unscaled",
+          "tab_index",
+          "text_indent",
+          "time_scale",
+          "touch_drags_at_once",
+          "truncate",
+          "truncate_fade",
+          "truncate_fade_width",
+          "truncate_head",
+          "truncate_middle",
+          "unmirrored",
+          "unselectable",
+          "virtual_overscan",
+          "virtual_rows_append_only",
+          "virtualize",
+          "w",
+          "w_fit",
+          "w_frac",
+          "w_full",
+          "wheel_scrolls",
+          "whole_rows",
+          "width_leads",
+          "window_drag",
+          "wrap",
+          "wrap_anywhere",
+          "wrap_greedy"
+        ]
+      },
+      "rune_kit::Accordion": {
+        "total": 4,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Badge": {
+        "total": 5,
+        "direct": [
+          "new",
+          "standard",
+          "high_contrast",
+          "build"
+        ]
+      },
+      "rune_kit::Button": {
+        "total": 16,
+        "direct": [
+          "new",
+          "disabled",
+          "expanded",
+          "help",
+          "build"
+        ]
+      },
+      "rune_kit::Card": {
+        "total": 7,
+        "direct": [
+          "new",
+          "description",
+          "child",
+          "build"
+        ]
+      },
+      "rune_kit::Checkbox": {
+        "total": 11,
+        "direct": [
+          "new",
+          "label",
+          "description",
+          "indeterminate",
+          "disabled",
+          "build"
+        ]
+      },
+      "rune_kit::Collapsible": {
+        "total": 12,
+        "direct": [
+          "new",
+          "ghost",
+          "arrow_always",
+          "arrow_end",
+          "disabled",
+          "child",
+          "build"
+        ]
+      },
+      "rune_kit::Field": {
+        "total": 7,
+        "direct": [
+          "new",
+          "label",
+          "info",
+          "control",
+          "build"
+        ]
+      },
+      "rune_kit::List": {
+        "total": 10,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Loader": {
+        "total": 4,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Page": {
+        "total": 12,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::ProgressCircle": {
+        "total": 4,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::RadioGroup": {
+        "total": 8,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::RadioItem": {
+        "total": 8,
+        "direct": [
+          "new",
+          "description",
+          "disabled",
+          "build"
+        ]
+      },
+      "rune_kit::RollingText": {
+        "total": 8,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Sidebar": {
+        "total": 13,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::SidebarHeader": {
+        "total": 6,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::SidebarRow": {
+        "total": 22,
+        "direct": [
+          "new",
+          "subtitle",
+          "height",
+          "selected",
+          "build"
+        ]
+      },
+      "rune_kit::SidebarSection": {
+        "total": 9,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Slider": {
+        "total": 13,
+        "direct": [
+          "new",
+          "step",
+          "label",
+          "width",
+          "disabled",
+          "build"
+        ]
+      },
+      "rune_kit::Spinner": {
+        "total": 4,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::SplitView": {
+        "total": 15,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Switch": {
+        "total": 13,
+        "direct": [
+          "build",
+          "disabled",
+          "label",
+          "new"
+        ]
+      },
+      "rune_kit::Toast": {
+        "total": 8,
+        "direct": [
+          "new",
+          "description",
+          "closable",
+          "build"
+        ]
+      },
+      "rune_kit::ToastRegion": {
+        "total": 3,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Toolbar": {
+        "total": 7,
+        "direct": [
+          "new",
+          "build"
+        ]
+      },
+      "rune_kit::Kit": {
+        "total": 14,
+        "direct": [
+          "neutral"
+        ]
+      }
+    }
+  },
+  "sha256": {
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "examples/rune_native_proof/component_runtime.jac": "e0a414e4c65bc7e87eeff43e9afc5082efdc699279c8bd28369783584cb40516",
+    "examples/rune_native_proof/headless/cmodule.toml": "b9acf613466cbe0fb7a34af92effa6a243f88fa3f4822e6e31ee2145297d3d89",
+    "examples/rune_native_proof/headless/headless.c": "e8804a3c86fb720a73bd0eb2c65dc8d8db61ed9a308981ee12b730917c888862",
+    "examples/rune_native_proof/headless/headless.h": "0026b61e0978d8c0c28faff6d66578b112156c970d9d760bd97394a86f8f387d",
+    "examples/rune_native_proof/component_rune.jac": "1d6094c1affee41caf753210dc2ed506beb60b8de984bc7831a4bd3ca427e965",
+    "examples/rune_native_proof/desktop/src/lib.rs": "69e4d217e68a457467d92fbf65d641fdbcb4b21f2e4593de7e6cf58adfda1b6f",
+    "examples/rune_native_proof/desktop/Cargo.toml": "f171552dab1b45142acd2c802066a235042e185ab70410ef182ce0bbbc9326de",
+    "examples/rune_native_proof/builder_matrix.jac": "adec010a4ad30c2dd31c71799210eb0f4fa883909218d8a2fbcfb3faa48efd6b",
+    "examples/rune_native_proof/builder_cases.py": "a2c84f816b20390213f4be8eb3caf182819d4cd76990b995e6fb718fe229b1bf",
+    "examples/rune_native_proof/desktop/Cargo.lock": "1a046b1beb6a4632f0eb8c7421ba14504c47a842d11ab294e94270553322281b",
+    "examples/rune_native_proof/rune-view-outcomes.patch": "c1a49f8b8a0207427bb150c6010f8c5fae76a459646f76e38d3b48b898788d7a",
+    "examples/rune_native_proof/verify_components.py": "ad57545ae6d2aa29564b0e787b8c6c290429d3d38537ac7702b9fdc1c9a561ce",
+    "examples/rune_native_proof/prepare_view_engine.py": "e4c940ec5754f4a5852d15b7a03b0283ec757f57b7a2c1146da1c67e16f7c633",
+    "plans/rune-ui-inventory.py": "e63f81db06755aa03826366aa705d87221aac3ecd271d41c91cb6d57ed49e22e"
+  }
+}

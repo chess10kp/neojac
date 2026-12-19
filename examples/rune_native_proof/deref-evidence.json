@@ -1,0 +1,12 @@
+{
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "sha256": {
+    "main.jac": "bda629b356542a8f72de492c8652f71170decda571343744aa8e559da9934f8d",
+    "wrapped/Cargo.toml": "94a8fc1c2580f16bb3af63174c5cbb2f3279d43b0bdc970c5bf1192f28e9f966",
+    "wrapped/src/lib.rs": "e2f1d6e4de91545047bacfd8a45e5cd452260a8be8446b42e77ad455ffbac4f2",
+    "verify_deref.py": "5432c55969de5fcdd2a1cda3d90b6e9b207bf583a52de1d81b024dbd25f7e291",
+    "plain/src/lib.rs": "fa375c06a0308838bbc53a108101423f5d29605d2e328aba619b6f758b6c1c80"
+  },
+  "wrapped": "E5190 / E0507 on inherited into_bytes and into_boxed_str",
+  "plain": "passed"
+}

@@ -1,0 +1,43 @@
+{
+  "binary": "2951b5694c1d0964284811888429c91e74e66aac4c81e851576724061b6dbffb",
+  "caption_sha256": [
+    "c3ccebc5e0c5bccde98522d350f9b2bec592440c606fc5de07d9ab3c1b724413",
+    "d26786ecd33df2ce8f434eafd514f09e2638be9b1be570c272f7710a6f9e855d",
+    "bbd925c0b2a093761dc6c7ddfa314ac1cdb4803ed4d084e2b9f4cdcfb5b2cf17",
+    "f16a2f4fede971470df972736e594d8a45bc325b18b2d6a58468f7472a4558f3"
+  ],
+  "history": [
+    "+0",
+    "-0",
+    "+1",
+    "-1",
+    "+2",
+    "-2",
+    "+3",
+    "-3",
+    "+4",
+    "-4"
+  ],
+  "clicks": 4,
+  "rust_tests": [
+    "component_poll_drives_updates_and_hidden_commit",
+    "component_window_rejects_replayed_revision_and_bad_ack",
+    "editor_retained_by_cloned_element_then_swept",
+    "editor_scene_checks_nested_ownership_and_multiline_input",
+    "editor_store_preserves_unicode_and_owns_notifications",
+    "persistent_host_isolates_roots_and_blocks_nested_input",
+    "persistent_rejects_replay_and_fails_closed_on_bad_ack",
+    "view_acknowledges_only_selected_candidate_once",
+    "view_hidden_poll_commits_without_input_or_presentation",
+    "view_initial_hidden_installation",
+    "view_retries_and_mount_feedback"
+  ],
+  "sha256": {
+    "examples/rune_native_proof/desktop/src/lib.rs": "69e4d217e68a457467d92fbf65d641fdbcb4b21f2e4593de7e6cf58adfda1b6f",
+    "examples/rune_native_proof/desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "examples/rune_native_proof/window_record.py": "0e1405b8c673d51a1c262fadf10e3ea07ad6992bb69fbe711f2b38d9368b04cf",
+    "examples/rune_native_proof/verify_component_window.py": "af3c1172a93a9ff110b8f737bdbc030c4161e7b8c382c9737622e659717e1246",
+    "examples/rune_native_proof/verify_window.py": "da6abb98993e1cd308b1d89b8f5f62b5d6309fa778cf05ec866b91d198614ae2",
+    "examples/rune_native_proof/component_rune.jac": "1d6094c1affee41caf753210dc2ed506beb60b8de984bc7831a4bd3ca427e965"
+  }
+}

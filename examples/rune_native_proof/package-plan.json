@@ -1,0 +1,147 @@
+{
+  "metadata_sha256": "29926b8f08ba18659c42fce9a2a39278d202cdd9148096b5be855997cd3c4061",
+  "profiles": {
+    "dev": {
+      "graph": {
+        "library_features": {
+          "naga": [
+            "default",
+            "spv-out",
+            "wgsl-in"
+          ],
+          "parley_engine": [
+            "complex-scripts",
+            "std"
+          ],
+          "rune": [
+            "embedded-fonts"
+          ],
+          "rune-core": [],
+          "rune-edit": [],
+          "rune-gpu": [],
+          "rune-image": [],
+          "rune-kit": [],
+          "rune-media": [],
+          "rune-motion": [
+            "default"
+          ],
+          "rune-spell": [],
+          "rune-staging": [],
+          "rune-taffy": [
+            "default"
+          ],
+          "rune-text": [
+            "embedded-fonts"
+          ],
+          "rune-tiny-skia-path": [
+            "default",
+            "std"
+          ],
+          "sctk-adwaita": [],
+          "wgpu-hal": [
+            "portable-atomic",
+            "renderdoc",
+            "vulkan"
+          ],
+          "winit": [
+            "ahash",
+            "bytemuck",
+            "memmap2",
+            "percent-encoding",
+            "rwh_06",
+            "sctk",
+            "sctk-adwaita",
+            "wayland",
+            "wayland-backend",
+            "wayland-client",
+            "wayland-csd-adwaita-notitle",
+            "wayland-dlopen",
+            "wayland-protocols",
+            "wayland-protocols-plasma",
+            "x11",
+            "x11-dl",
+            "x11rb"
+          ]
+        },
+        "reachable_packages": 219,
+        "reachable_units": 319
+      },
+      "plan_sha256": [
+        "c24e712bd5384c231bf12479c781e28b407a2faf4f41d2383e9660c08ad5ffe8",
+        "c24e712bd5384c231bf12479c781e28b407a2faf4f41d2383e9660c08ad5ffe8"
+      ]
+    },
+    "release": {
+      "graph": {
+        "library_features": {
+          "naga": [
+            "default",
+            "spv-out",
+            "wgsl-in"
+          ],
+          "parley_engine": [
+            "complex-scripts",
+            "std"
+          ],
+          "rune": [
+            "embedded-fonts"
+          ],
+          "rune-core": [],
+          "rune-edit": [],
+          "rune-gpu": [],
+          "rune-image": [],
+          "rune-kit": [],
+          "rune-media": [],
+          "rune-motion": [
+            "default"
+          ],
+          "rune-spell": [],
+          "rune-staging": [],
+          "rune-taffy": [
+            "default"
+          ],
+          "rune-text": [
+            "embedded-fonts"
+          ],
+          "rune-tiny-skia-path": [
+            "default",
+            "std"
+          ],
+          "sctk-adwaita": [],
+          "wgpu-hal": [
+            "portable-atomic",
+            "renderdoc",
+            "vulkan"
+          ],
+          "winit": [
+            "ahash",
+            "bytemuck",
+            "memmap2",
+            "percent-encoding",
+            "rwh_06",
+            "sctk",
+            "sctk-adwaita",
+            "wayland",
+            "wayland-backend",
+            "wayland-client",
+            "wayland-csd-adwaita-notitle",
+            "wayland-dlopen",
+            "wayland-protocols",
+            "wayland-protocols-plasma",
+            "x11",
+            "x11-dl",
+            "x11rb"
+          ]
+        },
+        "reachable_packages": 219,
+        "reachable_units": 319
+      },
+      "plan_sha256": [
+        "43bc09d2a10e8fa75f328faa308f38bc7043bfbcb6e8a46d8123b41a8026a382",
+        "43bc09d2a10e8fa75f328faa308f38bc7043bfbcb6e8a46d8123b41a8026a382"
+      ]
+    }
+  },
+  "target": "x86_64-unknown-linux-gnu",
+  "verifier_sha256": "738e24146680cfc169f01c0854ef6986f1ef5ab7a9e5eeee14b06166a3c62595"
+}

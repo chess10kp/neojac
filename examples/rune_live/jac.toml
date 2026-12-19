@@ -1,0 +1,5 @@
+[project]
+name = "rune_live"
+
+[packages]
+rune_api = { path = "../../libraries/rune_api" }

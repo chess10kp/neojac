@@ -1,0 +1,249 @@
+{
+  "allowed_locks": [
+    "1a046b1beb6a4632f0eb8c7421ba14504c47a842d11ab294e94270553322281b",
+    "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905"
+  ],
+  "binary": "bcb9527d0e8a45a17efc788fb92355035a5e481dc332ec44516b5e841b3d9c72",
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "counts": {
+    "excluded": 6,
+    "existing": 28,
+    "probe": 355,
+    "rust_only": 173
+  },
+  "coverage": {
+    "families": {
+      "rune_kit::Cell": {
+        "direct": [
+          "color",
+          "el",
+          "mono",
+          "muted",
+          "text"
+        ],
+        "total": 5
+      },
+      "rune_kit::ComboboxState": {
+        "direct": [
+          "active",
+          "close",
+          "is_open"
+        ],
+        "total": 6
+      },
+      "rune_kit::FileTree": {
+        "direct": [
+          "compact_folders",
+          "dirs_first",
+          "key",
+          "new"
+        ],
+        "total": 5
+      },
+      "rune_kit::Kit": {
+        "direct": [
+          "neutral"
+        ],
+        "total": 14
+      },
+      "rune_kit::ShortcutRecorderState": {
+        "direct": [
+          "begin",
+          "cancel",
+          "error",
+          "is_recording",
+          "mark_unregistered",
+          "refused",
+          "shortcut"
+        ],
+        "total": 9
+      },
+      "rune_kit::TableColumn": {
+        "direct": [
+          "fixed_width",
+          "flex_weight",
+          "id",
+          "new",
+          "size_el",
+          "title",
+          "width"
+        ],
+        "total": 19
+      },
+      "rune_kit::TableState": {
+        "direct": [
+          "column_width",
+          "cursor",
+          "dragged_column",
+          "laid_out_width",
+          "new",
+          "next_sort",
+          "reset_column_width",
+          "select",
+          "set_column_width",
+          "set_sort",
+          "sort"
+        ],
+        "total": 28
+      },
+      "rune_kit::TableStyle": {
+        "direct": [
+          "from_kit"
+        ],
+        "total": 1
+      },
+      "rune_kit::TreeItem": {
+        "direct": [
+          "badge",
+          "changes",
+          "dot",
+          "highlight",
+          "icon_color",
+          "label_color",
+          "new",
+          "trailing"
+        ],
+        "total": 11
+      },
+      "rune_kit::TreeModel": {
+        "direct": [
+          "clear",
+          "clear_filter",
+          "clear_selection",
+          "collapse_all",
+          "contains",
+          "cursor",
+          "depth",
+          "expand_all",
+          "expand_to",
+          "has_children",
+          "is_branch",
+          "is_empty",
+          "is_expanded",
+          "is_filtering",
+          "is_match",
+          "is_selected",
+          "len",
+          "multi_select",
+          "parent",
+          "select",
+          "select_range",
+          "set_branch",
+          "set_expanded",
+          "set_right_to_left",
+          "set_selected",
+          "toggle",
+          "visible_id",
+          "visible_len",
+          "visible_row"
+        ],
+        "total": 44
+      },
+      "rune_kit::TreeStyle": {
+        "direct": [
+          "chevron_colors",
+          "chevron_nudge",
+          "chevron_only_folders",
+          "fade_long_labels",
+          "from_kit",
+          "gap",
+          "guides_on_hover",
+          "hover",
+          "radius"
+        ],
+        "total": 11
+      },
+      "rune_kit::diff::DiffOptions": {
+        "direct": [
+          "context",
+          "ignore_edge_whitespace",
+          "new"
+        ],
+        "total": 3
+      },
+      "rune_kit::diff::FileDiff": {
+        "direct": [
+          "additions",
+          "deletions",
+          "expandable",
+          "fold",
+          "from_texts",
+          "from_texts_with",
+          "from_texts_with_context",
+          "language",
+          "patch",
+          "path",
+          "side_text_line",
+          "sole_side",
+          "text"
+        ],
+        "total": 16
+      }
+    },
+    "layouts": 2,
+    "local_callables": 3085,
+    "metadata": {
+      "rune.json": "2d186c476aca27ab125864194d054a474e5c6b0b4d080e9d0801f0bab39bd640",
+      "rune_kit.json": "36c92f7fbd9242f8e010139842e1f85765fcc5e2368e1a6d1d485cd8b21fbd78"
+    },
+    "profile": "rune: no defaults + embedded-fonts + view patch; rune-kit: no defaults",
+    "public_uses": 796,
+    "state_assertions": 57,
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "inventory_target": "x86_64-unknown-linux-gnu",
+  "lock_after_sha256": "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905",
+  "lock_before_sha256": "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905",
+  "matrix_sha256": "b2d1098a29abaed89e66f590f67e2653ed123bda9a5c6550b6c491705082ad9f",
+  "revision": "41cfc073ca5845f1d689a41535d796f37a8f7eba",
+  "rustdoc_sha256": {
+    "rune": "2d186c476aca27ab125864194d054a474e5c6b0b4d080e9d0801f0bab39bd640",
+    "rune_kit": "36c92f7fbd9242f8e010139842e1f85765fcc5e2368e1a6d1d485cd8b21fbd78"
+  },
+  "scope": "Direct Jac model calls. Adapter factories and borrowed row rendering excluded.",
+  "sha256": {
+    "examples/rune_native_proof/desktop/Cargo.lock": "1a046b1beb6a4632f0eb8c7421ba14504c47a842d11ab294e94270553322281b",
+    "examples/rune_native_proof/desktop/Cargo.toml": "f171552dab1b45142acd2c802066a235042e185ab70410ef182ce0bbbc9326de",
+    "examples/rune_native_proof/desktop/build.rs": "f7dd519e5ef0e472935c25406f25d62d5f7746c2dfa0aac59db3e234d1778d50",
+    "examples/rune_native_proof/desktop/compat.c": "5be59bcc8b192e58ee1dfb03ed26270879931b3c147e56a1428868568ab7cc56",
+    "examples/rune_native_proof/desktop/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "examples/rune_native_proof/desktop/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "examples/rune_native_proof/desktop/src/lib.rs": "69e4d217e68a457467d92fbf65d641fdbcb4b21f2e4593de7e6cf58adfda1b6f",
+    "examples/rune_native_proof/desktop/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "examples/rune_native_proof/desktop/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "examples/rune_native_proof/desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "examples/rune_native_proof/generate_exports.py": "f27e2b8485d0bb612d817a1a024b9bf51f86cac4486d9d1062d1060c443632fb",
+    "examples/rune_native_proof/generated_exports/exports.rs": "4257ae7696e70997d031029a08beb1efc5530d29e59bac5831023a3b38a905b2",
+    "examples/rune_native_proof/generated_exports/import_smoke.jac": "5f84ce322b2061739d2ebb2f81364f0d8e7ce9e8479460aa006bf8dd5d1e701f",
+    "examples/rune_native_proof/generated_exports/inventory.json": "65268b3e70b077a5c7dac52490eabae8cd8f68ae4fa1edb74829a4cc26100928",
+    "examples/rune_native_proof/generated_exports/rust_only.rs": "cf2a3ee616fc740230b4effb7cc01af943196be4e1b9f36bf79f49a570d77368",
+    "examples/rune_native_proof/kit_cases.py": "a1007181d10870dce0ebdeed2b7f8f2d973b72d71dbc6b46a82435524abfc601",
+    "examples/rune_native_proof/model_adapter.rs": "28852990b062277924095381d3f16e7f18e1d363cecd8209792a9e1bdc64f47f",
+    "examples/rune_native_proof/model_cases.py": "25e6407eb84f684fa691b4f83b3988911e4fed0ef2c2df59e851894afdbe263c",
+    "examples/rune_native_proof/model_matrix.jac": "b2d1098a29abaed89e66f590f67e2653ed123bda9a5c6550b6c491705082ad9f",
+    "examples/rune_native_proof/prepare_view_engine.py": "e4c940ec5754f4a5852d15b7a03b0283ec757f57b7a2c1146da1c67e16f7c633",
+    "examples/rune_native_proof/rune-view-outcomes.patch": "c1a49f8b8a0207427bb150c6010f8c5fae76a459646f76e38d3b48b898788d7a",
+    "examples/rune_native_proof/verify_components.py": "ad57545ae6d2aa29564b0e787b8c6c290429d3d38537ac7702b9fdc1c9a561ce",
+    "examples/rune_native_proof/verify_exports.py": "2387d5bf09422c1566046a2201713b2ca5338452f05149dd9c9c0bc24b25f02d",
+    "examples/rune_native_proof/verify_models.py": "242a505b61e6e83514f4fcd6dc5ca6514e140555446042a8aa16fa88c8a3a3ed",
+    "plans/rune-ui-inventory.py": "e63f81db06755aa03826366aa705d87221aac3ecd271d41c91cb6d57ed49e22e"
+  },
+  "staged_sha256": {
+    "desktop/Cargo.toml": "4a96481b8a16bf0c80fc55906fa487957171ae04eb07ab22bd2f5e1946dec514",
+    "desktop/build.rs": "f7dd519e5ef0e472935c25406f25d62d5f7746c2dfa0aac59db3e234d1778d50",
+    "desktop/compat.c": "5be59bcc8b192e58ee1dfb03ed26270879931b3c147e56a1428868568ab7cc56",
+    "desktop/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "desktop/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "desktop/src/lib.rs": "9e4f601b799acc8efdd9278e0dffd912579df2ef87a2b6d03bc514488f38353e",
+    "desktop/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "desktop/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "desktop/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "import_smoke.jac": "5f84ce322b2061739d2ebb2f81364f0d8e7ce9e8479460aa006bf8dd5d1e701f"
+  },
+  "stdout": [
+    "Rune tree checks passed",
+    "Rune table checks passed",
+    "Rune diff checks passed",
+    "Rune input state checks passed"
+  ]
+}

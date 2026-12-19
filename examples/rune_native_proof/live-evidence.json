@@ -1,0 +1,225 @@
+{
+  "async_demo": [
+    "[0, 1, 2]",
+    "cancelled"
+  ],
+  "closure": {
+    "native_features": [
+      "default",
+      "proof-counters",
+      "view-outcomes"
+    ],
+    "reachable_packages": 227,
+    "rune_crates": {
+      "rune": {
+        "features": [
+          "embedded-fonts"
+        ],
+        "version": "0.0.1"
+      },
+      "rune-core": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-edit": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-gpu": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-image": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-kit": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-media": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-motion": {
+        "features": [
+          "default"
+        ],
+        "version": "0.1.0"
+      },
+      "rune-spell": {
+        "features": [
+          "hunspell"
+        ],
+        "version": "0.0.1"
+      },
+      "rune-staging": {
+        "features": [],
+        "version": "0.0.1"
+      },
+      "rune-taffy": {
+        "features": [
+          "default"
+        ],
+        "version": "0.0.1"
+      },
+      "rune-text": {
+        "features": [
+          "embedded-fonts"
+        ],
+        "version": "0.0.1"
+      },
+      "rune-tiny-skia-path": {
+        "features": [
+          "default",
+          "std"
+        ],
+        "version": "0.11.4"
+      }
+    },
+    "staged_lock_sha256": "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905",
+    "target": "x86_64-unknown-linux-gnu",
+    "vendor_crates": {
+      "naga": "30.0.1",
+      "parley_engine": "0.12.0",
+      "sctk-adwaita": "0.10.1",
+      "wgpu-hal": "30.0.1",
+      "winit": "0.30.13"
+    }
+  },
+  "compiler": "neojac 0.6.7 (linux-x86_64, 722123bd7adc)",
+  "counts": {
+    "excluded": 6,
+    "existing": 28,
+    "probe": 355,
+    "rust_only": 173
+  },
+  "revision": "41cfc073ca5845f1d689a41535d796f37a8f7eba",
+  "runtime_sha256": {
+    "examples/rune_native_proof/async_window.rs": "354acceea099d9f4301638c46260a28c1554683794e799e96ad93004d2050844",
+    "examples/rune_native_proof/chord_adapter.rs": "9411aff2d3819ed85f1006999e270e1937b995caf0e805ee851c6b0b4a9521b7",
+    "examples/rune_native_proof/context_adapter.rs": "4e6222996cb66dc583c23bc19d4c60fccd7b626507ca98382e4e95c0bbe65557",
+    "examples/rune_native_proof/desktop_asyncio.jac": "8870ba52789226b945f479199c586fd475d1514180e90a145e4be970a49842c0",
+    "examples/rune_native_proof/desktop_driver.jac": "7b26577995133fa535021961fec7332e28a96d1e01e0993b304128763c80115b",
+    "examples/rune_native_proof/desktop_scheduler.jac": "f0a9244b8674d20f5806d6a22aedc6c40c1a8856b73bbbe6b3c495879753d4eb",
+    "examples/rune_native_proof/editor_adapter.rs": "cd56b0bd1c4309eeb1734e9fe42f79c3a18c9357dc15b37847075286c4d194c9",
+    "examples/rune_native_proof/event_adapter.rs": "30005a8ce1379bf4d24406544b6bd2328847030a7c26c86cdbe5a880a3b72351",
+    "examples/rune_native_proof/event_handlers.jac": "c7f71037dfdf41cb940504bd8626686b34c799907a2b93cec54dea9c47da06f5",
+    "examples/rune_native_proof/multiple_interests.rs": "6301314882fb97b802e55e7728d5a883d8c558594bbda92a04e9accc3f7ed703",
+    "examples/rune_native_proof/reactor.rs": "9ccbeae592f82fa9b8e41059bb3a14672ad2bf1e4e762fc7857bf763372f3e7f",
+    "examples/rune_native_proof/runtime_controls.rs": "74a842378d6c6cb8da34140ad3d0ee8a3c1f11aa78eb71040ef0134a77e24bd5",
+    "examples/rune_native_proof/stage_runtime.py": "0dc6c2ac452c741ac4c503b3fb43501088061529473a334542d266391fee56ee",
+    "examples/rune_native_proof/standalone_sources.py": "74cc3ae67d1eaa1a4d806d848be002157e48bfe3529f6f67a5f177b4a5a86f65",
+    "examples/rune_native_proof/verify_component_window.py": "af3c1172a93a9ff110b8f737bdbc030c4161e7b8c382c9737622e659717e1246",
+    "examples/rune_native_proof/verify_gallery.py": "407b8512d65f55c0abdf1d824978f9b1ebd379fa85e665bd5bdc1ca0a60aac1c",
+    "examples/rune_native_proof/verify_window.py": "da6abb98993e1cd308b1d89b8f5f62b5d6309fa778cf05ec866b91d198614ae2",
+    "examples/rune_native_proof/window_config.rs": "713bb1dd646fe3e268df914b4e21278cc6e7cf2bf9acf753b7fe890e368fa500",
+    "examples/rune_native_proof/window_lifecycle.rs": "d9db0ab0283b7d110d3772b3dffcc219f0400d24360b5140c67712979f39da50",
+    "examples/rune_native_proof/window_services.rs": "420d4d78dbe380b5a786b20e5a1f5aba392d3651dd4fd9ec484b7b13ad3f1c0b",
+    "stdjac/archwire.jac": "fa4477f663647cf33f4a22d07d05a0031de4f388cfcd1b81c9bdcaf8ef0ffc6e",
+    "stdjac/impl/native_async_effects.impl.jac": "843fd74eeb7bb58c546d24971b9032102d4a85e1c7599a20df5d63269f51e744",
+    "stdjac/impl/native_asyncio.impl.jac": "fdcb1dad4208a31e1416b08c82634db8553939706010f3070f9b8ea41d856991",
+    "stdjac/impl/native_collections.impl.jac": "dafcb817d9721731d5dd8a55c20b41e64ef878555a3255c9405a7bbebaeb6417",
+    "stdjac/impl/native_driver.impl.jac": "7e291c3d14687cbff918f496c99cac779006dc4cb6f651c6eacbbde8b84861e0",
+    "stdjac/impl/native_jobs.impl.jac": "7903c4d2c31203bdac48443bb023e68e4bc6f2f7278f03bd6fe2400f8a84330c",
+    "stdjac/impl/native_records.impl.jac": "e17d54860400289592599911bc92edea3e3b58a471474b25e52a6d5c13ecb1f6",
+    "stdjac/impl/native_scheduler.impl.jac": "b6bef3e5388b0bf1a54557ccdb1f276de5dd377ba233f4ecad7e722a0261e73a",
+    "stdjac/impl/native_sockets.impl.jac": "3c31d7c315adc58c4868256ef8370aac2f221fbb58d4a34433cdd293b5d48494",
+    "stdjac/impl/native_tasks.impl.jac": "e984c091db5d495d0452f9517ca0bf6b7d11df0d3d269f2089ea6d775ebaef74",
+    "stdjac/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "stdjac/native_async_effects.jac": "70125b955c6d231c9320c14f0a56593b7f55a38661bde8a3c9f5e932d047e0b7",
+    "stdjac/native_asyncio.jac": "f5ae604d45e04422138b3e0af792c50da50b19868b18aa6727f59bcffa84cd6a",
+    "stdjac/native_collections.jac": "ffa6298de1a9cb183abc1b5879685e6d88f7e0425c5132153e0f2285c04b0f45",
+    "stdjac/native_driver.jac": "95df3a9af7a18e23a6a0aeb39d9defe07203b4365a56c136e3460706b70b5b69",
+    "stdjac/native_jobs.jac": "fb7d795f37e37d680279356a946750b484ba0b038ca143344b51f8a194828ece",
+    "stdjac/native_records.jac": "c39186a1f56c17b53aa57e9327591fd5d94ec9eab0707e2b75d9c2137fe521ed",
+    "stdjac/native_scheduler.jac": "4fb0744ec24128b14a6a986e19d09d1e652a0d473d67ad041b0d8a50e8ad0372",
+    "stdjac/native_sockets.jac": "4233b52c6d33192b274fcc0359cd706270f68ee8b7c96e7cc0c4027287fee538",
+    "stdjac/native_tasks.jac": "f4d58b0436623d5e0ff18a0b6cf5196a617bde8858b3c40b2c009377b9838ff6",
+    "stdjac/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695"
+  },
+  "rustdoc_sha256": {
+    "rune": "2d186c476aca27ab125864194d054a474e5c6b0b4d080e9d0801f0bab39bd640",
+    "rune_kit": "36c92f7fbd9242f8e010139842e1f85765fcc5e2368e1a6d1d485cd8b21fbd78"
+  },
+  "staged_sha256": {
+    "examples/rune_live/archwire.jac": "45a48ae5ab74a146fb823ea397a17d918943e600f2b45cb6efbcaf44bafe773c",
+    "examples/rune_live/impl/main.impl.jac": "de40c0385612764163eedb2f79cce65c27a5e2da76e73d46fb2b22f0efe7f025",
+    "examples/rune_live/jac.toml": "025e6b435e18fb340f6b903f28bc6d206cd400656c25aa6a79d79acf188fbb2f",
+    "examples/rune_live/main.jac": "f0fbebe800ed72bc4334ef0e78f3d7dcfb37c539fb375cc6b2bf3c9d8529ea47",
+    "libraries/rune_api/__init__.jac": "ec1771d01e457c4c4fdc0815e634117fb63a1adc3b271344107b67aaa907cedb",
+    "libraries/rune_api/archwire.jac": "deaee14c0ee163f7bb5efa09491f980a3c9fb85897c7a0823e5143e4c035c75b",
+    "libraries/rune_api/desktop_asyncio.jac": "de89be08ccb7303593bc6dcd4a20a75c5289b7e10b4030bf3095e93215004f73",
+    "libraries/rune_api/desktop_driver.jac": "b5fdd1265777af2e0d8f654e0d7f369ddd7f3a46fbfc3c05efc925795ae996db",
+    "libraries/rune_api/desktop_scheduler.jac": "5b02372f70a5eff217864c9943214b5983a6fc4e22c634f0a7fceadb4dc3c313",
+    "libraries/rune_api/event_handlers.jac": "a3e619a4c0ce656cc98fcc19cc46a00c1fd2a110b681e9bb454810fce7939123",
+    "libraries/rune_api/impl/__init__.impl.jac": "656be17eaee3ab6c5828368caf1c21d075bd467b16255b22c5bcb317bbe58811",
+    "libraries/rune_api/impl/desktop_asyncio.impl.jac": "a218be4ddf1ddb358081f48e0ae09d40cd421fc7b8e7f6def9b377e8dcc2b460",
+    "libraries/rune_api/impl/desktop_driver.impl.jac": "af9deeb3cc0733da173b81a3c66b383494408c00ac1250e57ddc525968d3fc78",
+    "libraries/rune_api/impl/desktop_scheduler.impl.jac": "baf026dad09799174c9d143e2795eb4228f2c65deea6fbdb3950af3d108aaef0",
+    "libraries/rune_api/impl/event_handlers.impl.jac": "d0eeee03cb22d65422fae31ea1472b988f7a2ab7f6e0e6c2d808f963862a6db6",
+    "libraries/rune_api/impl/native_async_effects.impl.jac": "843fd74eeb7bb58c546d24971b9032102d4a85e1c7599a20df5d63269f51e744",
+    "libraries/rune_api/impl/native_asyncio.impl.jac": "fdcb1dad4208a31e1416b08c82634db8553939706010f3070f9b8ea41d856991",
+    "libraries/rune_api/impl/native_collections.impl.jac": "dafcb817d9721731d5dd8a55c20b41e64ef878555a3255c9405a7bbebaeb6417",
+    "libraries/rune_api/impl/native_driver.impl.jac": "7e291c3d14687cbff918f496c99cac779006dc4cb6f651c6eacbbde8b84861e0",
+    "libraries/rune_api/impl/native_jobs.impl.jac": "7903c4d2c31203bdac48443bb023e68e4bc6f2f7278f03bd6fe2400f8a84330c",
+    "libraries/rune_api/impl/native_records.impl.jac": "e17d54860400289592599911bc92edea3e3b58a471474b25e52a6d5c13ecb1f6",
+    "libraries/rune_api/impl/native_scheduler.impl.jac": "b6bef3e5388b0bf1a54557ccdb1f276de5dd377ba233f4ecad7e722a0261e73a",
+    "libraries/rune_api/impl/native_sockets.impl.jac": "3c31d7c315adc58c4868256ef8370aac2f221fbb58d4a34433cdd293b5d48494",
+    "libraries/rune_api/impl/native_tasks.impl.jac": "e984c091db5d495d0452f9517ca0bf6b7d11df0d3d269f2089ea6d775ebaef74",
+    "libraries/rune_api/impl/native_ui.impl.jac": "cd37799ec1878b902601d6322e385131ae004d2f858ce77f40a52bbaeba074ff",
+    "libraries/rune_api/jac.toml": "ac6ff1603c47228019bf6fa4f10317de39e37876ae42f205ff9ec24035ca4269",
+    "libraries/rune_api/native/Cargo.lock": "4fe3cd7dae164cd2d1df69c7877d6e8f0d3b446657b84a6e4415804e5e87f905",
+    "libraries/rune_api/native/Cargo.toml": "4a96481b8a16bf0c80fc55906fa487957171ae04eb07ab22bd2f5e1946dec514",
+    "libraries/rune_api/native/build.rs": "f7dd519e5ef0e472935c25406f25d62d5f7746c2dfa0aac59db3e234d1778d50",
+    "libraries/rune_api/native/compat.c": "5be59bcc8b192e58ee1dfb03ed26270879931b3c147e56a1428868568ab7cc56",
+    "libraries/rune_api/native/src/counters.rs": "32dbc0f7d6e34c52ea27f5342990b550966b9da48cdd420333a4fe569d19bae2",
+    "libraries/rune_api/native/src/foreign.rs": "2538c220a7c49f5b5de29fb087a9fa915a3903cb5daf14e89036791e4ca6cf94",
+    "libraries/rune_api/native/src/lib.rs": "4738af7818c816aa8c5576f3f990b65fca9bc69a60fa7f1569182de4d70aefaf",
+    "libraries/rune_api/native/src/main.rs": "a91bd847b42f82170a73e46f11704ce63edb81b61a9365d880db792804484bd0",
+    "libraries/rune_api/native/src/registry.rs": "34a0523f335bf854765ffa3c9609cb3f5b8773dcd52a1d756b3e8bf2368318c6",
+    "libraries/rune_api/native/src/view_tests.rs": "3b23f32e6a0e2a94bff389aba47fa92fdde992638aa879df9de6929b14f17eaf",
+    "libraries/rune_api/native_async_effects.jac": "70125b955c6d231c9320c14f0a56593b7f55a38661bde8a3c9f5e932d047e0b7",
+    "libraries/rune_api/native_asyncio.jac": "f5ae604d45e04422138b3e0af792c50da50b19868b18aa6727f59bcffa84cd6a",
+    "libraries/rune_api/native_collections.jac": "ffa6298de1a9cb183abc1b5879685e6d88f7e0425c5132153e0f2285c04b0f45",
+    "libraries/rune_api/native_driver.jac": "95df3a9af7a18e23a6a0aeb39d9defe07203b4365a56c136e3460706b70b5b69",
+    "libraries/rune_api/native_jobs.jac": "fb7d795f37e37d680279356a946750b484ba0b038ca143344b51f8a194828ece",
+    "libraries/rune_api/native_records.jac": "c39186a1f56c17b53aa57e9327591fd5d94ec9eab0707e2b75d9c2137fe521ed",
+    "libraries/rune_api/native_scheduler.jac": "4fb0744ec24128b14a6a986e19d09d1e652a0d473d67ad041b0d8a50e8ad0372",
+    "libraries/rune_api/native_sockets.jac": "4233b52c6d33192b274fcc0359cd706270f68ee8b7c96e7cc0c4027287fee538",
+    "libraries/rune_api/native_tasks.jac": "f4d58b0436623d5e0ff18a0b6cf5196a617bde8858b3c40b2c009377b9838ff6",
+    "libraries/rune_api/native_ui.jac": "008de7093ef53982e256425f2bc6d204a7573ea50afd7569d9507f85c7ba2695"
+  },
+  "tools_sha256": {
+    "generate_exports.py": "f27e2b8485d0bb612d817a1a024b9bf51f86cac4486d9d1062d1060c443632fb",
+    "generated_exports/exports.rs": "4257ae7696e70997d031029a08beb1efc5530d29e59bac5831023a3b38a905b2",
+    "generated_exports/inventory.json": "65268b3e70b077a5c7dac52490eabae8cd8f68ae4fa1edb74829a4cc26100928",
+    "prepare_view_engine.py": "e4c940ec5754f4a5852d15b7a03b0283ec757f57b7a2c1146da1c67e16f7c633",
+    "rune-view-outcomes.patch": "c1a49f8b8a0207427bb150c6010f8c5fae76a459646f76e38d3b48b898788d7a",
+    "stage_rune_api.py": "bb3ba0eaf9574f0f6113cc13c70fddc78a937c48fa8a05d3a0e4ce983e9a93b1",
+    "verify_exports.py": "2387d5bf09422c1566046a2201713b2ca5338452f05149dd9c9c0bc24b25f02d",
+    "verify_package.py": "3677fbbe24375ce92724c3c21c667b55f553f329c57887fc081754d2d3032386"
+  },
+  "window": {
+    "binary": "0648bfd0482e24e1751b7fe36505f25dd686381e822683803b72071b2474724c",
+    "caption_sha256": [
+      "726278ff05b05f5c083fc5c49a7d72a09d71f4e69bbc834871bb3124fc971930",
+      "862422adf719880279dd29d97690f21320ea5c33b7696bab415cd7046495b83f",
+      "e69316610c53936bc326364ae6f586bc90301546cb32922e0734afc7644aa4c0",
+      "525d93390456ec336c0a64f2bbe31ee30b2fd6681c3cd0842aac0a2264b76017"
+    ],
+    "clicks": 4,
+    "history": [
+      "+0",
+      "-0",
+      "+1",
+      "-1",
+      "+2",
+      "-2",
+      "+3",
+      "-3",
+      "+4",
+      "-4"
+    ]
+  }
+}
