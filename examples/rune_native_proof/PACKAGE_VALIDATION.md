@@ -17,11 +17,8 @@ were the system loader, libc, libm, libpthread and libdl. This check covers
 the headless execution path. A desktop window may load additional libraries
 at runtime.
 
-A fresh metadata run and a post-build inspection of both compiler profiles
-reproduced [package-metadata.json](package-metadata.json) and
-[package-plan.json](package-plan.json) byte for byte. The release report's
-staged source fingerprints, lockfile and dependency closure match the
-metadata run.
+A metadata run and a post-build inspection of both compiler profiles
+checked the staged source fingerprints, lockfile and dependency closure.
 
 ## Reproduce the checks
 
@@ -54,7 +51,7 @@ compiler, binary digest and execution trace. The counter must produce one
 layout center and successive click results of 1 and 2. A nonzero process
 exit or mismatched output fails validation.
 
-The [saved Linux metadata report](package-metadata.json) records 227
+The Linux metadata report records 227
 reachable packages, including 13 Rune crates and five active vendor patches.
 Two metadata runs against the same prepared tree produced identical JSON.
 The metadata run inspects Cargo resolution only.
@@ -108,7 +105,7 @@ python3 examples/rune_native_proof/verify_package_plan.py \
   --prepared "$STAGE" --metadata /tmp/package-metadata.json
 ```
 
-The [recorded plans](package-plan.json) contain 319 reachable build units
+The recorded plans contain 319 reachable build units
 from 219 packages in each Linux profile. The auditor follows dependencies
 from each native library root, requires a release plan and checks for a
 single matching library unit for each Rune crate and active vendor patch.

@@ -369,15 +369,12 @@ stopped. The binary's inspected GLIBC version requirements stop at 2.17. This
 is a symbol-version check, not a claim of testing every older Linux deployment.
 
 The offscreen graphics test also passed after installing the VM's Vulkan loader
-and Mesa software driver. The real Rune executable produced the image below
+and Mesa software driver. The real Rune executable rendered one frame
 through its `--snap` path. This is a one-frame rendering proof, not a performance
 benchmark or proof of a native Jac JSX backend.
 
-![Real Rune and rune-kit rendered offscreen in the research VM](rune-ui-engine-probe/offscreen.png)
-
-Reproduction inputs: [engine fixture](rune-ui-engine-probe/README.md),
-[signature probes](rune-ui-probes.py), and
-[recorded research results](rune-ui-research-results.json).
+Reproduction inputs: [engine fixture](rune-ui-engine-probe/README.md) and
+[signature probes](rune-ui-probes.py).
 
 ### Linux build findings resolved on the VM
 
