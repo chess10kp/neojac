@@ -1,3 +1,5 @@
+"""Configure an overlay and queue app requests against an owned window."""
+
 import from rune_api { Text }
 import from rune_api.native {
     NativeWindow,

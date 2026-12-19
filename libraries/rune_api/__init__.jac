@@ -1,7 +1,5 @@
 """Expose typed Jac wrappers around Rune's public element API."""
 
-import from native { El, col, el, text, on_press }
-
 def Col -> El;
 
 def Element -> El;

@@ -1,3 +1,5 @@
+"""Build two owned trees, attach one as a secondary window and check its configuration."""
+
 import from rune_api { Text }
 import from rune_api.native {
     NativeWindow,

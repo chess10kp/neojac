@@ -1,3 +1,5 @@
+"""Build a Rune Kit gallery of an accordion, a divider and a list in the headless runtime."""
+
 import from rune_api { Col, Text }
 import from rune_api.native {
     El,

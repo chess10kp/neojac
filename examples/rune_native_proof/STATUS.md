@@ -3,9 +3,9 @@
 ## Linux release on neojac 0.6.7
 
 The [interactive counter](../rune_live/README.md) runs in a Rune window.
-The release checks include a [window manager close](live-close-evidence.json),
-[scoped rendering and input](context-evidence.json),
-[headless controls](controls-evidence.json), and [paired benchmarks](NATIVE_VALIDATION.md).
+The release checks include a window manager close,
+scoped rendering and input,
+headless controls, and [paired benchmarks](NATIVE_VALIDATION.md).
 The [generated API report](API_GAPS.md) counts direct calls and lists unverified
 methods. The [scheduler guide](SCHEDULER.md) describes separate drivers for
 explicit registration and automatic discovery on Linux. Native JSX lowering
@@ -22,10 +22,10 @@ The same headless Rune engine now hosts five counter revisions. Real X11
 input drives the factory through the window poll path. The headless editor
 checks UTF-8 selection, replacement, paste and IME. The matrix exercises
 340 direct methods including 212 scalar El builders, 42 string and color cases and 25 kit controls.
-[Window evidence](component-window-evidence.json) records the same executable hash,
+Window evidence records the same executable hash,
 four distinct caption regions and eleven Rust tests.
-The release binary and API results are in [component evidence](component-evidence.json).
-[Task evidence](task-evidence.json) covers native Jac asyncio in debug and release.
+The release binary and API results are in component evidence.
+Task evidence covers native Jac asyncio in debug and release.
 
 Review led to monotonic host tokens, rejection of bad acknowledgments,
 exception-safe window queue cleanup, revocable task publication and a
@@ -39,7 +39,7 @@ complete API behavior, native lowering and cross-platform gates remain open.
 
 The C adapter passed in debug and release. The Rune release gate passed
 with two pairs of pointer events, captured cleanup and Switch layout.
-[Evidence](component-evidence.json) includes the source and binary hashes.
+Evidence includes the source and binary hashes.
 The four Rust view tests and three inventory tests passed again.
 [Coverage](API_INVENTORY.md) identifies 38 direct methods in this gate.
 
@@ -243,7 +243,7 @@ under distinct parents, positional state, and changing a parent or child type.
 The C adapter still exercises the flat two-row layout. Neither adapter implements
 rollback of a host tree installed before notification.
 
-[lifecycle-evidence.json](lifecycle-evidence.json) contains stdout from
+lifecycle-evidence.json contains stdout from
 `python3 verify_live_lifecycle.py --headless-only` and the same command with
 `--wm-close`, plus their matching validation trace. Both passed. The four
 lowering tests and local `neojac fmt --fix --check .` passed. The repository
@@ -258,7 +258,7 @@ a missing feature selection, shared build staging and missing provenance.
 The verifier now stages the patched Rune checkout with the hook enabled,
 isolates each build and records binary hashes. Hidden wakes drive pending
 revisions, including the first installation. The reviewer confirmed all
-four engine tests and checked the [release evidence](frame-evidence.json)
+four engine tests and checked the release evidence
 against the executable, five ELF dependencies, ten screenshots, WM close
 record and both traces. The 35-line explicit unmount and 32-line close
 traces each matched headless output byte for byte. The earlier limitation

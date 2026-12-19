@@ -8,7 +8,7 @@ to the same Rust crate.
 
 ## Verified Linux release
 
-The [counter release](package-evidence.json) passed on neojac 0.6.7
+The counter release passed on neojac 0.6.7
 (`722123bd7adc`). The 26,467,368-byte x86-64 ELF executable produced
 `center=(60, 20) first=1 second=2` and no stderr. Three further runs in an
 empty directory with only `HOME` and `PATH` set reproduced the same line.
@@ -125,24 +125,16 @@ graph traversal, feature, duplicate library and profile tests.
 ## Repository checks
 
 Run `neojac python -I examples/rune_native_proof/check_projects.py` from the
-repository root to check all five consumers offline. Pass `counter`, `gallery`,
-`windows`, `services` or `live` to check a single project. The tool copies
-the package and app into a temporary directory, assembles each host and any
-required Jac modules, then checks the architecture, the app entry, and the
-source digests from its saved Linux run. The temporary live library derives
-its imports from stdjac's architecture and the desktop bridges.
+repository root to check all five consumers offline. Pass one app name to check a single
+project. The tool copies the package and app into a temporary directory, assembles each host
+and any required Jac modules, then checks the architecture and the app entry. It builds
+nothing. To compile and run the programs, use their individual Linux verifiers.
 
-This check runs inside `scripts/check.py` because those local imports and
-the patched native dependency graph exist only in the stage. Cargo paths
-are machine specific. The check compares the base manifest, the recorded
-dependency closure, and normalized manifests where available. To compile
-and run the programs again, use their individual Linux verifiers.
+This check runs inside `scripts/check.py` because those local imports and the patched
+native dependency graph exist only in the stage.
 
-The Rune Linux evidence CI job also runs the following commands in this
-directory with neojac available on PATH.
+The Rune CI job runs the unit tests in this directory:
 
 ```sh
 python3 -I -m unittest discover
-python3 verify_runtime_records.py
-python3 verify_async_records.py
 ```

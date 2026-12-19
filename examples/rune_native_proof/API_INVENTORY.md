@@ -1,7 +1,7 @@
 # Factory API coverage on neojac 0.6.7
 
-The [Kit release run](kit-evidence.json) adds 217 distinct methods to the
-counter fixture through 36 layouts and 43 state assertions. The [variant fixture](variant-evidence.json) adds
+The Kit release run adds 217 distinct methods to the
+counter fixture through 36 layouts and 43 state assertions. The variant fixture adds
 61 more calls across 95 layouts and six state checks. See the
 [combined report](API_GAPS.md) for all families.
 
@@ -12,7 +12,7 @@ availability separately.
 
 ## Counter fixture
 
-[Component evidence](component-evidence.json) covers Linux x86-64 at Rune
+Component evidence covers Linux x86-64 at Rune
 `41cfc07` with the view patch. The release executable exercised **340 distinct direct methods**
 across 27 public types. The [generated matrix](builder_matrix.jac) checks
 finite layout coordinates for 212 scalar El builders, 42 string and color cases and 25 kit controls.
@@ -171,7 +171,7 @@ not a classification of every symbol (history, pills and rich-text marks are lar
 
 ## Owned editor previews
 
-The [editor release](editor-evidence.json) checks 11 keyed layouts, covering
+The editor release checks 11 keyed layouts, covering
 23 methods each on TextInput and TextArea and 11 on TextField. Kit.neutral
 is also exercised. The [fixture](editor_matrix.jac) includes multiline,
 right-to-left and secure content, validation, read-only styles, actions

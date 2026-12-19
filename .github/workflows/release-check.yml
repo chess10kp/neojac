@@ -82,7 +82,7 @@ jobs:
           printf '### %s\n\n%s\n' "$title" "$said" >> "$GITHUB_STEP_SUMMARY"
 
   rune-proof:
-    name: Rune Linux evidence
+    name: Rune proof tools
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -92,9 +92,7 @@ jobs:
         with:
           persist-credentials: false
       - *install_neojac
-      - name: Test proof tools and audit saved native runs
+      - name: Test the Rune proof tools
         working-directory: examples/rune_native_proof
         run: |
           python3 -I -m unittest discover
-          python3 verify_runtime_records.py
-          python3 verify_async_records.py

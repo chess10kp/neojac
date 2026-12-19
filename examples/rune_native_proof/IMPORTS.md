@@ -31,7 +31,7 @@ avoid collisions. The verifier regenerates the source, appends the checked
 Cargo lock before and after compilation. A prepared tree must already have
 the generated imports, Rust host and any test-specific Jac files.
 
-The [Linux debug run](imports-evidence.json) imported 354 of the 355
+The Linux debug run imported 354 of the 355
 generated names in one program, printed `Rune imports loaded` and exited
 successfully. It records the hash of the neojac shared library reported by
 Linux `ldd`. Omit `--exclude Chord` to retry the complete set on a newer
@@ -48,7 +48,7 @@ It does not exercise a platform window event loop.
 The [small Deref probe](deref_probe) isolates a compiler failure found
 while importing `MemoryClipboard`. The generated binding tried to move a
 string out of a borrowed wrapper. The control replaces the wrapped return
-value with a plain string. [Recorded diagnostics](deref-evidence.json)
+value with a plain string. Recorded diagnostics
 identify the failing methods. The type stays in the Rust-only list while
 that compiler limitation persists.
 
@@ -62,7 +62,7 @@ cause the compiler to check this generated conversion.
 
 The [standalone example](enum_vec_probe/chords/src/lib.rs) needs no Rune
 dependencies. From this directory run `python3 verify_enum_vec.py`.
-The [saved result](enum-vec-evidence.json) records the enum failure and a
+The saved result records the enum failure and a
 passing control. Both runs use the [same Jac source](enum_vec_probe/main.jac)
 and a `Vec<ChordMod>` return. The control replaces the enum with a small
 struct and associated constants. The verifier also accepts success in both
@@ -102,6 +102,6 @@ binding is dropped, platform overrides, invalid specifications and matching.
 These are adapter checks. They do not establish direct Jac imports of
 `rune::Chord` or `rune::Keybind`.
 
-The [saved Linux release](shortcuts-evidence.json) passed all 31 Jac
+The saved Linux release passed all 31 Jac
 assertions, including malformed inputs, modifier order, extra modifiers,
 case folding, named keys, platform defaults and disabled overrides.

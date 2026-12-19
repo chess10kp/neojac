@@ -15,7 +15,7 @@ python3 verify_native_suite.py --window --store "$STORE" --rune "$RUNE_RLIB" \
     --rune-kit "$KIT_RLIB" --sysroot "$SYSROOT" --xkb "$RUNE_PROBE_XKB_LIB_DIR"
 ```
 
-[The saved result](native-suite-evidence.json) identifies the two libraries
+The saved result identifies the two libraries
 by digest. It covers 11 view and editor tests, seven reactor tests, three
 window configuration tests, three typed input tests, three multi-reader
 tests, three window service tests, an editor snapshot test, one headless
@@ -45,7 +45,7 @@ To test the Jac boundary use
 `./bounded_build.sh python3 verify_context.py --rune-source "$RUNE_SOURCE"`.
 The [fixture](component_context.jac) switches the system theme, contrast
 and reduced motion settings, reads earlier snapshots and dispatches two
-presses into a focusable Rune tree. See the [release result](context-evidence.json).
+presses into a focusable Rune tree. See the release result.
 
 ## Native async window
 
@@ -84,7 +84,7 @@ The Rust reference uses a shared counter and the Jac implementation uses
 component frames and transaction checks. Peak RSS covers the whole process.
 These measurements cannot isolate binding overhead or count allocations.
 
-[Results on AMD EPYC](bench-evidence.json) use a single CPU. Each cell
+Results on AMD EPYC use a single CPU. Each cell
 is the median of four processes in microseconds. The small counter used
 200 updates and the larger tree used 50.
 
@@ -109,7 +109,7 @@ A mutator returns false for invalid parameters, a closed host or a recursive
 call. Its success indicates delivery to Rune. Queries return Rust options,
 so check `.is_some()` before `.unwrap()`. Supply an owned copy when keeping
 data from a query. Use `step_frame(seconds)` to advance after a group of
-input events. The Rust and [Jac release](controls-evidence.json) fixtures share the
+input events. The Rust and Jac release fixtures share the
 same 93 checks plus an initial installation. These adapters are tracked separately from direct calls.
 
 ```sh
@@ -127,7 +127,7 @@ benchmark subprocess. It counts successful calls to malloc, calloc, realloc
 and posix_memalign through glibc. Each realloc contributes its full requested
 size. Other allocators and private libc calls may bypass the counters.
 
-[Allocation evidence](allocation-evidence.json) includes three runs at
+Allocation evidence includes three runs at
 each length. Subtract the median for two updates from the median for the
 full workload and divide by the number of additional updates. This reduces
 startup effects but still includes data collection, output and teardown.

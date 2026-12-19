@@ -3,7 +3,7 @@
 [reactor.rs](reactor.rs) implements one worker per UI owner. It needs Rust's
 standard library and Linux's `poll` and `fcntl` system interfaces. Run
 `python3 verify_reactor.py` from this directory for the standalone tests.
-The [recorded run](reactor-evidence.json) checks idle operation, TCP and Unix
+The recorded run checks idle operation, TCP and Unix
 socket readiness, hangup, ownership, failed replacement, cancellation races
 and joined shutdown. The standalone tests do not embed a Jac selector in Rune.
 
@@ -44,7 +44,7 @@ The [window fixture](async_window.jac) arms a deadline and a TCP read
 explicitly. Rune wakes the owner, which checks the generation and runs a
 single asyncio turn using `call_soon(loop.stop)` and `run_forever()`.
 The worker retains a duplicate of the descriptor. Only the UI reader
-consumes the byte. The [release record](async-window-evidence.json) captures
+consumes the byte. The release record captures
 two runs, each with one visible window and the installed values 0, 1 and 2.
 The verifier withholds the byte for 250 ms to check for idle spinning.
 

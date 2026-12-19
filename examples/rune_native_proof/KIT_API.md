@@ -8,8 +8,8 @@ of the native host, the generated exports and a small Rust helper module.
 
 | Fixture | Recorded run | Direct methods | Families | Layouts | Other assertions |
 | --- | --- | ---: | ---: | ---: | ---: |
-| [Menus, dialogs and choices](OVERLAYS.md) | [Evidence](overlays-evidence.json) | 119 | 12 | 12 | 13 |
-| [Tabs, commands and data views](WORKSPACE.md) | [Evidence](workspace-evidence.json) | 114 | 21 | 14 | 17 |
+| [Menus, dialogs and choices](OVERLAYS.md) | Evidence | 119 | 12 | 12 | 13 |
+| [Tabs, commands and data views](WORKSPACE.md) | Evidence | 114 | 21 | 14 | 17 |
 
 In the [layer fixture](overlays_matrix.jac), Jac passes a mutable vector
 of elements to Rune Kit. A helper reads its length after construction.

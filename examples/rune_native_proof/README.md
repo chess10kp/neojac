@@ -7,22 +7,18 @@ with bounded build memory.
 See [native host checks](NATIVE_VALIDATION.md) for render scopes, input transactions,
 window wakeups and the Rust comparison.
 
-## Checking saved evidence
+## Checking the tools
 
-Run these commands from this directory. The unit tests use Python and the neojac formatter. The second command needs only Python.
-The last also needs the public Rustdoc JSON for the pinned Linux build.
-The checks reconstruct staged sources, validate recorded behavior and
-recompute per-family call counts. To reproduce a binary or exercise a real
-display, use the individual build commands in the linked guides.
+Run the unit tests from this directory. They stage the library with each app,
+build the case tables and run the verifier logic on synthetic inputs. They read
+no saved run.
 
 ```sh
 python3 -m unittest discover
-python3 verify_runtime_records.py
-python3 parity_report.py --rustdoc "$RUSTDOC" --check
 ```
 
-See the [combined API report](API_GAPS.md) for missing direct calls and
-the [scheduler guide](SCHEDULER.md) for independent timer and socket tasks.
+See the [scheduler guide](SCHEDULER.md) for independent timer and socket tasks.
+For a real window run, see `verify_todo_window.py`.
 
 ## Scalar call matrix
 
@@ -85,7 +81,7 @@ single changes. These operations copy the collection and schedule a view.
 Use ordinary state cells for task publication through leases. The
 [collection test](component_collections.jac) covers synchronous updates,
 alias isolation, coalescing, hook types, abort, removal and shutdown in
-the [debug profile](collections-evidence.json).
+the debug profile.
 
 For application objects, use [record_state](../../stdjac/native_records.jac)
 with a stable schema name and pure encode and decode functions. The encoder
@@ -97,7 +93,7 @@ checks the decoded type. The application owns round-trip fidelity.
 The [draft example](component_records.jac) covers input aliases, failed
 encodes, two edits before the next render, an aborted schema change and
 writes after close. Run `python3 verify_records.py` for the
-[debug test](records-evidence.json).
+debug test.
 
 For async effects run `python3 verify_tasks.py`. The [task module](../../stdjac/native_tasks.jac)
 runs under an existing Jac asyncio TaskGroup. Keep the group open until
@@ -116,9 +112,9 @@ to associate an action with that root and revision. Deliver input through
 deferred installation or discard through `resolve_view`. Keep the group
 reserved for component effects. Call `stop_views` and await the driver
 to join cancellation and cleanup. The adapter owns pending host resources.
-The [driver evidence](driver-evidence.json) covers pipe readiness during
+The driver evidence covers pipe readiness during
 shutdown, a timer, root isolation and TCP loopback. A separate [X11 test](REACTOR.md) runs an explicit
-timer and TCP reader in the Rune loop. A [headless integration run](async-host-evidence.json)
+timer and TCP reader in the Rune loop. A headless integration run
 uses a real Rune host with an asyncio task. Two timer writes produce one
 installation at 20, a single pointer click produces 21, and shutdown revokes
 a pending task before it can publish again. All three release runs passed.
@@ -157,56 +153,15 @@ implementation details. This is a cooperative API on the UI thread, with no
 compiler-enforced isolation or automatic rewriting of field assignments.
 The synchronous driver only advances synchronous effects. Use an async driver for timer and I/O wakeups.
 
-### Reproduce the coverage report
+### Rebuilding a gate
 
-Run `python3 -m unittest test_checked_in_report` for the offline audit.
-It checks staged matrix fingerprints and release traces, then recomputes
-direct callable counts from the saved evidence. The offline check uses the
-family totals in the report. `python3 parity_report.py` checks only the
-base component, task and window records.
-With the recorded rustdoc files, `python3 parity_report.py --rustdoc /path/to/doc --check`
-rebuilds the inventory, checks individual method names and compares the
-[family report](API_GAPS.md). For new builds, store the
-outputs in a fresh directory. Set `RUNE_SOURCE` to the Rune checkout,
-`DOCS` to the matching rustdoc directory and `OUT` to the output directory.
-Use the build environment described below, with the Cargo target directory
-configured for the Rust tests only.
-
-Run `python3 parity_report.py --rustdoc "$DOCS" --callables` for JSON rows
-with each callable's canonical path, aliases and direct-call disposition.
-
-```sh
-set -e
-mkdir -p "$OUT"
-./bounded_build.sh python3 verify_tasks.py > "$OUT/task-evidence.json"
-./bounded_build.sh python3 verify_components.py --rune-source "$RUNE_SOURCE" --rustdoc "$DOCS" \
-  --binary-out "$OUT/counter" > "$OUT/component-evidence.json"
-python3 prepare_view_engine.py "$RUNE_SOURCE" "$OUT/stage" > "$OUT/rust.log" 2>&1
-xvfb-run -a python3 verify_component_window.py "$OUT/counter" > "$OUT/window.json"
-python3 window_record.py "$OUT/window.json" "$OUT/rust.log" > "$OUT/component-window-evidence.json"
-# Run each recorded matrix in its own bounded user service, one at a time.
-for name in kit variant model editor runtime el app tx overlays workspace window_api functions window-config
-do
-  test -f "$name-evidence.json" || continue
-  case "$name" in
-    model|editor|runtime) set -- verify_models.py --family "$name" ;;
-    app|tx) set -- verify_app.py --family "$name" ;;
-    variant) set -- verify_variants.py ;;
-    window-config) set -- verify_window_config.py ;;
-    *) set -- "verify_$name.py" ;;
-  esac
-  ./bounded_build.sh python3 "$@" --rune-source "$RUNE_SOURCE" --rustdoc "$DOCS" \
-    > "$OUT/$name-evidence.json"
-done
-python3 parity_report.py --evidence "$OUT" --rustdoc "$DOCS" > "$OUT/API_GAPS.md"
-diff -u API_GAPS.md "$OUT/API_GAPS.md"
-```
+Each `verify_*.py` builds and runs one gate. Set `RUNE_SOURCE` to the Rune checkout and `DOCS` to its rustdoc directory, then run the gate through `./bounded_build.sh`. The gates print their result as JSON. None is saved in the repository.
 
 ## Rune logical frame verification on neojac 0.6.7
 
 The release lifecycle window passed real X11 input, screenshot checks,
 explicit removal and XFWM close while mounted. Both traces match the C
-headless adapter. [Frame evidence](frame-evidence.json) records the patch,
+headless adapter. Frame evidence records the patch,
 binary and image hashes, the event traces and four real engine tests.
 See the live fixture instructions below for build dependencies.
 

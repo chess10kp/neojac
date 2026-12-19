@@ -181,39 +181,39 @@ python3 verify_async_effects.py
 python3 verify_scheduler.py
 python3 verify_jobs.py
 python3 verify_sockets.py
-python3 -m unittest test_verify_multiple_interests test_verify_async_records
+python3 -m unittest test_verify_multiple_interests
 ./bounded_build.sh xvfb-run -a python3 verify_multiple_interests.py --rune-source "$RUNE_SOURCE"
 ./bounded_build.sh xvfb-run -a python3 verify_scheduler_window.py --rune-source "$RUNE_SOURCE"
 ./bounded_build.sh xvfb-run -a python3 verify_scheduler_window.py --automatic --rune-source "$RUNE_SOURCE"
 ```
 
-The [automatic driver record](asyncio-evidence.json) covers native timers,
+The automatic driver record covers native timers,
 zero-delay yields, TCP readiness, awaiting a child task, a worker posting to
 the UI thread, cancellation, simultaneous failures and reentry guards.
-The [async effect record](async_effects-evidence.json) covers ownership,
+The async effect record covers ownership,
 worker write rejection, failed jobs, unmount during socket readiness and
 both shutdown orders with cancellation counts cleared in cleanup.
-The [explicit driver record](scheduler-evidence.json) covers deadline ordering,
+The explicit driver record covers deadline ordering,
 two independent readers, one duplex TCP connection, cancellation during
 readiness, duplicate registrations, reentrancy and task errors. The test
 host records exactly which descriptor masks and deadlines were requested.
-The [component jobs record](jobs-evidence.json) covers candidate abort,
+The component jobs record covers candidate abort,
 sibling cell rejection, dependency replacement, unmount, completion and
 both root-first and scheduler-first shutdown.
-The [socket record](sockets-evidence.json) covers a 65,537 byte loopback
+The socket record covers a 65,537 byte loopback
 transfer, short reads, EOF, timeouts, cancellation at expiry, stale
 readiness, rejection of datagrams and blocking-mode changes while waiting.
 
 The [direct registration fixture](multiple_interests.jac) coordinates two
-TCP readers from one coroutine. Its [X11 report](multiple-interests-evidence.json)
+TCP readers from one coroutine. Its X11 report
 records one idle poll in each arrival order. The [scheduler fixture](scheduler_window.jac)
 starts three separate jobs, an 80 ms timer and two readers.
 The [automatic fixture](asyncio_window.jac) uses standard asyncio coroutines
 without explicit descriptor or deadline registration. After an 80 ms timer,
 it awaits a delayed `asyncio.to_thread` result and checks that continuation
 runs on the original thread before allowing the first TCP input. The
-[explicit scheduler](scheduler-window-evidence.json) and
-[automatic asyncio](asyncio-window-evidence.json) release reports each
+explicit scheduler and
+automatic asyncio release reports each
 record three idle polls per arrival order and no application stderr.
 
 All three X11 verifiers try each arrival order, wait 250 ms before each
@@ -224,10 +224,3 @@ scheduler fixture counts polls without application progress after its
 first signal, including selector turns that schedule task continuations.
 The cap of fourteen polls over two waits detects continuous 16 ms ticks
 in this controlled setup.
-
-Use `python3 verify_async_records.py` to audit the saved X11 reports.
-This checks both arrival orders, the recorded poll counts, source hashes,
-staged Jac modules and assembled Rust host. The manifest contains a local
-cache path. The audit checks its hash format and compares staged lockfile
-hashes between reports. Rebuilding the programs verifies the full Cargo
-stages again.

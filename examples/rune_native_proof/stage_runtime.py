@@ -74,12 +74,12 @@ def attach(stage):
     wires += ["    native ++> markup { El, tok_accent, col, el, text, on_press }",
               "    native_ui ++> markup { NativeRoot, dispatch }",
               "    markup_tree ++> markup { Node, parse_markup }"]
+    # The library's own archwire already wires the native crate into the facade.
+    graph_file = library / "archwire.jac"
+    if "native ++> __init__ { El, col, el, text, on_press }" not in graph_file.read_text():
+        raise ValueError("expected the facade wire in the library archwire")
     wires.append("    native ++> __init__ { El, col, el, text, on_press }")
-    # The wire above replaces the facade's own import of the native crate.
-    facade = library / "__init__.jac"
-    facade.write_text(facade.read_text().replace("import from native { El, col, el, text, on_press }\n", ""))
-    with (library / "archwire.jac").open("a") as graph:
-        graph.write("\n" + layers + "\ngraph import {\n" + "\n".join(wires) + "\n}\n")
+    graph_file.write_text(layers + "\ngraph import {\n" + "\n".join(wires) + "\n}\n")
     # Convert the standalone fixtures to project layout inside the new copy.
     subprocess.run(["neojac", "fmt", "--fix", "archwire.jac", "desktop_driver.jac", "event_handlers.jac", "desktop_scheduler.jac",
                     "desktop_asyncio.jac", "markup.jac", "markup_tree.jac", *[f"{name}.jac" for name in MODULES]], cwd=library, stdout=sys.stderr, check=True, timeout=60)

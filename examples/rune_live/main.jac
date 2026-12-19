@@ -1,3 +1,5 @@
+"""A clickable counter built from a component factory, closed by the window."""
+
 import sys;
 import asyncio;
 import from rune_api { Col, Element, Text, Pressable }

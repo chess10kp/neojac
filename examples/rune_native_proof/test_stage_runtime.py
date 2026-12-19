@@ -18,7 +18,9 @@ class RuntimeTests(unittest.TestCase):
         (self.lib / "impl").mkdir(parents=True)
         self.host.parent.mkdir(parents=True)
         self.host.write_bytes(b"// base\n")
-        (self.lib / "__init__.jac").write_text("import from native { El, col, el, text, on_press }\n")
+        (self.lib / "__init__.jac").write_text("def Col -> El;\n")
+        (self.lib / "archwire.jac").write_text(
+            "graph import {\n    native ++> __init__ { El, col, el, text, on_press }\n}\n")
         self.enterContext(patch.object(stage, "module_imports", return_value={
             "native_driver.jac": b"import from native_tasks { TaskLease }\n"}))
         self.fmt = self.enterContext(patch.object(stage.subprocess, "run"))

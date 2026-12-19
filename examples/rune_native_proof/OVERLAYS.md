@@ -28,6 +28,6 @@ python3 -m unittest test_overlays_cases
     --binary-out "$WORK/overlays" > "$WORK/overlays-evidence.json"
 ```
 
-[The Linux release run](overlays-evidence.json) passed all 25 checks and
+The Linux release run passed all 25 checks and
 exercised 119 direct methods in 12 families, including one method on
 `rune::El`. See [Rune Kit coverage](KIT_API.md) for the combined count.

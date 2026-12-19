@@ -93,7 +93,7 @@ tokens, text wrapping and motion flags. If the set changes, regenerate with
 `python3 variant_cases.py "$RUSTDOC" > variant_matrix.jac`. For a prepared run
 copy this Jac file into the same export stage as the Kit gate.
 
-The recorded release in [variant-evidence.json](variant-evidence.json)
+The recorded release in variant-evidence.json
 checks 95 finite layouts, including 77 unit variants across 15 enums,
 and six state assertions. The 97 distinct methods overlap previous gates.
 With the original component and Kit checks this adds 61 distinct methods

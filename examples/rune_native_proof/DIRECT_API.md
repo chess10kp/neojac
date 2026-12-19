@@ -28,7 +28,7 @@ python3 -m unittest test_editor_cases
   --rune-source "$RUNE_SOURCE" --rustdoc "$RUSTDOC" > /tmp/editor-run.json
 ```
 
-[Editor release evidence](editor-evidence.json) covers 58 methods in
+Editor release evidence covers 58 methods in
 11 finite layouts. [Jac](editor_matrix.jac) builds `TextInput`, `TextArea`
 and `TextField` previews using [owned drafts](editor_adapter.rs). These
 checks cover secure, read-only and multilingual text, focus styling and
@@ -44,7 +44,7 @@ python3 model_cases.py "$RUSTDOC"
   --rune-source "$RUNE_SOURCE" --rustdoc "$RUSTDOC" > /tmp/models-run.json
 ```
 
-The [model release](model-evidence.json) covers 101 direct calls, two layouts
+The model release covers 101 direct calls, two layouts
 and 57 state assertions for tree expansion, range selection, filtering,
 styled rows, column widths, sorting, file diffs, combobox closure and
 shortcut recording. The [adapter](model_adapter.rs) provides a concrete
@@ -76,7 +76,7 @@ input factories and count reader are excluded from direct coverage. These
 checks run through Rune's headless input queue. Platform event translation,
 system clipboard transfer and compositor behavior require separate checks.
 
-[Runtime release evidence](runtime-evidence.json) covers 138 direct
+Runtime release evidence covers 138 direct
 `Runtime<i64>` methods, all four `Pick` methods and 93 assertions. The
 inspection scenario checks accessibility JSON and tree labels, element and
 motion geometry, emoji family normalization and reset, and delivery of an
@@ -105,7 +105,7 @@ python3 -m unittest test_el_cases
 colours, springs, live values and image data to Rune builders. The
 [host](el_adapter.rs) owns the keyframe and cycle data and supplies concrete
 input types for live bindings and gradient stops. The
-[release trace](el-evidence.json) covers 100 direct methods across six
+release trace covers 100 direct methods across six
 families. It checks 46 finite initial layouts, two default values,
 three anchor placements and the order and dimensions of two children using
 the presented rectangles. Pixel fidelity,
@@ -130,7 +130,7 @@ paste, wheel, magnify, rotate and file-drop snapshots to Jac components,
 and routes focus changes. Its release checks cover gesture phases, scene
 replacement and suppression after retirement and close.
 The [editor fixture](editor_matrix.jac) checks text builders, and the
-[component release](component-evidence.json) exercises owned editor paste
+component release exercises owned editor paste
 and IME. The host adapter constructs the concrete Runtime, its Rust view
 and its state.
 
@@ -162,7 +162,7 @@ The concrete argument and menu collections support direct `App.args` and
 profile's `Unsupported` result. Before the event loop starts the fixture
 checks dormant handles, invalid URL scheme rejection, overlay coordinate and
 input requests, and handle retirement.
-[Release evidence](app-evidence.json)
+Release evidence
 
 ## Secondary window from a running Jac app
 
@@ -172,7 +172,7 @@ Closing and reopening the second window resets its counter. Closing the
 primary leaves the second window responsive, and closing the last window
 returns from Rune's event loop. The app requests two smaller client sizes and
 Rune applies its 420×400 default minimum to both. The test reuses the second
-window's key after close. [Fixture](secondary_window.jac) · [Release evidence](secondary-window-evidence.json)
+window's key after close. [Fixture](secondary_window.jac) · Release evidence
 
 ```sh
 python3 -m unittest test_secondary_window
@@ -196,7 +196,7 @@ animation requests. The fixture checks that a focus request leaves the
 current event snapshot unchanged. It discards the transaction without
 dispatching it, so no clipboard or window changes leave the process.
 
-[Release evidence](tx-evidence.json) covers 42 assertions and 170 direct
+Release evidence covers 42 assertions and 170 direct
 methods, including 102 on `Tx`, 37 on `Cx`, 20 on `HelpLook`, ten on
 `ClipboardContent` and one on `Titlebar`. The two frame hook methods
 `view_pass_id` and `commit_while_hidden` come from the pinned engine patch.
@@ -216,4 +216,4 @@ also repeats the previously counted `El.child` method. The callable
 inventory maps explicit Rust definition paths back to the public API.
 For `el` and `text`, the explicit paths bypass the module/function
 collision in [neojac #272](https://github.com/jaseci-labs/neojac/issues/272).
-[Release evidence](functions-evidence.json)
+Release evidence
