@@ -28,8 +28,8 @@ one is written. The client sends requests; the server answers each, and sends a 
 notification for each thing that happens, with the session it happened in.
 
 ```text
-> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":10}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":10,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":11}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":11,"role":"drive","reads":[...],"server":{...},"project":{...},"sessions":[],...}}
 > {"jsonrpc":"2.0","id":2,"method":"session/prompt","params":{"text":"Add a Clear done button"}}
 < {"jsonrpc":"2.0","id":2,"result":{"session":"20260301-101500","turn":1}}
 < {"jsonrpc":"2.0","method":"session/event","params":{"session":"20260301-101500","event":{"n":2,"kind":"turn","turn":1,...}}}
@@ -38,7 +38,7 @@ notification for each thing that happens, with the session it happened in.
 > {"jsonrpc":"2.0","id":3,"method":"session/answer","params":{"session":"20260301-101500","request":"ask5","option":"yes"}}
 ```
 
-- **The protocol has a version,** now 10, which `initialize` answers with. `neojac turns --schema`
+- **The protocol has a version,** now 11, which `initialize` answers with. `neojac turns --schema`
   prints the version, each method with its `params` and whether a watcher may call it (`watch`),
   and each event with its fields, as JSON; a name ending in `?` may be left out. Its `eventsSince`
   is the oldest version whose events are the ones this version declares ([below](#sessions)).
@@ -141,7 +141,7 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | Method | Parameters | Watcher | Does |
 |---|---|---|---|
 | `initialize` | `protocolVersion`, `clientInfo?` | yes | Answers with the server's version of the protocol, the caller's `role` and the methods a watcher may call (`reads`), the `project` (its `name` and its `top`), and what `sessions/list` answers. A `neojac code` that shows [the welcome](code.md#the-welcome-no-project) has no project: its `project` is `null`, and it answers `initialize` and the `agents/` methods and refuses the rest (`-32000`, `no project is open here`) |
-| `sessions/list` | `session?` | yes | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn, its `check` as `agents/check` answers it (`null` until one is made) and the project's `stamp`, which moves when a file the picture reads has changed; with `session`, that session's `state` too, as `session/state` answers |
+| `sessions/list` | `session?` | yes | Every session the project has kept, as [above](#sessions), with the agent `chosen` for a new turn, its `check` without account identity or logout controls (`null` until one is made) and the project's `stamp`, which moves when a file the picture reads has changed; with `session`, that session's `state` too, as `session/state` answers |
 | `session/state` | `session` | yes | The session's state: its `title`, its `state` (`idle`, `starting`, `working`), its `turn`, how many seconds that turn has run (`ran`) and how many its agent has sent nothing (`quiet`), both 0 when no turn runs, the `agent`, the agent's `modes` and `options`, the revision the project `stands` at, the number of the `last` event, and the project's `stamp` |
 | `session/events` | `session`, `since?` | yes | The session's events numbered after `since`, to the end of the run of 64 that `since` falls in, with the `next` to ask from and whether the run is `whole` ([above](#sessions)): for a client that polls, and to replay a session |
 | `sessions/discover` | `search?`, `more?`, `cancel?` | no | Starts or polls a search for conversations the selected agent keeps in this project. See [Resuming a conversation](#resuming-a-conversation) |
@@ -171,9 +171,27 @@ A watcher may call a method marked yes; a caller who drives may call them all.
 | `agents/registry` | `word?` | no | What the ACP registry has, and how each is run on this machine. The agents a client leads with come first and say `major`, each with its `icon`, the registry's SVG as text, empty where it could not be fetched |
 | `agents/add` | `name`, `command?` | no | Adds an agent from the registry by its name, or a command of your own. One from the registry is fetched, or installed by npm, before the call answers |
 | `agents/use` | `name` | no | Makes it the one in use |
-| `agents/check` | `name` | no | Starts the agent, asks it and stops it, and answers as `agents/list` does with that agent's `check`: whether it is `ready`, `why` not (it cannot be started, stopped as it started, did not begin, speaks another version, is not signed in), its `version`, and the `ways` it offers to sign in, each an `id`, a `name`, what it is `about` and its `kind`: `terminal`, the agent's own sign-in command, run on a terminal; `agent`, which the agent carries out when it is asked, as `neojac agent signin` asks it; or `env`, a key in the agent's environment, with its `vars` (each a `name`, a `label`, whether it is `optional` and whether the agent has it `set`) and a `link` to where the key comes from. A later `agents/list` carries the check until the agent or one of its variables changes. A turn the agent refuses for lack of sign-in makes the check not `ready`, `it is not signed in`, until a sign-in of it is begun, one of its variables changes, or a turn of it is answered |
+| `agents/check` | `name` | no | Starts the agent and returns `agents/list` with its latest `check`. The check includes `version`, `ready`, `why`, `auth` and the available sign-in `ways`. Only `auth: "authenticated"` confirms sign-in. See [Agent accounts](#agent-accounts). |
+| `agents/signout` | `name` | no | After user confirmation, rechecks the authenticated account and asks the agent to log out if it still matches and supports logout. Returns the updated agent list. Check `auth` again before offering sign-in. |
+| `agents/apiKey` | `name`, `way`, `value` | no | Sends a key to the agent for the advertised `api_key` method with ID `way`. Returns the updated agent list. The key is neither returned nor saved in neojac's variables. |
 | `agents/remove` | `name` | no | Removes it |
 | `agents/setVariable` | `name`, `key`, `value?` | no | Sets a variable of the agent's environment, or with no value forgets it |
+
+### Agent accounts
+
+The check in `agents/list` reflects the latest check or account update from the agent.
+A refusal for lack of sign-in changes `auth` to `unauthenticated`. An agent may also
+report `authenticated`, `not_required` or `unknown`. Opening a session can establish
+`ready` even when the agent cannot report an account.
+
+For a confirmed sign-in, a driving client receives `account` with the active account's
+`label` and `identity` (email or name, empty when unavailable), and `canLogout`. Watchers
+and `sessions/list` receive the status alone.
+
+Each sign-in method has an `id`, `name`, description in `about` and a `kind`. The agent
+can run a `terminal` command, handle an `agent` request itself, accept a direct `api_key`
+or use `env` variables. An environment method lists its `vars` with `name`, `label`,
+`optional` and `set`, and may include a `link` for obtaining a key.
 
 ### Events
 
@@ -190,11 +208,12 @@ were sent, one a line, the first of them `opened`.
 | `queued` | `id`, `text`, `scope`, `how`, `images`, `submission?` | What was asked while a turn ran, waiting by its `id`; its `images` are their `mime`s |
 | `handed` | `id` | What waited by that id was given to the agent, which takes it up when it can; it can no longer be taken back |
 | `withdrawn` | `id` | What waited by that id was taken back, or was left waiting when its server stopped |
+| `child` | `id`, `parent`, `title`, `state`, `text`, `tool`, `status`, `call` | An update from a subagent. Group its output by `id` under its `parent`. Message updates carry `text`. Tool updates carry the tool title, status and call ID. |
 | `message` | `id`, `text` | A piece of what the agent says; pieces with one `id` are one message |
 | `thought` | `id`, `text` | A piece of the agent's reasoning, where it shares it |
 | `tool` | `id`, `title`, `tool`, `status`, `files`, `input`, `said`, `diffs`, `images` | A tool call as it now stands, sent again each time it changes: its kind (`read`, `edit`, `execute`, ...), its status (`pending`, `in_progress`, `completed`, `failed`, `cancelled`), and the files it names, each with its box in the picture. `input` is what the agent called the tool with, as the agent names it (a command is its `command`); `said` is what the tool gave back, as Markdown. When a command ends, `said` includes any terminal output the agent sent, in a fenced code block, and the exit code or signal if reported. Each of `diffs` is a change to one `file`: whether the file is `made` by it, the lines `added` and `removed`, and its `lines` as a unified diff's, with the number `left` out of a long one. A long text is cut in its middle, and says so there. Each of `images` is an image the tool's result holds (a picture the agent read), its `mime` and the `file` it is kept in beside the turn's; [`session/image`](#methods) gives one back by the call's id. One that is no PNG, JPEG, GIF or WebP, or is larger than 8 MB, is not kept, and `said` says so |
 | `plan` | `entries` | The agent's own list of steps, each with its status |
-| `request` | `id`, `call`, `options` | The agent asks to do something, and waits: the tool call, and the answers it offers. neojac's own tool `repo` asks the same way before it acts on a repository's host ([neojac's tools for an agent](code.md#neojacs-tools-for-an-agent)): its `call` has what is to be done as its `title` and the words to be sent as `said`, and its options are `allow` and `refuse` |
+| `request` | `id`, `call`, `options`, `child?` | The agent asks for permission and waits for a response. When a subagent made the request, `child` gives its title. neojac's own tool `repo` asks the same way before it acts on a repository's host ([neojac's tools for an agent](code.md#neojacs-tools-for-an-agent)): its `call` has what is to be done as its `title` and the words to be sent as `said`, and its options are `allow` and `refuse` |
 | `question` | `id`, `question`, `choices` | The agent waits for a text answer. Use `session/answer` with the id as `request` and the text as `option`, empty to skip. The agent receives `answer` and `skipped`. Only a person can answer through the viewer |
 | `answer` | `id`, `option` | A permission decision or the text answering a question. An empty value refuses or skips it |
 | `changed` | `files` | Files of the project were seen to differ from where the turn began, whatever changed them; each with its box in the picture |

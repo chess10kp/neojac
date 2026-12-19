@@ -147,7 +147,7 @@ neojac code --welcome --window       # in a window of the app's
   it is, as git does (`Receiving objects: 45% (450/1000)`). What git refuses is said in git's
   words, and nothing is asked for on a terminal: a repository that needs a password is one git
   cannot read here.
-- **Agents says which agents are added and which are ready.** The agent in use is checked when
+- **Agents lists installed agents and their sign-in status.** The agent in use is checked when
   the welcome opens. **Agents...** opens the same sheet a project's page has
   ([Working with an agent](#working-with-an-agent)): it adds an agent, Claude, Codex and
   Antigravity first and the registry's others below, signs one in, and sets its variables, with
@@ -887,39 +887,37 @@ neojac agent signin codex-acp chatgpt                  # sign it in by one of th
   `agents.json` in neojac's configuration directory, which only you can read (on Windows, by
   its access control list), never in the project. **Agents** in the page does the same: it lists the registry, adds from it, and sets
   or forgets a variable, whose value the page is never sent.
-- **Agents, at the foot of the sessions, also says whether each agent is ready, and signs it in.**
+- **Open Agents at the foot of the project list to check or change an account.**
+  Opening the sheet checks the selected agent. Adding or selecting an agent also checks it.
+  The same status appears on the welcome screen, in the sidebar and above an idle conversation.
 
-  | An agent is | When |
+  | Status | What it means |
   |---|---|
-  | **Ready** | It starts, speaks the protocol and opens a session |
-  | **Not ready** | It cannot be started, stopped as it started, did not begin, speaks another version, or is not signed in; the card says which, with what the agent printed or answered |
-  | **Not checked** | Nothing has asked yet. The round arrow checks it; the agent in use is checked when Agents opens, and one just added once it is fetched |
+  | **Signed in** | The agent confirmed an account. The card shows its label and the active email or name when provided. |
+  | **Sign in required** | The agent says you need to sign in, sometimes only after you send the first message. Choose a sign-in method on its card. |
+  | **No sign-in needed** | The agent explicitly says it needs no account. |
+  | **Key configured** | A key is saved locally and the agent hasn't verified it. Replace or forget it on the card. |
+  | **Account unknown** | The agent hasn't confirmed whether you're signed in. You can check again. |
+  | **Ready** | An agent without account reporting or sign-in methods opened a session. This only confirms the connection. |
+  | **Connection failed** | The card explains what failed. Fix the issue and select **Retry**. |
+  | **Not checked** | Select **Check connection** to ask the agent. |
 
-  A check starts the agent, asks it, and stops it again: a few seconds. An agent that offers a
-  way to sign in has a button for each (**Sign in: Claude Subscription**), whatever kind the way
-  is:
+  **Sign in** may launch the agent's own terminal or open your browser. Follow the instructions
+  there. If the agent accepts a key directly, **Use API key** sends it to the agent without
+  saving it in neojac. If a sign-in method needs environment variables, the form tells you
+  which ones neojac saves locally. The card checks again after sign-in.
 
-  | A way that is | Is taken by |
-  |---|---|
-  | The agent's own sign-in command | Running it on a terminal in Agents, which you see and type into |
-  | The agent's to carry out, when asked | Asking it, with what it says meanwhile shown on that terminal: the address it opens in your browser, a code to enter there. It is given a quarter of an hour |
-  | A key in a variable of its environment | A field for each variable the way names, with where the key comes from. The key is kept with the agent's variables, as `--env` keeps it, and is never sent back to the page |
+  A signed-in agent that supports logout offers **Sign out**. **Switch account** signs out
+  first, then lets you choose a sign-in method. Both ask for confirmation because the same
+  account may be in use by the agent's CLI or an active session. For agents that manage
+  sign-out themselves, use their own app or CLI, then choose **Check connection** under **•••**.
 
-  The agent is checked again when the way is done. neojac passes nothing of a sign-in on and
-  keeps nothing of it but a key you give it: the credentials are the agent's, where the agent
-  keeps them. A turn that fails because its agent is not signed in says so, with **Sign in**
-  beside it.
+  **•••** also contains **Variables** and **Remove agent**. Removing an agent from neojac
+  leaves its account signed in.
 
-  `neojac agent signin <name>` lists the same ways, each with its id and the variables it
-  takes, and `neojac agent signin <name> <way>` takes one on the terminal it is run on. A way
-  that takes a key says which variable to give the agent, with the `neojac agent add` that
-  gives it.
-
-  Some agents open a session without being signed in and refuse only what is asked of them. A
-  check finds such an agent ready; its first turn fails as above, and from then its card says
-  **Not ready**, not signed in, until a sign-in is begun from the card, it is given a variable,
-  or a turn of it is answered. Where the conversation begins, the page says the agent in use is
-  ready, or, once a check or a turn has found otherwise, that it is not, and why.
+  `neojac agent signin <name>` lists methods and their IDs. Use
+  `neojac agent signin <name> <way>` to start a terminal or browser flow. For a method that
+  takes environment variables, the command tells you which ones to set with `neojac agent add`.
 
 The conversation sits beside the picture. Drag the line between them to resize it.
 The two buttons beside the logo show and hide the project list and the conversation
