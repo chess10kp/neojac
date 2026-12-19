@@ -72,6 +72,10 @@ The server indexes every program of the workspace folders: each main module noth
 - **Each program is indexed by [`neojac query index`](#query)**, which the server starts as itself, a few at a time (one for every eight processors, at least one and never more than eight), the programs of open documents first. It takes from the [store](store.md#how-a-build-decides-what-to-make-again) every unit that stands and every part already made, checks the units that have no part, writes their parts, and assembles the index. A host gives the parts of the units its program made ([below](#how-an-edit-is-checked)), one part each time it is idle, which the index of that program then takes.
 - **An index is kept in its program's own project, in the state of the neojac that made it, `.jac/build/<builder>/state/index/`** ([The store](store.md#what-a-project-keeps)), its parts in `parts/` there, with the digest of the content of every file the program read. A server started again takes each index whose files hold what they held, and makes nothing for it.
 - **A program is indexed again when a file of it is saved, or changes on disk.**
+- **A references request waits for pending workspace indexing** when indexing is enabled.
+  This lets the first result include uses in other programs and spaces. The desktop
+  enables workspace indexing on the first **Find references** request.
+  With indexing disabled, the server answers from the program it can check.
 - **The main modules and the spaces go first,** and the other files after them, so that a file a program already holds is not indexed as a program of its own.
 
 ## How an edit is checked

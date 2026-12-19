@@ -608,9 +608,10 @@ opens [the welcome](#the-welcome-no-project) and no project.
 The code view is a client of [the language server](lsp.md): `neojac code` starts a `neojac lsp` of
 its own the first time code is shown, and relays between it and the page. So what a name is said
 to be is what an editor is told, and the first answer about a file waits for its program to be
-checked, which the code view says while it lasts (`checking main.jac...`). The server also indexes
-the project's other programs in the background, as it does for an editor. A file that is not Jac
-is shown as it is, with no answers. Only files of the project and of neojac's runtime are shown.
+checked, which the code view says while it lasts (`checking main.jac...`). Opening a file
+starts document analysis. The first **Find references** request starts indexing the
+project's other programs. Other languages have syntax highlighting without Jac language
+services. Only files of the project and of neojac's runtime are shown.
 
 ## Code, Swarm, Repo and Docs
 
@@ -621,7 +622,7 @@ shows now:
 |---|---|
 | **Code** | The picture with its code, and one session's conversation beside it. It is what the page opens on |
 | **Swarm** | [The swarm](#the-swarm): the sessions' conversations side by side, in place of both |
-| **Repo** | [The repository](#the-repository): its changes, history and branches, and its host's pull requests, issues and runs, in place of both |
+| **Repo** | [The repository](#the-repository): its changes, files, history and branches, and its host's pull requests, issues and runs, in place of both |
 | **Docs** | [The docs](#the-docs), in place of the picture |
 
 ## Project terminals
@@ -673,7 +674,7 @@ beside it. The pane that lists the sessions stays where it is. The address keeps
 
 ## The repository
 
-**Repo** opens on **Changes** alongside the conversation and terminal. Select **Settings →
+**Repo** opens on **Changes** alongside the conversation and terminal. Select **Files** to browse the project, even before you initialize Git. Select **Settings →
 Open projects in → Repo** to make it your starting view. Use **Project** for storage,
 **History** for past revisions and **Branches** for branches and stashes.
 
@@ -700,6 +701,7 @@ revert that stopped part way is said there, with **Go on** and **Abort**.
 | Tab | Shows, and does |
 |---|---|
 | **Changes** | The files staged, changed, not tracked and in conflict, each with the lines it adds and takes away, and the change of the one chosen. A file, a module, a layer or all listed files can be staged and unstaged, a change is discarded, the changes are stashed. **Commit** makes a commit of what is staged with what you wrote (Ctrl or Cmd with Enter does too), and **Amend** changes the last one |
+| **Files** | [Browse files](#browsing-files), preview images and Markdown, and read highlighted source alongside the conversation |
 | **Project** | [Save or share a repository](#saving-and-sharing-a-repository), see the current branch and manage storage. With a GitHub remote, review pull requests, assigned issues and runs on this branch |
 | **History** | The commits of every branch, or of this one, newest first, each with the branches and tags at it, narrowed by text in their messages. A commit chosen shows its message and what it changed, file by file |
 | **Branches** | The branches, each with what it follows and how far apart they are: one is switched to, made (**New**), merged into this one, and deleted, one whose commits are nowhere else only by **Delete unmerged**. Below them the stashes (**Apply**, **Drop**), the work trees, the remote branches and the tags |
@@ -741,11 +743,62 @@ to see the whole picture. **Open in Code** takes the selected revision and focus
 - **The view follows the repository.** What is changed here is read again every few seconds while
   the view is shown, and when the page is looked at again; a run that is going is followed until
   it ends.
-- **A project in no git repository** is said to be in none: **Make this a repository**, at the
-  foot of the pane of sessions ([What it opens](#what-it-opens)), makes it one.
-- **One who [watches](#one-who-drives-and-those-who-watch)** reads all of it, the host's part as
-  the one signed in on the server may read it, and is given nothing that changes anything.
+- **A project without Git** opens directly on **Files**. Use **Make this a repository** at the
+  foot of the sessions pane to enable version control.
+- File browsing requires a driving client. A [watcher](#one-who-drives-and-those-who-watch)
+  cannot request the project's file tree or arbitrary file contents through Repo.
 - **The welcome and a recording have no Repo.**
+
+### Browsing files
+
+Choose **Repo → Files** or press **Ctrl+P** (**⌘P** on macOS) to find a file by name
+or path. Type a few letters in order, use the arrow keys and press **Enter**.
+In the tree, the left and right arrows collapse and expand folders. Drag the divider to
+resize the tree. **Show ignored files** includes local build output and other ignored paths.
+
+The viewer is read-only and follows changes on disk. Jac uses the same highlighting,
+outline and navigation as **Code**. Other supported languages and configuration
+formats, including TOML, YAML, JSON, Python, Rust, C, JavaScript and TypeScript,
+load their highlighting from the app. Unknown formats open as plain text.
+
+- **Find and copy**. Press **Ctrl+F** or **⌘F** to find text. Use **Enter** and
+  **Shift+Enter** to move between matching lines. Use the toolbar to wrap lines or
+  copy the file.
+- **Ask about some code**. Select text or click a line number and Shift-click
+  another to select a range. **Ask agent** adds a file and line reference to the
+  current draft. **Explain** also writes a question. You can remove the reference
+  or edit the question before you send it. Select **••• → Ask agent** for the whole
+  file when no lines are selected. Right-click a folder to reference the folder.
+- **Follow a Jac name**. Ctrl-click (⌘-click on macOS) or double-click a name in a
+  working file. Its definition, declaration or implementation opens in **Files** at the
+  matching line and column. Use the **Back** and **Forward** arrows above the file
+  or **Alt+Left** and **Alt+Right** to retrace your steps. A definition in the
+  runtime outside the project opens in **Code**.
+- **Find references**. Click a Jac name, then choose **Find references** below the
+  source or press **Shift+F12**. You can also right-click the name and choose
+  **Find references**. The first search waits for the project index. Results include
+  declarations and are grouped by file. Select a line and column to read that use.
+  The list stays open as you move between files. Press **Escape** or click **×** to
+  close it. Commit snapshots and files above 2,500 rows have no live language services.
+- **Move between views**. Choose **••• → Show in architecture** for a Jac file with
+  a place in the diagram. The folder button in **Code** reveals the file in **Files**.
+  A file link in a conversation step opens the file at the line the step names.
+- **Explore a revision**. Choose **••• → File history** or right-click a folder and
+  choose **Folder history**. Select a commit, then **Browse files** for its tree or
+  **Open file** on a diff for that version. A reference from a snapshot includes the
+  commit. Choose **Working tree** to return. Browsing never checks out the commit.
+- **Open the file manager**. In a desktop window, **Open folder** opens the project
+  in your system file manager. Choose **••• → Reveal in folder** to locate a file,
+  including a binary you want to open in another app. To switch projects, use
+  **Projects → Open a folder…**.
+
+Switch Markdown and SVG between **Preview** and **Source**. Image previews have zoom
+and fit controls. Above 2,500 source rows the viewer draws a scrolling window of
+unwrapped lines and shows Markdown as source. Large non-Jac sources above 384,000
+characters use plain text. Files above 4 MiB (12 MiB for images) or 250,000 source
+rows show their size instead of a preview. Binary files also show metadata.
+**Files** is available to the person driving the project. People watching or viewing
+a recording can still read the code shown in the architecture.
 
 ### Signing in to the host
 
@@ -1428,9 +1481,9 @@ A caller with no key or token, or one that is refused what it asks, is answered 
 | `app_state(since)`, `app_calls()`, `app_openapi()`, `app_told(said)` | The running app: its state and output, what of it can be called, and what its card does |
 | `terminal_told(said)` | The local [project terminals](#project-terminals). A driver can list, start and stop shells, send input, resize a terminal and read its output by offset |
 | `signin_told(said)` | An agent's own sign-in, on a terminal |
-| `repo(said)`, `repo_told(said)` | [The repository](#the-repository): what `said` asks to read of it or of its host (`ask`), which one who watches may ask too; and what it is told to do (`do`): a change to the repository, a sign-in to its host or a sign-out, a repository published, an act on the host |
+| `repo(said)`, `repo_told(said)` | [The repository](#the-repository): what `said` asks to read of it or of its host (`ask`), which a watcher may ask except for `files`; and what it is told to do (`do`): a change to the repository, a sign-in to its host or a sign-out, a repository published, an act on the host |
 | `projects()`, `projects_told(said)` | The projects this machine has opened, each with whether it is `open`, whether a `neojac code` serves it and, of an open one that is served, what that one is doing (`busy`: how many sessions are `working`, how many `asks` wait for an answer, whether its `app` runs, how many `terminals` are running, and the `states` of the sessions that work or wait); with the repository that is being cloned and how far it is (`cloning`). And one opened (`open`, on a `session` where one is named), closed (`shut`), made (`create`) or cloned (`clone`, with the address it is cloned `from` and the directory it is cloned `in`). `leave` is what a server tells the one that serves a project that was closed: one started for a page ends, and any other goes on |
-| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows` (its view, its theme, its project and whether it is in `front`; the answer `goes` where the window was told to go), that it `close`, that the app `restart`, from the welcome that the app `choose` a folder to open, and that it `pick` a directory for a field |
+| `window_told(said)` | What a page in [a window of the app's](#what-the-app-keeps) asks of its window, which the server asks the app: what it `shows` (its view, its theme, its project and whether it is in `front`; the answer `goes` where the window was told to go), that it `close`, that the app `restart`, from the welcome that the app `choose` a folder to open, that it `pick` a directory for a field, or that it `reveal` a path in this project in the file manager |
 
 A server that shows [the welcome](#the-welcome-no-project) answers `docs_nav`, `docs_page`,
 `docs_find`, `turns`, `signin_told`, `projects`, `projects_told` and `window_told`, and refuses
