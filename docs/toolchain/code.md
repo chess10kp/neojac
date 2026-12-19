@@ -517,13 +517,10 @@ opens [the welcome](#the-welcome-no-project) and no project.
 
 ## The picture and the code
 
-- **A click on a box chooses it, and a double click opens it.** A box that is chosen is outlined,
-  and the picture marks what it is wired to, as it does while the pointer rests on a box. A layer
-  that is chosen says what it is for in a card at the picture's upper left: its kind, its name,
-  its summary and the rest of its docstring, with **Open** for what a double click does and `×` to
-  choose nothing. A module that is chosen shows its code, as below, and has no
-  card. Escape, or a click on the picture's background, chooses nothing. The address keeps what is
-  chosen (`chosen=layer%3Acore`).
+- **Click a box to select it.** The diagram highlights its direct dependencies and the boxes
+  that depend on it. Select a layer to read its description or a module to see its source.
+  Click another box to switch selections. Click the background or press Escape to clear the
+  highlights and close the source. The URL records the selection (`chosen=layer%3Acore`).
   - **A double click on a layer or a module opens it:** the picture becomes the picture of what
     it holds. The line of crumbs at the top left of the picture, under its bar, says where it is,
     and each part of that line goes back.
@@ -549,11 +546,13 @@ opens [the welcome](#the-welcome-no-project) and no project.
   the box whose code is shown and of where an agent is. It lists only the marks the picture shown
   has, each drawn as the picture draws it, so it changes with the picture. The list starts folded to keep the diagram clear.
   Click **Legend** to open or close it. The page remembers your choice.
-- **Resting on an arrow says what it carries:** which box takes how many names from which, and
-  the edge rules that admit them. **A click lists the names**, in a card beside the line that
-  Escape or a click elsewhere puts away. The card says what each rule that admits the arrow is
-  there for: its summary, and the rest of its docstring. Where lines join into one, a branch answers for its own
-  arrow and the shared line for all of them.
+- **Hover over an arrow** to see which box imports names from the other, how many names
+  it imports and which rules allow the import. Thicker arrows carry more distinct names.
+  Click the arrow to list the names and read the rules. A shared line lists imports for
+  all its branches. Press Escape or click elsewhere to dismiss the list.
+  - **Click an imported name** to open its declaration in the source panel without
+    leaving the diagram. If the project has no declaration for the name, as with an
+    external package, the panel opens the line that imports it.
 - **Find** looks up a layer, a module or a wired name as it is typed (`/` goes to it). A layer or
   a module is opened; a name opens the module that provides it, with its code at the name's
   declaration.
@@ -564,7 +563,6 @@ opens [the welcome](#the-welcome-no-project) and no project.
 - **A layer opened says what it is for**: where it has a docstring, a card holds its name, its
   summary and the rest of the docstring as Markdown, which **Less** folds and **More** opens
   again. A layer that is chosen takes the card's place until nothing is chosen.
-- Thicker arrows carry more distinct names. Select a wire to inspect them.
 - **Changes** always carries the lines added and removed since the revision it compares with,
   whatever is shown. Pressed, it marks [what has changed](arch.md#what-has-changed---diff) on the
   picture. Hover over **Changes** to see the comparison point and file count. The code pane
@@ -582,21 +580,18 @@ opens [the welcome](#the-welcome-no-project) and no project.
     or changed shows its wire in `archwire.jac`.
 
   `neojac code --diff` opens the page with it on.
-- **A module chosen or opened shows its code on the picture.**
-  The file opens in the lower right. Drag its left edge to resize it. For longer lines,
-  use the diagonal arrows beside `×` to expand the file across the picture. Click them again
-  to restore the same file beside the diagram. The conversation stays in place. A layer and
-  the spaces show no code. The `×` at the right puts the code away, and it
-  stays away while the picture shows the same place; a double click on the module's box, or a
-  click on another module's, shows code again. In a narrow window the card lies across the foot
-  of the picture. The browser's Back returns to what was shown before.
+- **Select or open a module to read its source.** Drag the left edge of the source panel to
+  resize it. Use the diagonal arrows beside `×` to expand the file across the diagram.
+  Click them again to restore the same file beside the diagram. The conversation stays in place.
+  On narrow screens the panel opens below the diagram. Click `×` to close it and
+  clear the selection. The panel stays closed when the diagram refreshes. Select a module
+  to reopen it. The browser’s Back button returns to the previous view.
 - **A name in the code is what the language server says of it.** Resting on a name shows what it
   is. A click marks its other uses in the file; a click with Ctrl or Cmd held, or a double click, goes to its
   definition, and from there to its declaration: on a function whose body is in an impl annex, it
   goes back and forth between the declaration and the impl. The list at the right of the file's
   name is its outline: what the file declares. Names are colored by what they are, and a diagnostic is underlined where it is. The code's text is selected by a drag and copied as any text is, without
-  its line numbers, and the click that ends a drag marks nothing. When the code is of another module than the picture's,
-  **Show ... in the picture** opens that module.
+  its line numbers, and the click that ends a drag marks nothing.
 - **The page follows the project.** It asks the server each second whether a file it read has
   changed, and the server reads the project again when one has.
 - **A wiring error is drawn where it is.** `neojac code` does not refuse a project with errors: it
