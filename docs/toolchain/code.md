@@ -689,7 +689,7 @@ reflected bindings. The inspector adds frame and pass statistics. The device
 allocation count covers memory allocated by the graph, including transfer
 buffers. Driver and swapchain allocations are outside that count.
 
-See [Perihelion](../../examples/perihelion/README.md) for the native controls
+See [Perihelion](https://github.com/jaseci-labs/neojac/blob/main/examples/perihelion/README.md) for the native controls
 and shader interface.
 
 ### Connecting a game

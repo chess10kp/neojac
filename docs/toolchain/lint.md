@@ -1,6 +1,6 @@
 ---
 description: The lint rules every project keeps and those jac.toml's [check.lint] adds, human_mode and projects of fixtures, every rule by name with what it reports and whether neojac fmt --fix applies it, the notes annex in which [fmt] notes = true keeps what comments and docstrings said, and the spellings and probable mistakes neojac always rejects.
-keywords: lint, lint rules, combine-has, combine-glob, simplify-ternary, unnecessary-else-after-return, nested-if-to-elif, simplify-return-bool, unnecessary-none-return, too-many-params, no-print, strip-comments, strip-docstrings, separate-impls, impls-in-annex, precommit, human_mode, notes annex
+keywords: lint, lint rules, combine-has, combine-glob, simplify-ternary, unnecessary-else-after-return, nested-if-to-elif, simplify-return-bool, unnecessary-none-return, too-many-params, no-print, strip-comments, strip-docstrings, separate-impls, impls-in-annex, docstring-width, precommit, human_mode, notes annex
 ---
 # Lint rules
 

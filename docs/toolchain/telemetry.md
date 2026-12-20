@@ -1,6 +1,6 @@
 ---
 description: What releases record, when totals are sent and how to disable reporting.
-keywords: telemetry, usage statistics, privacy, anonymous, NEOJAC_TELEMETRY, DO_NOT_TRACK
+keywords: telemetry, usage statistics, privacy, anonymous
 ---
 # telemetry
 
