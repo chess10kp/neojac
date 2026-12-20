@@ -33,24 +33,36 @@ import from stdjac.native_ui { component, state_cell, write_cell }
 [examples/rune_todo](../../examples/rune_todo) is a complete app: a keyed list in JSX with per-row state
 and effects.
 
+## Effects and input
+
+The runtime has two phases. Jac renders the components into staged frames, then commits them: the
+cleanups of removed effects run, then the `enter` of new ones. A revision commits when Jac
+publishes it to Rune, in Rune's `poll` callback. So effects start without waiting for the screen,
+and a hidden window's effects run.
+
+- `effect` starts when its revision commits.
+- `layout_effect` starts when its revision is on screen, for code that reads layout, focuses or scrolls.
+  Rune tells Jac which revision it shows: an empty marker element keyed by the revision mounts, and
+  `mark_shown` runs. A hidden window starts its layout effects when it is shown.
+- A handler of the shown revision and of the newest one both run, so a click is not lost while a new
+  revision lands. A write to a cell of a removed component does nothing.
+- A visible window shows a revision before Jac renders the next, so it renders at most once per frame.
+  A hidden window keeps polling, because its effects live in components that render.
+
 ## Build
 
-The runtime needs one change to Rune, the view-outcome hook in
-`native/rune-view-outcomes.patch`: Rune reports whether each view pass was committed, applied or
-discarded, so an effect starts only for a render that landed. A Cargo git dependency cannot carry a
-patch, so `native/prepare_engine.py` applies it to a cached clone of Rune and stages a copy of the
-library and an app against it:
+The crate builds in place against Rune at a pinned revision, with no patch:
 
 ```sh
-python3 libraries/rune_api/native/prepare_engine.py --cache $CACHE stage $RUNE_CHECKOUT examples/rune_todo $OUT
-cd $OUT/examples/rune_todo
-NEOJAC_CARRIED=$CARRIED RUNE_PROBE_XKB_LIB_DIR=$XKB neojac build --release todo -o todo
+cd examples/rune_todo
+NEOJAC_CARRIED=$CARRIED neojac build --release todo -o todo
 ```
 
-`$CARRIED` is a directory whose `rt/stdjac` links to this repository's `stdjac/`, until a neojac
-release carries the `native_*` modules. `$XKB` is the directory of a static `libxkbcommon.a`. Run
-`python3 libraries/rune_api/native/prepare_engine.py --cache $CACHE test $RUNE_CHECKOUT` to run the
-view-pass tests against the patched engine.
+Until a neojac release carries the `native_*` modules of `stdjac`, `$CARRIED` is a directory whose
+`rt/stdjac` links to this repository's `stdjac/`. Set `RUNE_PROBE_XKB_LIB_DIR` to the directory of a
+static `libxkbcommon.a` to link it; else the system library is linked.
+`cargo test --lib` in `native/` runs the Rust tests. `neojac test native_ui.jac` in `stdjac/` runs the
+runtime's tests.
 
 The markup reader is interim. It reads the HTML text a native JSX element writes, because the compiler does
 not yet lower native JSX to Rune elements. It goes when the compiler does that. Registry distribution is

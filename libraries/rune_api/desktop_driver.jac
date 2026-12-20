@@ -10,6 +10,7 @@ import from stdjac.native_ui {
     submit_view,
     abort_view,
     commit_view,
+    mark_shown,
     close_root,
 }
 

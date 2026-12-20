@@ -61,13 +61,13 @@ MODULES_LEFT_OUT = {
     "stdjac/node_space.jac": NODE_CRATES,
     "stdjac/page_files.jac": NODE_CRATES,
 }
-PATCHED_RUNE = (
-    "its native crate needs Rune with the view-outcome patch, which cargo cannot fetch; "
-    "libraries/rune_api/native/prepare_engine.py stages a tree that builds"
+UNRELEASED_STDJAC = (
+    "it imports stdjac's native_* modules, which the latest release does not carry yet; "
+    "with them carried (NEOJAC_CARRIED naming a runtime whose rt/stdjac is this checkout's) it passes"
 )
 MODULES_LEFT_OUT.update(
     {
-        f"libraries/rune_api/{name}.jac": PATCHED_RUNE
+        f"libraries/rune_api/{name}.jac": UNRELEASED_STDJAC
         for name in (
             "__init__",
             "desktop_asyncio",
@@ -78,7 +78,7 @@ MODULES_LEFT_OUT.update(
         )
     }
 )
-SPACES_LEFT_OUT = {"examples/rune_todo": PATCHED_RUNE}
+SPACES_LEFT_OUT = {"examples/rune_todo": UNRELEASED_STDJAC}
 TESTS_LEFT_OUT = {
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
     "this check's few minutes, and do not all build and pass against the latest release yet",

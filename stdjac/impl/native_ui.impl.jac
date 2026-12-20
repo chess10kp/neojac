@@ -111,17 +111,41 @@ impl effect(
     deps: list[str],
     enter: Callable[[], Callable[[], None]],
 ) {
+    place_effect(ui, frame, name, deps, enter, False);
+}
+
+impl layout_effect(
+    ui: NativeRoot,
+    frame: Frame,
+    name: str,
+    deps: list[str],
+    enter: Callable[[], Callable[[], None]],
+) {
+    place_effect(ui, frame, name, deps, enter, True);
+}
+
+impl place_effect(
+    ui: NativeRoot,
+    frame: Frame,
+    name: str,
+    deps: list[str],
+    enter: Callable[[], Callable[[], None]],
+    layout: bool,
+) {
     claim_slot(ui, frame, name);
     if frame.identity in ui.live {
         old = ui.live[frame.identity];
         ensure_ui(name in old.effects, "changed hook");
         prior = old.effects[name];
+        ensure_ui(prior.layout == layout, "changed hook");
         if prior.active and prior.deps == deps {
             frame.effects[name] = prior;
             return;
         }
     }
-    frame.effects[name] = Effect(deps=[d for d in deps], enter=enter, cleanup=noop_cleanup);
+    frame.effects[name] = Effect(
+        deps=[d for d in deps], enter=enter, cleanup=noop_cleanup, layout=layout
+    );
 }
 
 impl submit_view(ui: NativeRoot, token: int) {
@@ -159,6 +183,7 @@ impl install_frames(ui: NativeRoot, token: int) {
     for name in previous {
         if name not in ui.live {
             previous[name].owner.mounted = False;
+            previous[name].owner.retired = True;
         }
     }
     for name in ui.live {
@@ -179,18 +204,24 @@ impl install_frames(ui: NativeRoot, token: int) {
             }
         }
     }
+    ui.waiting = [];
     for name in ui.live {
         frame = ui.live[name];
         for slot in frame.effects {
             item = frame.effects[slot];
-            if not item.active {
-                enter = item.enter;
-                try {
-                    item.cleanup = enter();
-                    item.active = True;
-                } except Exception {
-                    failed = True;
-                }
+            if item.active {
+                continue;
+            }
+            if item.layout {
+                ui.waiting.append(Waiting(frame=name, slot=slot, item=item, token=token));
+                continue;
+            }
+            enter = item.enter;
+            try {
+                item.cleanup = enter();
+                item.active = True;
+            } except Exception {
+                failed = True;
             }
         }
     }
@@ -212,10 +243,54 @@ impl commit_view(ui: NativeRoot, token: int) {
     }
 }
 
+impl mark_shown(ui: NativeRoot, token: int) {
+    s = ui.schedule;
+    ensure_ui(token > 0 and token <= ui.installed, "unknown revision");
+    if s.closed or token <= ui.shown {
+        return;
+    }
+    ensure_ui(not s.busy, "root busy");
+    ui.shown = token;
+    s.busy = True;
+    failed = False;
+    try {
+        keep: list[Waiting] = [];
+        for w in ui.waiting {
+            if w.token > token {
+                keep.append(w);
+                continue;
+            }
+            if w.frame not in ui.live {
+                continue;
+            }
+            frame = ui.live[w.frame];
+            if w.slot not in frame.effects {
+                continue;
+            }
+            item = frame.effects[w.slot];
+            if item is not w.item or item.active {
+                continue;
+            }
+            enter = item.enter;
+            try {
+                item.cleanup = enter();
+                item.active = True;
+            } except Exception {
+                failed = True;
+            }
+        }
+        ui.waiting = keep;
+    } finally {
+        s.busy = False;
+    }
+    ensure_ui(not failed, "component effect failed");
+}
+
 impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
     s = ui.schedule;
     ensure_ui(
-        not s.closed and not s.busy and token > 0 and token == ui.installed, "inactive handler"
+        not s.closed and not s.busy and token > 0 and (token == ui.installed or token == ui.shown),
+        "inactive handler",
     );
     s.busy = True;
     s.feedback = 0;
@@ -236,6 +311,7 @@ impl close_root(ui: NativeRoot) {
     s.dirty = False;
     ui.staged = {};
     install_frames(ui, 0);
+    ui.waiting = [];
 }
 
 impl make_access(owner: Lifetime, initial: any, reactive: bool) -> Access {
@@ -243,7 +319,11 @@ impl make_access(owner: Lifetime, initial: any, reactive: bool) -> Access {
     read = lambda -> any { return storage[0]; };
     write = lambda (value: any) {
         s = owner.schedule;
-        ensure_ui(owner.mounted and not s.closed and not s.rendering, "inactive write");
+        ensure_ui(not s.closed and not s.rendering, "inactive write");
+        if owner.retired {
+            return;
+        }
+        ensure_ui(owner.mounted, "inactive write");
         ensure_ui(type(storage[0]) == type(value), "changed cell type");
         storage[0] = value;
         if reactive {

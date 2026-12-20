@@ -9,7 +9,6 @@ edition = "2024"
 crate-type = ["rlib"]
 
 [features]
-view-outcomes = []
 # The lifecycle and foreign-wait counters the proof asserts on. They exist
 # only for tests: a consumer of this crate builds with default-features off.
 default = ["proof-counters"]

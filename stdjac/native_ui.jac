@@ -10,7 +10,8 @@ obj Schedule {
 
 obj Lifetime {
     has schedule: Schedule,
-        mounted: bool = False;
+        mounted: bool = False,
+        retired: bool = False;
 }
 
 obj Cell[T] {
@@ -24,7 +25,15 @@ obj Effect {
     has deps: list[str],
         enter: Callable[[], Callable[[], None]],
         cleanup: Callable[[], None],
-        active: bool = False;
+        active: bool = False,
+        layout: bool = False;
+}
+
+obj Waiting {
+    has frame: str,
+        slot: str,
+        item: Effect,
+        token: int;
 }
 
 obj Frame {
@@ -44,7 +53,9 @@ obj NativeRoot {
         addresses: set[str],
         serial: int = 0,
         installed: int = 0,
-        pending: int = 0;
+        shown: int = 0,
+        pending: int = 0,
+        waiting: list[Waiting] = [];
 }
 
 def native_root -> NativeRoot;
@@ -81,6 +92,23 @@ def effect(
     enter: Callable[[], Callable[[], None]],
 );
 
+def layout_effect(
+    ui: NativeRoot,
+    frame: Frame,
+    name: str,
+    deps: list[str],
+    enter: Callable[[], Callable[[], None]],
+);
+
+def place_effect(
+    ui: NativeRoot,
+    frame: Frame,
+    name: str,
+    deps: list[str],
+    enter: Callable[[], Callable[[], None]],
+    layout: bool,
+);
+
 def submit_view(ui: NativeRoot, token: int);
 
 def abort_view(ui: NativeRoot, token: int);
@@ -88,6 +116,8 @@ def abort_view(ui: NativeRoot, token: int);
 def install_frames(ui: NativeRoot, token: int);
 
 def commit_view(ui: NativeRoot, token: int);
+
+def mark_shown(ui: NativeRoot, token: int);
 
 def dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int;
 

@@ -26,9 +26,9 @@ impl drive_component(
 ) {
     ui = native_root();
     errors: list[str] = [];
-    installed = lambda (revision: int) -> int {
+    shown = lambda (revision: int) -> int {
         try {
-            commit_view(ui, revision);
+            mark_shown(ui, revision);
             return revision;
         } except Exception as error {
             errors.append(str(error));
@@ -38,7 +38,8 @@ impl drive_component(
     publish = lambda (revision: int) {
         next_view = view(ui, revision);
         submit_view(ui, revision);
-        update_window_revision(next_view, revision, installed);
+        update_window_revision(next_view, revision, shown);
+        commit_view(ui, revision);
     };
     poll = lambda -> int {
         try {
@@ -61,9 +62,10 @@ impl drive_component(
         token = begin_view(ui);
         first = view(ui, token);
         submit_view(ui, token);
-        if not stage_component_window(first, token, installed, poll) {
+        if not stage_component_window(first, token, shown, poll) {
             raise RuntimeError("Rune refused the first view");
         }
+        commit_view(ui, token);
         if jobs is None and host is None {
             wait flow run_staged_window();
         } else {

@@ -1,7 +1,6 @@
 use super::*;
 
 // Rune's App and Tx borrows stay inside these handlers.
-#[cfg(feature = "view-outcomes")]
 mod typed_events {
     use super::{App, ComponentHost, El, Installation, Tx};
     use rune::{GesturePhase, Key, KeyEvent, MagnifyEvent, PointerButton, PointerEvent, RotateEvent, WheelEvent};
@@ -518,7 +517,6 @@ mod typed_events {
     }
 }
 
-#[cfg(feature = "view-outcomes")]
 pub use typed_events::{
     EventScope, FileDropSnapshot, KeySnapshot, MagnifySnapshot, PasteSnapshot, PointerSnapshot,
     RotateSnapshot, WheelSnapshot,

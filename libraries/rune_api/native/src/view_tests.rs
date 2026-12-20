@@ -1,42 +1,67 @@
 use super::*;
-use rune::runtime::ViewOutcome::{Applied, Committed, Discarded};
 use std::rc::Rc;
 
-#[test]
-fn view_retries_and_mount_feedback() {
-    type Trace = Rc<RefCell<Vec<(rune::runtime::ViewPassId, rune::runtime::ViewOutcome)>>>;
-    fn render(trace: &Trace, cx: &mut Cx<Trace>) -> El {
-        let id = cx.view_pass_id();
-        let log = trace.clone();
-        assert!(cx.on_view_outcome(move |pass, outcome| {
-            assert_eq!(id, pass);
-            log.borrow_mut().push((pass, outcome));
-        }));
-        cx.zoom(1.25);
-        rune::el().key("root").on_mount::<Trace>(|trace, _| {
-            assert!(
-                trace.borrow().is_empty(),
-                "observer ran before mount feedback"
-            );
-        })
+fn pending(token: i64, log: &Rc<RefCell<Vec<i64>>>, tree: El) -> App {
+    let log = log.clone();
+    let mut app = App::default();
+    WindowTree {
+        tree,
+        installed: Some((token, Box::new(move |t| { log.borrow_mut().push(t); t }))),
     }
-    let trace = Trace::default();
-    let mut rt = Runtime::new(trace.clone(), render, (320., 240.), Env::new(true, 1.));
+    .install(&mut app);
+    app
+}
+
+#[test]
+fn marker_acknowledges_once_even_when_rune_runs_the_view_again() {
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let mut rt = Runtime::new(pending(3, &calls, rune::el()), view_app, (320., 240.), Env::new(true, 1.));
     rt.frame(0.);
-    let events = trace.take();
-    println!("frame outcomes: {events:?}");
-    assert!(events.iter().any(|e| e.1 == Discarded));
-    assert!(events.iter().any(|e| e.1 == Applied));
-    assert_eq!(events.last().unwrap().1, Committed);
-    assert_eq!(events.iter().filter(|e| e.1 == Committed).count(), 1);
-    assert_eq!(
-        events
-            .iter()
-            .map(|e| e.0)
-            .collect::<std::collections::HashSet<_>>()
-            .len(),
-        events.len()
-    );
+    assert_eq!(*calls.borrow(), [3]);
+    // A forced rebuild runs the view again. The marker is gone with the pending revision.
+    rt.invalidate();
+    rt.frame(0.);
+    rt.invalidate();
+    rt.frame(0.);
+    assert_eq!(*calls.borrow(), [3], "a view run again must not acknowledge again");
+}
+
+#[test]
+fn marker_changes_neither_layout_nor_picks() {
+    fn tree() -> El {
+        rune::col().w_full().h_full().gap(12.0)
+            .child(rune::el().key("a").size(100.0, 40.0))
+            .child(rune::el().key("b").size(100.0, 40.0))
+    }
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let mut with = Runtime::new(pending(1, &calls, tree()), view_app, (320., 240.), Env::new(true, 1.));
+    let plain = App { tree: Some(tree()), ..App::default() };
+    let mut without = Runtime::new(plain, view_app, (320., 240.), Env::new(true, 1.));
+    for _ in 0..3 {
+        with.frame(0.);
+        without.frame(0.);
+    }
+    assert_eq!(*calls.borrow(), [1]);
+    for (x, y) in [(1.0, 1.0), (50.0, 20.0), (50.0, 72.0)] {
+        let rects = |rt: &Runtime<App>| rt.element_at(x, y).map(|p| p.rect());
+        assert!(rects(&with).is_some());
+        assert_eq!(rects(&with), rects(&without), "layout differs at ({x}, {y})");
+    }
+}
+
+#[test]
+fn a_newer_pending_revision_replaces_an_older_one_that_never_showed() {
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let mut app = pending(1, &calls, rune::el());
+    let log = calls.clone();
+    WindowTree {
+        tree: rune::el(),
+        installed: Some((2, Box::new(move |t| { log.borrow_mut().push(t); t }))),
+    }
+    .install(&mut app);
+    let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+    rt.frame(0.);
+    assert_eq!(*calls.borrow(), [2]);
 }
 
 #[test]
@@ -64,62 +89,6 @@ fn view_acknowledges_only_selected_candidate_once() {
     rt.invalidate();
     rt.frame(0.);
     assert_eq!(*calls.borrow(), [2]);
-}
-
-#[test]
-fn view_hidden_poll_commits_without_input_or_presentation() {
-    #[derive(Default)]
-    struct Hidden {
-        polls: usize,
-        events: Rc<RefCell<Vec<rune::runtime::ViewOutcome>>>,
-    }
-    fn render(s: &Hidden, cx: &mut Cx<Hidden>) -> El {
-        let log = s.events.clone();
-        assert!(cx.on_view_outcome(move |_, outcome| log.borrow_mut().push(outcome)));
-        rune::el()
-    }
-    let mut rt = Runtime::new(Hidden::default(), render, (320., 240.), Env::new(true, 1.));
-    rt.frame(0.);
-    rt.state.events.borrow_mut().clear();
-    rt.poll = Some(|state, _, tx| {
-        state.polls += 1;
-        if state.polls == 2 {
-            tx.commit_while_hidden();
-        }
-        true
-    });
-    rt.hidden_wake();
-    assert!(rt.state.events.borrow().is_empty());
-    rt.hidden_wake();
-    assert_eq!(rt.state.polls, 2);
-    assert_eq!(*rt.state.events.borrow(), [Committed]);
-}
-
-#[test]
-fn view_initial_hidden_installation() {
-    let calls = Rc::new(RefCell::new(Vec::new()));
-    let log = calls.clone();
-    let mut app = App {
-        quit_after: 60.,
-        ..App::default()
-    };
-    WindowTree {
-        tree: rune::el(),
-        installed: Some((
-            7,
-            Box::new(move |t| {
-                log.borrow_mut().push(t);
-                t
-            }),
-        )),
-    }
-    .install(&mut app);
-    let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
-    rt.poll = Some(window_poll);
-    rt.hidden_wake();
-    assert_eq!(*calls.borrow(), [7]);
-    rt.frame(0.);
-    assert_eq!(*calls.borrow(), [7]);
 }
 
 #[test]
@@ -243,7 +212,7 @@ fn editor_scene_checks_nested_ownership_and_multiline_input() {
 }
 
 #[test]
-fn component_poll_drives_updates_and_hidden_commit() {
+fn component_poll_drives_updates_after_each_marker() {
     let calls = Rc::new(RefCell::new(Vec::new()));
     let initial = calls.clone();
     let next = calls.clone();
@@ -264,11 +233,11 @@ fn component_poll_drives_updates_and_hidden_commit() {
     });
     let mut rt = Runtime::new(window_init(), view_app, (320., 240.), Env::new(true, 1.));
     rt.poll = Some(window_poll);
-    rt.hidden_wake();
+    rt.frame(0.);
     assert_eq!(*calls.borrow(), [1]);
-    rt.hidden_wake();
+    rt.frame(0.);
     assert_eq!(*calls.borrow(), [1, 2]);
-    rt.hidden_wake();
+    rt.frame(0.);
     assert_eq!(polls.get(), 2);
     assert!(rt.find("second").is_some());
 }

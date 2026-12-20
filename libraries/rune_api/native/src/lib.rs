@@ -768,35 +768,65 @@ impl Default for App {
 }
 
 fn view_app(state: &App, _cx: &mut Cx<App>) -> El {
-    #[cfg(feature = "view-outcomes")]
-    if state.installation.borrow().is_some() {
-        let pending = state.installation.clone();
-        let revision = state.component_poll.as_ref().map(|_| state.component_revision.clone());
-        _cx.on_view_outcome(move |_, outcome| {
-            if outcome == rune::runtime::ViewOutcome::Committed {
-                let ready = pending.borrow_mut().take();
-                if let Some((token, notify)) = ready {
-                    if let Some(revision) = &revision {
-                        let previous = revision.replace(-1);
-                        if previous >= 0 && token > previous && notify(token) == token {
-                            revision.set(token);
-                        }
-                    } else {
-                        notify(token);
-                    }
-                }
-            }
-        });
+    let scene = match &state.scene {
+        Some(scene) => scene.render(&state.editors),
+        None => state.tree.clone().unwrap_or_else(rune::el::el),
+    };
+    match revision_marker(state) {
+        Some(marker) => scene.child(marker),
+        None => scene,
     }
-    if let Some(scene) = &state.scene { return scene.render(&state.editors); }
-    state.tree.clone().unwrap_or_else(rune::el::el)
+}
+
+/// An empty, inert element keyed by the pending revision. Rune applies a scene and mounts
+/// its elements in the same frame step, so the mount says that revision is the one on
+/// screen. The key is the revision, never the view pass: a view that Rune runs again keeps
+/// the key and the marker mounts once. Out of the layout flow and out of input, it changes
+/// neither a layout nor a pick.
+fn revision_marker(state: &App) -> Option<El> {
+    let token = state.installation.borrow().as_ref().map(|(token, _)| *token)?;
+    let revision = state.component_poll.as_ref().map(|_| state.component_revision.clone());
+    Some(
+        rune::el()
+            .key(format!("rune-revision-{token}"))
+            .absolute(0.0, 0.0)
+            .size(0.0, 0.0)
+            .inert()
+            .on_mount::<App>(move |app, tx| {
+                // Only the app's own state changes; the view reads none of it.
+                tx.live_only();
+                acknowledge(app, token, revision.as_ref());
+            }),
+    )
+}
+
+/// Takes the pending installation when it is the one the marker names, then tells Jac.
+fn acknowledge(app: &App, token: i64, revision: Option<&std::rc::Rc<std::cell::Cell<i64>>>) {
+    let ready = {
+        let mut slot = app.installation.borrow_mut();
+        match slot.as_ref() {
+            Some((pending, _)) if *pending == token => slot.take(),
+            _ => None,
+        }
+    };
+    let Some((token, notify)) = ready else { return };
+    match revision {
+        Some(revision) => {
+            let previous = revision.replace(-1);
+            if previous >= 0 && token > previous && notify(token) == token {
+                revision.set(token);
+            }
+        }
+        None => {
+            notify(token);
+        }
+    }
 }
 
 /// Attaches a handler Rust keeps: `f` is a Jac closure and outlives this call.
 pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
     e.on_press_tx::<App>(move |app, tx| {
-        if app.component_poll.is_some()
-            && (app.component_revision.get() <= 0 || app.installation.borrow().is_some()) {
+        if app.component_poll.is_some() && app.component_revision.get() <= 0 {
             return;
         }
         app.received = f();
@@ -847,13 +877,11 @@ pub fn press(tree: El, key: impl Into<String>) -> String {
 
 /// One synchronous, UI-thread Rune engine per Jac root. No global root slot.
 /// Recursive calls from a retained callback fail without borrowing the runtime again.
-#[cfg(feature = "view-outcomes")]
 pub struct ComponentHost {
     runtime: RefCell<Option<Runtime<App>>>,
     committed: std::cell::Cell<i64>,
 }
 
-#[cfg(feature = "view-outcomes")]
 impl ComponentHost {
     pub fn new(width: f32, height: f32) -> Self {
         Self {
@@ -1021,8 +1049,6 @@ impl WindowTree {
     // Each candidate owns a distinct slot so an older pass cannot publish a newer token.
     fn install(self, app: &mut App) {
         app.tree = Some(self.tree);
-        #[cfg(not(feature = "view-outcomes"))]
-        assert!(self.installed.is_none(), "revisioned windows require the Rune view-outcomes patch");
         app.installation = std::rc::Rc::new(RefCell::new(self.installed));
     }
 }
@@ -1105,8 +1131,8 @@ pub fn update_window(tree: El) {
     queue_window_update(WindowTree { tree, installed: None });
 }
 
-pub fn update_window_revision(tree: El, revision: i64, installed: impl Fn(i64) -> i64 + 'static) {
-    queue_window_update(WindowTree { tree, installed: Some((revision, Box::new(installed))) });
+pub fn update_window_revision(tree: El, revision: i64, shown: impl Fn(i64) -> i64 + 'static) {
+    queue_window_update(WindowTree { tree, installed: Some((revision, Box::new(shown))) });
 }
 
 fn queue_window_update(tree: WindowTree) {
@@ -1129,21 +1155,19 @@ fn window_init() -> App {
 }
 
 fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
-    // A window can start hidden before Rune measures its initial tree.
-    #[cfg(feature = "view-outcomes")]
-    if app.installation.borrow().is_some() { tx.commit_while_hidden(); }
     // The poll callback drains too, unless a test turned that off so only the
     // turn hook can answer a foreign request.
     if POLL_DRAINS.load(Ordering::SeqCst) {
         POLL_DRAINED.fetch_add(retained_drain_requests(), Ordering::SeqCst);
     }
-    #[cfg(feature = "view-outcomes")]
-    if let Some(poll) = &app.component_poll {
+        if let Some(poll) = &app.component_poll {
         if app.component_revision.get() < 0 {
             tx.quit();
             return true;
         }
-        if app.installation.borrow().is_some() {
+        // A window the user can see shows the pending revision before Jac renders the
+        // next. A hidden window draws nothing, so it keeps polling: its jobs and timers run.
+        if app.installation.borrow().is_some() && tx.window_visible() {
             tx.wake_after(std::time::Duration::ZERO);
             return false;
         }
@@ -1155,7 +1179,6 @@ fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
         if let Some(tree) = update {
             if status > app.component_revision.get() && tree.installed.as_ref().is_some_and(|(t, _)| *t == status) {
                 tree.install(app);
-                tx.commit_while_hidden();
                 // One follow-up observes writes made by commit effects.
                 tx.wake_after(std::time::Duration::ZERO);
                 return true;
@@ -1184,8 +1207,6 @@ fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
     tx.wake_after(std::time::Duration::from_millis(100));
     let update = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take());
     if let Some(tree) = update {
-        #[cfg(feature = "view-outcomes")]
-        if tree.installed.is_some() { tx.commit_while_hidden(); }
         tree.install(app);
         return true;
     }
@@ -1204,10 +1225,9 @@ pub fn stage_window_revision(tree: El, seconds: f64, revision: i64, installed: i
 
 /// Poll returns zero when idle, the submitted revision on update, or
 /// a negative value to quit. Wake on input and once after each installation.
-#[cfg(feature = "view-outcomes")]
-pub fn stage_component_window(tree: El, revision: i64, installed: impl Fn(i64) -> i64 + 'static, poll: impl Fn() -> i64 + 'static) -> bool {
+pub fn stage_component_window(tree: El, revision: i64, shown: impl Fn(i64) -> i64 + 'static, poll: impl Fn() -> i64 + 'static) -> bool {
     if revision <= 0 { return false; }
-    let candidate = WindowTree { tree, installed: Some((revision, Box::new(installed))) };
+    let candidate = WindowTree { tree, installed: Some((revision, Box::new(shown))) };
     let previous = PENDING_WINDOW.with(|pending| pending.borrow_mut().replace((candidate, 0., Some(Box::new(poll)))));
     drop(previous);
     true
@@ -1257,7 +1277,7 @@ pub fn run_window(tree: El, seconds: f64) {
 }
 
 
-#[cfg(all(test, feature = "view-outcomes"))]
+#[cfg(test)]
 mod view_tests;
 
 /// Identity is the allocation, never a reused numeric index. Rune closures
@@ -1300,7 +1320,6 @@ impl Editors {
     }
 }
 
-#[cfg(feature = "view-outcomes")]
 impl ComponentHost {
     fn draft<R>(&self, id: &EditorId, f: impl FnOnce(&mut Draft) -> R) -> Option<R> {
         let mut slot = self.runtime.try_borrow_mut().ok()?;

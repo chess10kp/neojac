@@ -214,8 +214,6 @@ pub use rune::rewind::Scrub;
 pub use rune::rewind::Sent;
 pub use rune::rewind::Shot;
 pub use rune::runtime::FrameStats;
-pub use rune::runtime::ViewOutcome;
-pub use rune::runtime::ViewPassId;
 pub use rune::tooling::Args;
 pub use rune::tooling::FlagSpec;
 pub use rune::tooling::FlagValue;

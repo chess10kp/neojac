@@ -164,7 +164,11 @@ def exercise(binary, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument("--keep", type=Path, help="write the screenshots and the app's output here")
     args = parser.parse_args()
-    base = Path(__file__).parent / "artifacts"
-    base.mkdir(exist_ok=True)
-    print(json.dumps(exercise(args.binary.resolve(), Path(tempfile.mkdtemp(dir=base, prefix="todo-"))), indent=2))
+    if args.keep:
+        args.keep.mkdir(parents=True, exist_ok=True)
+        print(json.dumps(exercise(args.binary.resolve(), args.keep.resolve()), indent=2))
+    else:
+        with tempfile.TemporaryDirectory(prefix="todo-") as out:
+            print(json.dumps(exercise(args.binary.resolve(), Path(out)), indent=2))
