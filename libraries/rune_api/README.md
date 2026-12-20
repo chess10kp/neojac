@@ -50,8 +50,16 @@ python3 scripts/gen_rune_exports.py --doc target/doc          # add --check to o
 
 `scripts/test_gen_rune_exports.py` tests the generator in the repository check.
 
-Known limit: this compiler fails to build a program that uses `Kit` (`OverflowError` in class generation),
-so Kit widgets are exported but cannot be used from Jac yet.
+Known limit: the compiler fails on a struct with 64 or more public fields (jaseci-labs/neojac#348),
+and Rune's `Kit` holds one (its `Palette` has 68), so Jac cannot name `Kit` or `Palette`. `KitHandle` holds
+a `Kit` in a private field and hands out `&Kit` to the builders, so widgets work without naming it:
+
+```jac
+theme = KitHandle.neutral(False);
+el = Button.new("Save").build(theme.kit());
+```
+
+Remove `KitHandle` when the compiler can bind `Kit`.
 
 ## Effects and input
 

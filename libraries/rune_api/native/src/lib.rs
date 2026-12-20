@@ -104,6 +104,7 @@ mod editor_adapter;
 mod event_adapter;
 mod exports;
 mod foreign;
+mod kit_handle;
 mod multiple_interests;
 #[cfg(target_os = "linux")]
 pub mod reactor;
@@ -120,6 +121,7 @@ pub use context_adapter::*;
 pub use editor_adapter::*;
 pub use event_adapter::*;
 pub use exports::*;
+pub use kit_handle::KitHandle;
 pub use multiple_interests::*;
 pub use window_config::*;
 pub use window_lifecycle::*;
