@@ -1,5 +1,5 @@
 ---
-description: Which UI library a browser or hermes space's components become, and what bundles the space - the ui and bundler abstractions, the react, preact, solid, dom, react_native and none plugins, the vite and expo plugins, naming a space's plugins in jac.toml, and a project's own ui plugin or bundler.
+description: Native JSX factories, which UI library a browser or hermes space's components become, and what bundles the space - the ui and bundler abstractions, the react, preact, solid, dom, react_native and none plugins, the vite and expo plugins, naming a space's plugins in jac.toml, and a project's own ui plugin or bundler.
 keywords: ui plugin, UI plugin, dom, bundler plugin, spaces.ui, spaces.base, spaces.bundler, bundler, @jac/vite, vite, expo, react, preact, solid, react_native, rerender, fine-grained
 ---
 # UI plugins and bundlers
@@ -35,7 +35,8 @@ The standard plugin, which a space has when `jac.toml` names none, is its host's
 | `hermes` | `react_native` |
 | `node` | `none` |
 
-`native`, `wasm` and `cpython` spaces have no `ui` plugin and hold no components.
+A native space can select a [typed factory plugin](#native-jsx-factories). Its default is HTML.
+`wasm` and `cpython` spaces have no `ui` plugin.
 
 ### What each model does with a component
 
@@ -205,11 +206,152 @@ jac.toml:5:1: error[E5158]: jac.toml's [spaces.site] ui is not a value: `[spaces
 jac.toml:5:1: error[E5158]: jac.toml's [spaces.site] bundler_config is not a key of a space: a bundler's configuration is a setting of its plugin, `[spaces.site.bundler.<plugin>] config`
 ```
 
+## Native JSX factories
+
+Choose a UI plugin for a named native space to build element descriptions in Jac.
+This example builds a button inside a box. The program prints the label and then calls
+the handler itself, so you can run it without a window.
+
+In the project's `jac.toml`, declare the local plugin and select it for `screen`.
+
+```toml
+[project]
+name = "native-sample"
+
+[packages]
+controls = { path = "controls" }
+
+[spaces.screen.ui]
+plugin = "controls"
+```
+
+In `archwire.jac`, give the space an entry module and an app that runs it.
+
+<!-- example: not checked: archwire of the native UI example -->
+```jac
+graph layers {
+    main;
+}
+
+graph spaces {
+    space screen: native {
+        entry main;
+    }
+
+    app demo {
+        run screen;
+    }
+}
+```
+
+In `controls/jac.toml`, name the Jac module that supplies the factories. The first part
+of `source` is the plugin name. Here `controls.widgets` selects `controls/widgets.jac`.
+
+```toml
+[project]
+name = "controls"
+kind = "plugin"
+
+[plugin]
+fills = "ui"
+interface_ver = 1
+
+[ui]
+hosts = ["native"]
+
+[ui.jsx]
+form = "factory"
+source = "controls.widgets"
+```
+
+Place `widgets` in `controls/archwire.jac` with `graph layers { widgets; }`. In
+`controls/widgets.jac`, declare one ordinary function for each lowercase tag.
+
+<!-- example: not checked: declarations in the selected native plugin -->
+```jac
+"""Construct the descriptions used by native controls."""
+
+obj JsxElement {
+    has label: str, handler: Callable[[], None];
+}
+
+def button(onClick: Callable[[], None], children: str) -> JsxElement;
+def box(children: JsxElement) -> JsxElement;
+```
+
+In `controls/impl/widgets.impl.jac`, store the handler for a later event.
+
+<!-- example: not checked: implementation annex of the native plugin above -->
+```jac
+impl button(onClick: Callable[[], None], children: str) -> JsxElement {
+    return JsxElement(children, onClick);
+}
+
+impl box(children: JsxElement) -> JsxElement {
+    return children;
+}
+```
+
+In `main.jac`, use the type `JsxElement` supplied by the binding. The application does
+not import the plugin.
+
+<!-- example: not checked: entry module of the native space using controls -->
+```jac
+"""Build a description and dispatch its callback."""
+
+def view(increment: Callable[[], None]) -> JsxElement;
+def clicked;
+
+with entry {
+    el = view(clicked);
+    print(el.label);
+    el.handler();
+}
+```
+
+Write the view and the callback in `impl/main.impl.jac`.
+
+<!-- example: not checked: implementation annex of the native UI entry module -->
+```jac
+impl view(increment: Callable[[], None]) -> JsxElement {
+    return <box><button onClick={increment}>Save</button></box>;
+}
+
+impl clicked {
+    print("clicked");
+}
+```
+
+Run `neojac check demo` and `neojac build demo --program -o demo-bin`. Running
+`./demo-bin` prints `Save` and then `clicked`, each on its own line.
+
+The view calls the plugin's `button(onClick=increment, children="Save")` and passes the result
+as `children` to `box`. Jac checks each argument at the JSX that supplied it. The text is a
+string, so `A &amp; B` becomes `A & B`. Evaluating the expression constructs the description.
+The library decides when to mount it and when to invoke its handler. This binding adds no
+component state or effects.
+
+The factory signature determines which props are required and which child types fit.
+
+| JSX | Argument passed to the factory |
+|---|---|
+| `<box />` | No `children` argument. The example’s `box` requires one, so this is E1050. A factory can supply a default. |
+| `<box>{value}</box>` | `children=value`, with its Jac type |
+| `<box><button onClick={save}>Save</button></box>` | `children` receives the button factory's result |
+| `<row><A /><B /></row>` | `children=[A(), B()]`, in source order |
+
+The last row assumes a `row` factory accepting a list of elements.
+A capitalized tag such as `<A />` calls the name in the application's scope. A lowercase
+tag resolves in the factory module, even if the application has a local with the same
+name. Text and expression children follow the same grouping rule. For a container that
+takes a list even when it contains just one element, pass a list explicitly, as in
+`<row>{[<A />]}</row>`. Dynamic tags, fragments and statement blocks are outside this
+binding. A space without this selection keeps [HTML markup](components.md#jsx-in-a-native-space-markup).
+
 ## A project's own `ui` plugin
 
 A `ui` plugin is a package ([Plugins](plugins.md#writing-a-plugin)): a directory with a `jac.toml`
-that says it fills `ui`, and a `[ui]` table saying how. It has no class, since nothing of it runs
-with the program. The project declares it by its path and names it for a space:
+that says it fills `ui`, and a `[ui]` table saying how. On a JavaScript host it supplies data for the compiler. The project declares it by its path and names it for a space:
 
 ```toml
 [packages]
@@ -239,7 +381,7 @@ owns = ["solid-js"]            # packages only this plugin's spaces may import
 bundler = "vite"               # the bundler of a space that names none
 
 [ui.jsx]
-form = "text"                  # what the compiler makes of JSX: calls, dom or text
+form = "text"                  # what the compiler makes of JavaScript JSX
 lowercase_tags = true          # whether <div> exists (E1221 when not)
 no_text_in = []                # tags that show no bare text (E1220)
 keys = false                   # whether the library reads an element's `key`; default: true
@@ -276,6 +418,7 @@ JSX on every host (E5178):
 
 | `form` | The compiler makes | Shipped plugins |
 |---|---|---|
+| `factory` | Typed functions from the plugin’s Jac module named by `source` | Native plugins supplied by the project |
 | `calls` | Calls of `jsx`, `jsxs` and `Fragment` of `<source>/jsx-runtime`, the automatic runtime React and Preact share; `source` names the package (`source = "react"`) | `react`, `preact`, `react_native` |
 | `dom` | The DOM's own calls, against the plugin's `runtime` | `dom` |
 | `text` | JSX, written to a `.jsx` file for the library's own JSX compiler, which the space's bundler runs | `solid` |
