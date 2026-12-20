@@ -78,8 +78,11 @@ MODULES_LEFT_OUT.update(
         )
     }
 )
+BUILDS_RUNE = "it binds the native crate, which compiles Rune: minutes of a processor's time, more than this check takes"
+MODULES_LEFT_OUT["libraries/rune_api/surface.jac"] = BUILDS_RUNE
 SPACES_LEFT_OUT = {"examples/rune_todo": UNRELEASED_STDJAC}
 TESTS_LEFT_OUT = {
+    "libraries/rune_api": BUILDS_RUNE,
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
     "this check's few minutes, and do not all build and pass against the latest release yet",
 }
@@ -195,6 +198,7 @@ def planned(n):
     out = [
         Job("docs: neojac docs --check, of this checkout's pages", ".", ["docs", "--check"], pages=True),
         Job(f"layout: neojac fmt --fix --check {' '.join(LAID_OUT)}", ".", ["fmt", "--fix", "--check"] + LAID_OUT),
+        Job("exports: the generator of the Rune exports", ".", ["python", "-I", "scripts/test_gen_rune_exports.py"]),
     ]
     left = []
     unplanned = []

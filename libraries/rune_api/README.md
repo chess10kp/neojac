@@ -6,9 +6,11 @@ across renders.
 
 ## Layout
 
-- `native/`: the Rust crate Jac imports as `native`. It re-exports Rune's public types
-  (`src/exports.rs`) and adds owned adapters for windows, events, context, shortcuts, services
-  and a readiness reactor.
+- `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports every public item of
+  Rune (`rune` and `rune_kit`): structs, enums, traits, functions, constants and type aliases. Neojac binds
+  them, with their methods, so Jac calls Rune's own API and needs no wrapper per item. Owned adapters
+  for windows, events, context, shortcuts, services and a readiness reactor sit beside it.
+- `surface`: Jac helpers over the exported API, such as `accent`, which makes a colour.
 - `__init__.jac`: typed wrappers over `El`: `Col`, `Element`, `Text` and `Pressable`.
 - `desktop_driver`, `desktop_asyncio`, `desktop_scheduler`, `event_handlers`: run a component in a
   window, with synchronous input, standard asyncio, or explicitly scheduled jobs.
@@ -32,6 +34,24 @@ import from stdjac.native_ui { component, state_cell, write_cell }
 
 [examples/rune_todo](../../examples/rune_todo) is a complete app: a keyed list in JSX with per-row state
 and effects.
+
+## The exported API
+
+`exports.rs` is generated, never edited. It comes from Rune's rustdoc JSON, so it lists what Rune
+publishes, under the features in `native/Cargo.toml`. A name that two items share gets a prefix, `Rune`
+or `RuneKit`, then the module path: `rune_kit::Cell` is `RuneKitCell`, and `rune::col` is `rune_col` because
+the crate has its own `col`. To refresh it after a Rune bump, from `native/`:
+
+```sh
+RUSTC_BOOTSTRAP=1 neojac cargo rustdoc -p rune --lib -- -Z unstable-options --output-format json
+RUSTC_BOOTSTRAP=1 neojac cargo rustdoc -p rune-kit-core --lib -- -Z unstable-options --output-format json
+python3 scripts/gen_rune_exports.py --doc target/doc          # add --check to only compare
+```
+
+`scripts/test_gen_rune_exports.py` tests the generator in the repository check.
+
+Known limit: this compiler fails to build a program that uses `Kit` (`OverflowError` in class generation),
+so Kit widgets are exported but cannot be used from Jac yet.
 
 ## Effects and input
 

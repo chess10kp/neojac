@@ -3,11 +3,6 @@
 use std::ffi::c_void;
 
 use rune::{AppSpec, Cx, Env, Runtime, Tx};
-pub use rune::El;
-
-// Re-exported so Jac can import and construct them (neojac binds a type only
-// when the module exposes it).
-pub use rune_kit::{Kit, Accordion, Badge, Button, Card, Checkbox, Collapsible, Field, List, Loader, Page, ProgressCircle, RadioGroup, RadioItem, RollingText, Sidebar, SidebarHeader, SidebarRow, SidebarSection, Slider, Spinner, SplitView, Switch, Toast, ToastRegion, Toolbar};
 
 #[derive(Default)]
 struct State {

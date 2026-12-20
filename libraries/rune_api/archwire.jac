@@ -1,5 +1,11 @@
 graph layers {
-    __init__ | native | desktop_driver | desktop_asyncio | desktop_scheduler | event_handlers;
+    __init__
+        | native
+        | desktop_driver
+        | desktop_asyncio
+        | desktop_scheduler
+        | event_handlers
+        | surface;
 
     """JSX markup read into a tree and built into Rune elements."""
     layer markup { markup_tree | markup; }
@@ -31,5 +37,6 @@ graph import {
     }
     native ++> markup { El, tok_accent, col, el, text, on_press }
     markup_tree ++> markup { Node, parse_markup }
+    native ++> surface { Color, oklch }
     native ++> __init__ { El, col, el, text, on_press }
 }
