@@ -170,6 +170,33 @@ with entry {
 
 `running([1, 2], 0.5)` is a call with `T` as `any`: its `int`s stay `int`s.
 
+### Immutable type arguments
+
+A generic function can take an [immutable](ownership.md) type argument.
+For example, `keep[imm Buffer]` accepts a frozen buffer and returns it
+with the same guarantee. A writable alias to the input prevents freezing
+it (E1311). Mutating the result is E1309.
+
+```jac
+obj Buffer {
+    has n: int;
+}
+
+def keep[T](value: T) -> T {
+    return value;
+}
+
+with entry {
+    row: imm Buffer = Buffer(42);
+    assert keep[imm Buffer](row) is row;
+}
+```
+
+A class bound checks the underlying type. Defaults can also carry the
+qualifier. In `[T, Item = imm T, Saved = Item]`, choosing `Buffer` for
+`T` makes both remaining arguments `imm Buffer` by default. An alias
+such as `type Stored[T] = Box[T];` passes the qualifier on to the class.
+
 ## Type parameter packs
 
 In native Jac, a type parameter written `*Ts` is a pack: it stands for the types of every

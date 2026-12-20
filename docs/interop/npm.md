@@ -774,6 +774,8 @@ Import `__js_using` from `js` to register a JavaScript resource in the current f
 block or `match` case. Use a statement of its own. A `switch` case can fall through,
 so put the registration inside a nested block there.
 
+<!-- example: node -->
+
 ```jac
 import from js { __js_using }
 

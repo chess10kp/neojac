@@ -490,6 +490,8 @@ Python binds a method declared as `__read` in class `Secret` under the name
 To represent both names in a CPython space, import `python_private` from
 `jaclang.comptime` and put the original spelling on the declaration.
 
+<!-- example: cpython -->
+
 ```jac
 import builtins;
 import from jaclang.comptime { python_private }

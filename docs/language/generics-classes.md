@@ -105,8 +105,8 @@ Box(item='now a str', seen=[]) Duo(a=1, b=2) Duo(a='x', b='y')
 
 ### How its instances hold their values
 
-One compiled class serves every type argument that is not a value type,
-holding each value of `T` as an `any`. Inside another type the class gives
+A class can usually share its compiled code across reference types.
+It then holds each value of `T` as an `any`. Inside another type the class gives
 (a `list[T]` field read through a `Box[int]`, a `dict[K, V]`), what the
 class holds is seen as it holds it: a `list[any]`, since the one class makes
 its lists of `any`s, and a `list[int]` view of one would read them as ints.
@@ -121,9 +121,15 @@ field. `c.seen` of a `Box[P]` is the packed `list[P]` it holds, so `ps` is
 the same list. A generic `struct` such as `Duo[T]` is an instance for each
 type, laid out as C lays each out.
 
-On a `cpython` or a JavaScript space one class serves every type argument,
-a struct included, which it holds as its record; each instance is that class
-to `isinstance`, `repr` and `type(c).__name__` there too.
+In a `cpython` or JavaScript space a struct can share this representation
+too. The host holds the struct as a record.
+
+A class that stores an [immutable](ownership.md) argument such as
+`Box[imm Buffer]` keeps that argument in its compiled type on every host.
+The same applies when erasing the argument could lose a callback or
+iterator's ownership contract. A box holding an `Iterator[imm Buffer]`
+can return the iterator to you. You can advance it and read the buffers
+it yields. Writing through any of those buffers is E1309.
 
 ### Reflection and sending
 

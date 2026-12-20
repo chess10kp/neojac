@@ -37,6 +37,33 @@ sits in a branch the answer drops yields nothing.
 3. When the body ends, or runs `return;`, the generator is exhausted: `next(g)` raises
    `StopIteration`, and a `for` loop over it ends.
 
+Put `imm` on the item type to share a frozen object across yields.
+For example, both calls to `next` below give the caller the same buffer.
+
+```jac
+obj Buffer {
+    has n: int;
+}
+
+def twice(row: imm Buffer) -> Iterator[imm Buffer] {
+    yield row;
+    yield row;
+}
+
+with entry {
+    row: imm Buffer = Buffer(42);
+    rows = twice(row);
+    assert next(rows) is row;
+    assert next(rows) is row;
+}
+```
+
+A generator that delegates with `yield from twice(row)` keeps the same item
+type. You can read the fields of a row in a loop. Assigning to a field
+through the loop variable or through `next(rows)` is E1309. Keep the item
+type when passing the iterator on. Erasing its [ownership](ownership.md)
+contract to `any` is rejected.
+
 A `StopIteration` the body lets out (a `next` of another iterator that has ended, not caught) is
 not the generator's end: it leaves the generator as `RuntimeError: generator raised
 StopIteration`, whose `__cause__` it is, as Python's PEP 479 has it, on every host. So a `for`
