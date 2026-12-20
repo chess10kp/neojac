@@ -146,8 +146,8 @@ impl Anthropic.open(host: dyn Host) {
                     + model
                     + "' is given "
                     + str(len(rate))
-                    + " numbers, and a rate is four: dollars per million tokens of input, of "
-                        "output, read from the cache and written to it",
+                    + " numbers, and a rate is four: dollars per million tokens of "
+                        "input, of output, read from the cache and written to it",
             );
         }
     }
@@ -178,7 +178,10 @@ impl Anthropic.post(body: dict[str, any]) -> any {
                 or attempt >= self.retries
             {
                 raise ByError(
-                    "the model's API answered " + str(e.code) + ": " + e.read().decode("utf-8")
+                    "the model's API answered "
+                        + str(e.code)
+                        + ": "
+                        + e.read().decode("utf-8"),
                 );
             }
         } except OSError as e {
@@ -232,9 +235,11 @@ impl Anthropic.read_events(r: any) -> Iterator[ByEvent] {
             } elif delta.get("type", "") == "input_json_delta" {
                 inputs[at] = inputs[at] + str(delta["partial_json"]);
             } elif delta.get("type", "") == "thinking_delta" {
-                held["thinking"] = str(held.get("thinking", "")) + str(delta["thinking"]);
+                held["thinking"] = str(held.get("thinking", ""))
+                    + str(delta["thinking"]);
             } elif delta.get("type", "") == "signature_delta" {
-                held["signature"] = str(held.get("signature", "")) + str(delta["signature"]);
+                held["signature"] = str(held.get("signature", ""))
+                    + str(delta["signature"]);
             }
         } elif kind == "content_block_stop" {
             at = int(event["index"]);
@@ -253,7 +258,9 @@ impl Anthropic.read_events(r: any) -> Iterator[ByEvent] {
             }
         } elif kind == "error" {
             failed: dict[str, any] = event.get("error", {}) or {};
-            raise ByError("the model's API failed: " + str(failed.get("message", failed)));
+            raise ByError(
+                "the model's API failed: " + str(failed.get("message", failed))
+            );
         } elif kind == "message_stop" {
             break;
         }
@@ -266,14 +273,18 @@ impl Anthropic.read_events(r: any) -> Iterator[ByEvent] {
 impl Anthropic.ask(request: ModelRequest) -> Iterator[ByEvent] {
     asked = request.model or self.model;
     system = request.system;
-    wrapped = strict_result(request.result_schema) if request.result_schema is not None else None;
+    wrapped = strict_result(request.result_schema)
+        if request.result_schema is not None
+        else None;
     if wrapped is None and not request.live {
         system += " Reply with only a JSON value, with no other text.";
     }
     body: dict[str, any] = {
         "model": asked,
         "max_tokens": request.max_tokens,
-        "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+        "system": [
+            {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}},
+        ],
         "messages": [api_message(m) for m in request.messages],
         "fallbacks": "default",
     };
@@ -337,7 +348,9 @@ impl Anthropic.ask(request: ModelRequest) -> Iterator[ByEvent] {
     }
     used = usage_of(reply, asked);
     used.cost = cost_of(used, self.rates);
-    yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
+    yield ByEvent(
+        kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used)
+    );
 }
 
 impl Anthropic.reads -> Reads {

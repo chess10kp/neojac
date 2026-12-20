@@ -9,7 +9,9 @@ impl load_cpython_space(space: str, dir: str) -> tuple[any, any, dict[str, str]]
     runtime = importlib.import_module(str(manifest["runtime"]));
     main = runtime.install(dir, False);
     jobs = importlib.import_module(modules["rt.stdjac.jobs"]);
-    jobs.set_job_command(sys.orig_argv[0:len(sys.orig_argv) - len(sys.argv) + 1], space);
+    jobs.set_job_command(
+        sys.orig_argv[0:len(sys.orig_argv) - len(sys.argv) + 1], space
+    );
     return (main, jobs, modules);
 }
 
@@ -27,7 +29,9 @@ impl run_cpython_space(
     its_port = main.in_process;
     carry_in_process(
         space,
-        lambda (path: str, body: bytes, caller: str, trusted: bool) -> tuple[int, bytes] {
+        lambda (
+            path: str, body: bytes, caller: str, trusted: bool
+        ) -> tuple[int, bytes] {
             reply = its_port(path, body, caller, trusted);
             status: int = reply[0];
             got: bytes = reply[1];

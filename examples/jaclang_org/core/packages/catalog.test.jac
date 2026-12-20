@@ -18,14 +18,27 @@ glob API: dict[str, any] = {
                 "doc": "Area of a rectangle.",
                 "params": [
                     {"name": "w", "kind": "normal", "type": "int", "default": False},
-                    {"name": "h", "kind": "normal", "type": "int", "default": True, "value": "1"},
+                    {
+                        "name": "h",
+                        "kind": "normal",
+                        "type": "int",
+                        "default": True,
+                        "value": "1",
+                    },
                 ],
                 "returns": "int",
             },
             "Box": {
                 "kind": "node",
                 "bases": [],
-                "members": {"w": {"kind": "field", "type": "int", "default": True, "value": "0"}},
+                "members": {
+                    "w": {
+                        "kind": "field",
+                        "type": "int",
+                        "default": True,
+                        "value": "0",
+                    },
+                },
             },
         },
     },
@@ -42,7 +55,8 @@ test "the latest version skips yanked releases and prefers stable ones" {
 
 test "install commands differ for libraries and templates" {
     assert install_command("acme/kit", "lib") == "jac install acme/kit";
-    assert install_command("acme/app", "template") == "jac create my-app --use acme/app";
+    assert install_command("acme/app", "template")
+        == "jac create my-app --use acme/app";
 }
 
 test "API files become typed modules with docs and defaults" {
@@ -71,10 +85,12 @@ test "READMEs lose raw HTML and unsafe links but keep images and relative links"
     lines = safe_readme(text, "acme", "kit", "main");
     joined = "\n".join(lines);
     assert "<script" not in joined and "<p " not in joined and "<iframe" not in joined;
-    assert "![](https://raw.githubusercontent.com/acme/kit/main/docs/logo.png)" in lines;
+    assert "![](https://raw.githubusercontent.com/acme/kit/main/docs/logo.png)"
+        in lines;
     assert "(https://github.com/acme/kit/blob/main/docs/guide.md)" in joined;
     assert "javascript:" not in joined, joined;
-    assert "![shot](https://raw.githubusercontent.com/acme/kit/main/shot.png)" in joined;
+    assert "![shot](https://raw.githubusercontent.com/acme/kit/main/shot.png)"
+        in joined;
     assert "[top](#kit)" in joined and "[mail](mailto:a@b.c)" in joined;
     assert "<div>kept in a fence</div>" in lines;
 }

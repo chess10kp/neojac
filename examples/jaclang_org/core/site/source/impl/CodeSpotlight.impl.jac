@@ -16,7 +16,9 @@ impl CodeSpotlight(
         returning: Ref[any] = Ref(False);
 
     async can with entry {
-        got = await source_span(path, needle, hl_lines, before + CONTEXT_PAD, after + CONTEXT_PAD);
+        got = await source_span(
+            path, needle, hl_lines, before + CONTEXT_PAD, after + CONTEXT_PAD
+        );
         if got is None {
             failed = True;
         } else {
@@ -105,10 +107,14 @@ impl CodeSpotlight(
             <span className="size-2.5 rounded-full bg-white/15"></span>
             <span className="size-2.5 rounded-full bg-white/15"></span>
             <span className="size-2.5 rounded-full bg-white/15"></span>
-            <span className="ml-2 truncate font-mono text-xs text-white/45">{path}</span>
+            <span className="ml-2 truncate font-mono text-xs text-white/45">
+                {path}
+            </span>
             {
                 if span {
-                    <span className="ml-auto shrink-0 font-mono text-[10px] text-white/30">
+                    <span
+                        className="ml-auto shrink-0 font-mono text-[10px] text-white/30"
+                    >
                         {"lines "}
                         {str(span.start)}
                         {"-"}
@@ -120,7 +126,9 @@ impl CodeSpotlight(
             }
             <span
                 className="ml-3 flex shrink-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-emerald-400"
-            ><span className="size-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+            ><span
+                    className="size-1.5 animate-pulse rounded-full bg-emerald-400"
+                ></span>
                     live source
                 </span>
             {

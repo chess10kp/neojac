@@ -257,7 +257,9 @@ impl collect_tree.fold_version with DocVersion exit {
     (self.tree, self.seq) = self.gather(here);
 }
 
-impl collect_tree.gather(container: DocContainer) -> tuple[list[TreeNode], list[DocPage]] {
+impl collect_tree.gather(
+    container: DocContainer
+) -> tuple[list[TreeNode], list[DocPage]] {
     tree_out: list[TreeNode] = [];
     seq_out: list[DocPage] = [];
     for kid in [container ->:Contains:->] {
@@ -326,7 +328,10 @@ impl find_page.enter with DocContainer entry {
 impl find_page.weigh with DocPage entry {
     held = [s for s in here.path.split("/") if s];
     reach = 0;
-    while reach < len(self.asked) and reach < len(held) and self.asked[reach] == held[reach] {
+    while reach < len(self.asked)
+        and reach < len(held)
+        and self.asked[reach] == held[reach]
+    {
         reach += 1;
     }
     if reach == len(self.asked) == len(held) {
@@ -381,7 +386,10 @@ impl llms_txt -> str {
 }
 
 impl _llms_sections(
-    nodes: list[TreeNode], trail: list[str], by_path: dict[str, DocPage], lines: list[str]
+    nodes: list[TreeNode],
+    trail: list[str],
+    by_path: dict[str, DocPage],
+    lines: list[str],
 ) {
     if trail {
         pages = [n for n in nodes if n.kind == "page"];
@@ -402,7 +410,9 @@ impl _llms_sections(
 
 impl _llms_entry(pg: TreeNode, by_path: dict[str, DocPage]) -> str {
     page = by_path.get(pg.path);
-    desc = (page.description or _first_prose(page.md_lines)) if page is not None else "";
+    desc = (page.description or _first_prose(page.md_lines))
+        if page is not None
+        else "";
     url = SITE_ORIGIN + "/docs/latest/" + pg.path;
     return "- [" + pg.title + "](" + url + ")" + ((": " + desc) if desc else "");
 }

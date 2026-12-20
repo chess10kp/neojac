@@ -30,7 +30,9 @@ impl render_status(st: DocsStatus) -> str {
     if not st.ready {
         return "docs: the graph is empty, the web app has not ingested a corpus yet";
     }
-    lines: list[str] = ["docs: ready · latest " + st.latest_label + " · built " + st.built_at];
+    lines: list[str] = [
+        "docs: ready · latest " + st.latest_label + " · built " + st.built_at,
+    ];
     for v in st.versions {
         lines.append(
             "  "
@@ -50,7 +52,9 @@ impl run_docs(action: str) -> int {
     try {
         if action == "sync" {
             docs_sync_tick();
-            print("docs sync: the web app checked its graph against the bundled corpus");
+            print(
+                "docs sync: the web app checked its graph against the bundled corpus"
+            );
         }
         print(render_status(docs_status()));
         return EXIT_OK;
@@ -118,7 +122,12 @@ impl run_post(text: str) -> int {
             }
             tweet = posted[0].tweet;
             if tweet is not None {
-                print("posted as @" + (tweet.author_username or "you") + ": " + tweet.content);
+                print(
+                    "posted as @"
+                        + (tweet.author_username or "you")
+                        + ": "
+                        + tweet.content,
+                );
             }
         } else {
             print(

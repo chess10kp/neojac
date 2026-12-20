@@ -69,7 +69,9 @@ impl docs_from_tree(ddir: Path, base: str) -> list[IndexDoc] {
     if not ddir.is_dir() {
         return found;
     }
-    for path in sorted(ddir.rglob("*.md"), key=lambda (x: Path) -> str { return str(x); }) {
+    for path in sorted(
+        ddir.rglob("*.md"), key=lambda (x: Path) -> str { return str(x); }
+    ) {
         rel = str(path.relative_to(ddir)).replace(os.sep, "/");
         try {
             text = path.read_text(encoding="utf-8");

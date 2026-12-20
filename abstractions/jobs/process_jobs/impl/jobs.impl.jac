@@ -13,7 +13,9 @@ impl run_to_log(
 
     try {
         write({
-            "result": run(input, lambda (phase: str, text: str) { write({"note": [phase, text]}) }),
+            "result": run(
+                input, lambda (phase: str, text: str) { write({"note": [phase, text]}) }
+            ),
         });
     } except Exception as e {
         write({"error": type(e).__name__ + ": " + str(e)});

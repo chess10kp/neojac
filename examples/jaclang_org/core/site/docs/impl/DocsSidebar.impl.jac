@@ -30,7 +30,9 @@ impl DocTreeLevel(
                             }
                         }
                         {
-                            if q != "" or section_key(trail + [it.title]) not in closedList {
+                            if q != ""
+                                or section_key(trail + [it.title]) not in closedList
+                            {
                                 <DocTreeLevel
                                     items={it.children}
                                     trail={trail + [it.title]}
@@ -106,7 +108,9 @@ impl DocsSidebar(
                     <div
                         className="mb-3 flex items-center justify-between rounded-md border border-border/60 bg-muted/30 pl-3 pr-3 pt-1.5 pb-1.5 text-[12px]"
                     >
-                        <span className="font-mono font-semibold">{"jac " + version}</span>
+                        <span className="font-mono font-semibold">
+                            {"jac " + version}
+                        </span>
                         {
                             if len(versions) == 1 {
                                 <span className="text-muted-foreground">

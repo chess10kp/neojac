@@ -34,8 +34,8 @@ test "ensure_repo clones once and checks out the serving tag" {
             moved = ensure_repo("0.37.2");
             assert moved.phase == "ready"
                 and moved.checked_out
-                    == "v0.37.2", ("a new serving release must check out its own tag, not wait for "
-                "the next fetch");
+                    == "v0.37.2", ("a new serving release must check out its own tag, "
+                "not wait for the next fetch");
         } finally {
             for (k, v) in saved.items() {
                 if v is None {
@@ -87,7 +87,8 @@ test "a relative knowledge directory still reaches ready" {
             assert knowledge_dir().is_absolute();
             status = ensure_repo("0.38.0");
             assert status.phase == "ready", status.detail;
-            assert "release 0.38.0" in (repo_dir() / DOCS_PATH / "index.md").read_text();
+            assert "release 0.38.0"
+                in (repo_dir() / DOCS_PATH / "index.md").read_text();
         } finally {
             os.chdir(cwd);
             for (k, v) in saved.items() {

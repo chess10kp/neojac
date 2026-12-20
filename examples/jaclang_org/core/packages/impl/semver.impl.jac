@@ -23,7 +23,10 @@ impl Version.lowest(major: int, minor: int, patch: int) -> Version {
 }
 
 impl Version.key -> tuple[int, int, int, int, tuple[tuple[int, int, str], ...]] {
-    pre_key = tuple([(0, p, "") if isinstance(p, int) else (1, 0, p) for p in self.pre]);
+    pre_key = tuple([
+        (0, p, "") if isinstance(p, int) else (1, 0, p)
+        for p in self.pre
+    ]);
     return (self.major, self.minor, self.patch, 0 if self.pre else 1, pre_key);
 }
 
@@ -159,7 +162,9 @@ impl VersionSet.none -> VersionSet {
 impl VersionSet.exact(v: Version) -> VersionSet {
     return VersionSet(
         intervals=[
-            Interval(lo=Bound(version=v, inclusive=True), hi=Bound(version=v, inclusive=True)),
+            Interval(
+                lo=Bound(version=v, inclusive=True), hi=Bound(version=v, inclusive=True)
+            ),
         ],
     );
 }
@@ -228,7 +233,10 @@ impl VersionSet.complement -> VersionSet {
     for iv in self.intervals {
         if iv.lo.version is not None {
             out.append(
-                Interval(lo=cursor, hi=Bound(version=iv.lo.version, inclusive=not iv.lo.inclusive))
+                Interval(
+                    lo=cursor,
+                    hi=Bound(version=iv.lo.version, inclusive=not iv.lo.inclusive),
+                ),
             );
         }
         if iv.hi.version is None {
@@ -310,7 +318,9 @@ impl _partial(text: str) -> tuple[list[int | None], tuple[int | str, ...]] {
 }
 
 impl _floor(parts: list[int | None], pre: tuple[int | str, ...]) -> Version {
-    return Version(major=parts[0] or 0, minor=parts[1] or 0, patch=parts[2] or 0, pre=pre);
+    return Version(
+        major=parts[0] or 0, minor=parts[1] or 0, patch=parts[2] or 0, pre=pre
+    );
 }
 
 impl _caret(parts: list[int | None], pre: tuple[int | str, ...]) -> VersionSet {
@@ -379,7 +389,9 @@ impl _comparator(op: str, operand: str) -> VersionSet {
     if op == ">" {
         if exact {
             return VersionSet(
-                intervals=[Interval(lo=Bound(version=_floor(parts, pre), inclusive=False))]
+                intervals=[
+                    Interval(lo=Bound(version=_floor(parts, pre), inclusive=False)),
+                ],
             );
         }
         return VersionSet.between(_next_after(parts), None);
@@ -390,7 +402,9 @@ impl _comparator(op: str, operand: str) -> VersionSet {
     if op == "<=" {
         if exact {
             return VersionSet(
-                intervals=[Interval(hi=Bound(version=_floor(parts, pre), inclusive=True))]
+                intervals=[
+                    Interval(hi=Bound(version=_floor(parts, pre), inclusive=True)),
+                ],
             );
         }
         return VersionSet.between(None, _next_after(parts));

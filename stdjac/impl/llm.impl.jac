@@ -57,13 +57,14 @@ impl shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part] {
     if len(reads.kinds) == 0 {
         raise ByError(
             f"{call.name}: it shows the model {len(call.files)} "
-            f"{'file' if len(call.files) == 1 else 'files'}, and the model's plugin reads none",
+            f"{'file' if len(call.files) == 1 else 'files'}, and the model's plugin "
+            f"reads none",
         );
     }
     if reads.files > 0 and len(call.files) > reads.files {
         raise ByError(
-            f"{call.name}: it shows the model {len(call.files)} files, and the model reads "
-            f"{reads.files} at most in one request",
+            f"{call.name}: it shows the model {len(call.files)} files, and the model "
+            f"reads {reads.files} at most in one request",
         );
     }
     total = 0;
@@ -72,28 +73,30 @@ impl shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part] {
         most = kind_most(reads.kinds, f.ctype);
         if most < 0 {
             raise ByError(
-                f"{call.name}: {name} is {f.ctype}, which the model does not read: it reads "
-                f"{', '.join(sorted(reads.kinds.keys()))}",
+                f"{call.name}: {name} is {f.ctype}, which the model does not read: it "
+                f"reads {', '.join(sorted(reads.kinds.keys()))}",
             );
         }
         if f.size > most {
             raise ByError(
-                f"{call.name}: {name} is {f.size} bytes of {f.ctype}, and the model reads {most} "
-                f"at most",
+                f"{call.name}: {name} is {f.size} bytes of {f.ctype}, and the model "
+                f"reads {most} at most",
             );
         }
         total += f.size;
         if reads.most > 0 and total > reads.most {
             raise ByError(
-                f"{call.name}: its files are more than the {reads.most} bytes the model reads in "
-                f"one request",
+                f"{call.name}: its files are more than the {reads.most} bytes the "
+                f"model reads in one request",
             );
         }
     }
     for name in names {
         f: File = call.files[name];
         parts.append(Part(kind=PartKind.TEXT, text=name + ":"));
-        parts.append(Part(kind=PartKind.MEDIA, name=name, data=f.read(), ctype=f.ctype));
+        parts.append(
+            Part(kind=PartKind.MEDIA, name=name, data=f.read(), ctype=f.ctype)
+        );
     }
     return parts;
 }
@@ -103,7 +106,8 @@ impl kept_message(m: Message) -> Message {
 }
 
 impl opens_turn(m: Message) -> bool {
-    return m.role == "user" and not any([p.kind == PartKind.TOOL_RESULT for p in m.parts]);
+    return m.role == "user"
+        and not any([p.kind == PartKind.TOOL_RESULT for p in m.parts]);
 }
 
 impl tool_args(raw: str) -> any {
@@ -144,8 +148,8 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
     }
     system += "\n\nThe user message holds the arguments, as JSON.";
     if len(call.files) > 0 {
-        system += " A file among them is an object that says its name here (\"file\"), its size "
-            "and its type; each file follows the arguments, after its name.";
+        system += " A file among them is an object that says its name here (\"file\"), "
+            "its size and its type; each file follows the arguments, after its name.";
     }
     kept = self.conversation;
     before: list[Message] = list(kept) if kept is not None else [];
@@ -233,19 +237,26 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
             }
             for (u, r) in zip(uses, results) {
                 yield ByEvent(
-                    kind=ByEventKind.TOOL_RESULT, tool=u.name, call_id=u.id, result=r.text
+                    kind=ByEventKind.TOOL_RESULT,
+                    tool=u.name,
+                    call_id=u.id,
+                    result=r.text,
                 );
             }
             turn.append(said);
             turn.append(
-                Message(role="user", parts=results + shown_files(call, asked.reads(), fresh))
+                Message(
+                    role="user", parts=results + shown_files(call, asked.reads(), fresh)
+                ),
             );
             steps += 1;
             if steps >= self.max_react_iterations {
                 finish = True;
                 ended = ByEnd.ROUNDS;
             } elif self.on_iteration is not None {
-                check: Callable[[IterationContext], IterationAction] = self.on_iteration;
+                check: Callable[[
+                    IterationContext,
+                ], IterationAction] = self.on_iteration;
                 if check(IterationContext(iteration=steps, usage=total))
                     == IterationAction.ABORT_WITH_SUMMARY
                 {
@@ -300,7 +311,9 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
                     parts=[
                         Part(
                             kind=PartKind.TEXT,
-                            text="That didn't fit: " + str(e) + ". Reply with only the JSON.",
+                            text="That didn't fit: "
+                                + str(e)
+                                + ". Reply with only the JSON.",
                         ),
                     ],
                 ),
@@ -334,7 +347,8 @@ impl LLM.choose(choice: ByChoice) -> list[int] {
         (least, most) = bounds;
     } else {
         raise ByError(
-            choice.name + ": select is a number of ways, or a (least, most) pair of them"
+            choice.name
+                + ": select is a number of ways, or a (least, most) pair of them",
         );
     }
     many = len(choice.options);
@@ -356,8 +370,8 @@ impl LLM.choose(choice: ByChoice) -> list[int] {
             arg_docs={
                 "walker": "The walker's own state.",
                 "at": "The node the walker is at.",
-                "options": "Where it may go: each option's number, the node there, and the edges "
-                    "that lead to it, each with what its type means.",
+                "options": "Where it may go: each option's number, the node there, and "
+                    "the edges that lead to it, each with what its type means.",
             },
             files=choice.files,
             result_schema={"type": "array", "items": {"type": "integer"}},
@@ -366,19 +380,28 @@ impl LLM.choose(choice: ByChoice) -> list[int] {
     );
     out: list[int] = [];
     for i in picked {
-        if isinstance(i, int) and 0 <= i and i < many and i not in out and len(out) < most {
+        if isinstance(i, int)
+            and 0 <= i
+            and i < many
+            and i not in out
+            and len(out) < most
+        {
             out.append(i);
         }
     }
     return out;
 }
 
-impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown | None]] {
+impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown
+    | None]] {
     out: list[tuple[Part, Shown | None]] = [];
     k = 0;
     while k < len(uses) {
         j = k;
-        while j < len(uses) and uses[j].name in named and not named[uses[j].name].alone {
+        while j < len(uses)
+            and uses[j].name in named
+            and not named[uses[j].name].alone
+        {
             j += 1;
         }
         if j - k >= 2 {

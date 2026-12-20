@@ -44,7 +44,10 @@ impl JacYacMobile(embedded: bool = False) -> JsxElement {
 
     profileUsername = model.myProfile.profile.username if model.myProfile else "";
     myProfileId = jid(model.myProfile.profile) if model.myProfile else "";
-    followingIds = [jid(f) for f in (model.myProfile.following if model.myProfile else [])];
+    followingIds = [
+        jid(f)
+        for f in (model.myProfile.following if model.myProfile else [])
+    ];
 
     return <View
         testID="jacyac-native"

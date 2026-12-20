@@ -73,7 +73,9 @@ impl ChannelsTab(
                                 />
                             </Field>
                             <Field>
-                                <FieldLabel htmlFor="lx-ch-desc">Description</FieldLabel>
+                                <FieldLabel
+                                    htmlFor="lx-ch-desc"
+                                >Description</FieldLabel>
                                 <Textarea
                                     id="lx-ch-desc"
                                     rows={2}
@@ -128,14 +130,14 @@ impl ChannelsTab(
                                 className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
                             ><Hash size={20} /></div>
                             <div className="min-w-0 flex-1">
-                                <div className="font-display font-bold text-foreground truncate">
-                                    {ch.channel.name}
-                                </div>
+                                <div
+                                    className="font-display font-bold text-foreground truncate"
+                                >{ch.channel.name}</div>
                                 {
                                     if ch.channel.description {
-                                        <div className="text-sm text-muted-foreground truncate">
-                                            {ch.channel.description}
-                                        </div>
+                                        <div
+                                            className="text-sm text-muted-foreground truncate"
+                                        >{ch.channel.description}</div>
                                     }
                                 }
                                 <div
@@ -144,13 +146,20 @@ impl ChannelsTab(
                                     <Users size={12} />
                                     <span>
                                         {str(ch.member_count)
-                                            + (" member" if ch.member_count == 1 else " members")}
+                                            + (
+                                                " member"
+                                                    if ch.member_count == 1
+                                                    else " members"
+                                            )}
                                     </span>
                                 </div>
                             </div>
                             {
                                 if ch.is_member {
-                                    <Badge variant="secondary" className="shrink-0">Joined</Badge>
+                                    <Badge
+                                        variant="secondary"
+                                        className="shrink-0"
+                                    >Joined</Badge>
                                 }
                             }
                         </div>
@@ -174,7 +183,9 @@ impl ChannelsTab(
                             <div
                                 className="font-display text-lg font-extrabold text-foreground truncate"
                             >{selectedChannel.channel.name}</div>
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <div
+                                className="flex items-center gap-1 text-xs text-muted-foreground"
+                            >
                                 <Users size={12} />
                                 <span>
                                     {str(selectedChannel.member_count)

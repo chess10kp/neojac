@@ -26,7 +26,9 @@ impl ProfileHeader(
     )
         if profile.created_at
         else "";
-    site_label = profile.website.replace("https://", "").replace("http://", "").rstrip("/");
+    site_label = profile.website.replace("https://", "").replace("http://", "").rstrip(
+        "/"
+    );
 
     async def pick_file(e: ChangeEvent) {
         files: any = e.target.files;
@@ -111,7 +113,9 @@ impl ProfileHeader(
                                 onClick={lambda { onUnfollow(jid(profile)) }}
                             >
                                 <span className="group-hover:hidden">Following</span>
-                                <span className="hidden group-hover:inline">Unfollow</span>
+                                <span
+                                    className="hidden group-hover:inline"
+                                >Unfollow</span>
                             </Button>
                         } else {
                             <Button
@@ -208,7 +212,9 @@ impl ProfileHeader(
                     </span>
                 </div>
                 <div className="flex items-center gap-1">
-                    <span className="font-display font-bold text-foreground">{str(postCount)}</span>
+                    <span className="font-display font-bold text-foreground">
+                        {str(postCount)}
+                    </span>
                     <span className="text-muted-foreground">
                         {("Post" if postCount == 1 else "Posts")}
                     </span>

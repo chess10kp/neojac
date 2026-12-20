@@ -41,7 +41,9 @@ impl HomeHero -> JsxElement {
                                 onClick={lambda { go(p["id"]) }}
                                 className="group block w-full border-t border-border pt-5 text-left transition-colors hover:border-primary"
                             >
-                                <span className="font-mono text-xs text-primary">{p["num"]}</span>
+                                <span className="font-mono text-xs text-primary">
+                                    {p["num"]}
+                                </span>
                                 <span
                                     className="mt-2 block text-base font-semibold tracking-tight transition-colors group-hover:text-primary"
                                 >{p["title"]}</span>

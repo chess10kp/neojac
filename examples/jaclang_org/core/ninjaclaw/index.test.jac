@@ -1,7 +1,11 @@
 test "search ranks the page whose title and body match the question" {
     docs = [
         index_doc(
-            "docs", "a.md", "Walkers", "/docs/latest/a", "Walkers visit nodes and report results."
+            "docs",
+            "a.md",
+            "Walkers",
+            "/docs/latest/a",
+            "Walkers visit nodes and report results.",
         ),
         index_doc(
             "docs",
@@ -27,11 +31,14 @@ test "search ranks the page whose title and body match the question" {
 test "a docs page is found where it lives in the repo" {
     base = "https://example.org/jac/blob/v1.2.3/docs";
     assert docs_route("quick-guide/index.md", base) == base + "/quick-guide/index.md";
-    assert docs_route("build/backend-apis.md", base + "/") == base + "/build/backend-apis.md";
+    assert docs_route("build/backend-apis.md", base + "/")
+        == base + "/build/backend-apis.md";
 }
 
 test "an excerpt starts near the first matching term" {
-    doc = index_doc("docs", "x.md", "X", "/x", ("filler " * 200) + "the persistence rules apply");
+    doc = index_doc(
+        "docs", "x.md", "X", "/x", ("filler " * 200) + "the persistence rules apply"
+    );
     assert "persistence" in excerpt(doc, "persistence", 120);
 }
 

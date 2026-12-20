@@ -9,10 +9,14 @@ impl posting_limit(actor: str) -> PostingDenied | None {
     ] {
         retry = consume_limit(scope, actor, cap, seconds);
         if retry < 0 {
-            return PostingDenied("Posting is temporarily unavailable. Please try again.", 0);
+            return PostingDenied(
+                "Posting is temporarily unavailable. Please try again.", 0
+            );
         }
         if retry > 0 {
-            return PostingDenied(f"Posting limit reached. Try again in {retry} seconds.", retry);
+            return PostingDenied(
+                f"Posting limit reached. Try again in {retry} seconds.", retry
+            );
         }
     }
     return None;

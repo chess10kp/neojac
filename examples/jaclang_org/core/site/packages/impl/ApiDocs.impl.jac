@@ -1,9 +1,14 @@
 impl DocText(text: str) -> JsxElement {
-    return <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{text}</p>;
+    return <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+        {text}
+    </p>;
 }
 
 impl ApiSymbolCard(sym: ApiSymbol, anchor: str) -> JsxElement {
-    return <div id={anchor} className="scroll-mt-24 rounded-lg border border-border/60 p-4">
+    return <div
+        id={anchor}
+        className="scroll-mt-24 rounded-lg border border-border/60 p-4"
+    >
         <code className="block overflow-x-auto whitespace-pre font-mono text-sm">
             {symbol_text(sym)}
         </code>

@@ -44,15 +44,15 @@ impl ExploreTab(
                             </AvatarFallback>
                         </Avatar>
                         <div className="min-w-0 flex-1">
-                            <div className="font-display font-bold text-foreground truncate">
-                                {name_of(u.display_name, u.username)}
-                            </div>
+                            <div
+                                className="font-display font-bold text-foreground truncate"
+                            >{name_of(u.display_name, u.username)}</div>
                             <div className="text-sm text-muted-foreground truncate">
                                 {"@" + handle_of(u.username)}
                             </div>
-                            <div className="mt-0.5 line-clamp-2 text-sm text-foreground/80">
-                                {u.bio or "No bio yet"}
-                            </div>
+                            <div
+                                className="mt-0.5 line-clamp-2 text-sm text-foreground/80"
+                            >{u.bio or "No bio yet"}</div>
                         </div>
                     </button>
                     {
@@ -64,7 +64,9 @@ impl ExploreTab(
                                 onClick={lambda { onUnfollow(jid(u)) }}
                             >
                                 <span className="group-hover:hidden">Following</span>
-                                <span className="hidden group-hover:inline">Unfollow</span>
+                                <span
+                                    className="hidden group-hover:inline"
+                                >Unfollow</span>
                             </Button>
                         } elif jid(u) != myProfileId {
                             <Button

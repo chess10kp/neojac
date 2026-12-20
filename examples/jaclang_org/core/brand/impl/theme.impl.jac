@@ -18,5 +18,7 @@ impl useTheme -> Theme {
             listener(value);
         }
     }
-    return Theme(dark=dark, colors=dark_palette() if dark else light_palette(), toggle=toggle);
+    return Theme(
+        dark=dark, colors=dark_palette() if dark else light_palette(), toggle=toggle
+    );
 }

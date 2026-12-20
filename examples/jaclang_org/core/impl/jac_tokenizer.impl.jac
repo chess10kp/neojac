@@ -117,7 +117,11 @@ impl scan_line(line: str, mode: str = "") -> LineScan {
                 j = i + 3;
                 closed = False;
                 while j < n {
-                    if line[j] == c and j + 2 <= n - 1 and line[j + 1] == c and line[j + 2] == c {
+                    if line[j] == c
+                        and j + 2 <= n - 1
+                        and line[j + 1] == c
+                        and line[j + 2] == c
+                    {
                         s = s + c + c + c;
                         j = j + 3;
                         closed = True;
@@ -206,7 +210,9 @@ impl scan_line(line: str, mode: str = "") -> LineScan {
                 op = op + line[j];
                 j = j + 1;
             }
-            toks.append(Token(text=op, kind="op" if (len(op) >= 2 or op == "&") else "plain"));
+            toks.append(
+                Token(text=op, kind="op" if (len(op) >= 2 or op == "&") else "plain")
+            );
             i = j;
             continue;
         }

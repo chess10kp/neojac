@@ -40,7 +40,12 @@ impl makeStyles(C: Colors) -> any {
             "fontSize": F.lg,
             "fontWeight": "bold",
         },
-        "headerHandle": {"color": C.muted, "fontFamily": FONT, "fontSize": F.sm, "flexShrink": 1},
+        "headerHandle": {
+            "color": C.muted,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "flexShrink": 1,
+        },
         "tabBar": {
             "flexDirection": "row",
             "borderTopWidth": 1,
@@ -207,7 +212,12 @@ impl makeStyles(C: Colors) -> any {
             "fontSize": F.sm,
             "fontWeight": "bold",
         },
-        "footnote": {"color": C.muted, "fontFamily": FONT, "fontSize": F.xs, "textAlign": "center"},
+        "footnote": {
+            "color": C.muted,
+            "fontFamily": FONT,
+            "fontSize": F.xs,
+            "textAlign": "center",
+        },
         "banner": {
             "flexDirection": "row",
             "alignItems": "center",
@@ -218,7 +228,12 @@ impl makeStyles(C: Colors) -> any {
             "paddingVertical": S.sm,
             "paddingHorizontal": S.lg,
         },
-        "bannerText": {"flex": 1, "color": C.text, "fontFamily": FONT, "fontSize": F.xs},
+        "bannerText": {
+            "flex": 1,
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.xs,
+        },
         "bannerAction": {
             "flexDirection": "row",
             "alignItems": "center",
@@ -301,9 +316,24 @@ impl makeStyles(C: Colors) -> any {
             "fontWeight": "bold",
             "flexShrink": 1,
         },
-        "handle": {"color": C.muted, "fontFamily": FONT, "fontSize": F.sm, "flexShrink": 1},
-        "cardText": {"color": C.text, "fontFamily": FONT, "fontSize": F.md, "lineHeight": 22},
-        "actions": {"flexDirection": "row", "alignItems": "center", "gap": S.xl, "marginTop": S.xs},
+        "handle": {
+            "color": C.muted,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "flexShrink": 1,
+        },
+        "cardText": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.md,
+            "lineHeight": 22,
+        },
+        "actions": {
+            "flexDirection": "row",
+            "alignItems": "center",
+            "gap": S.xl,
+            "marginTop": S.xs,
+        },
         "action": {
             "flexDirection": "row",
             "alignItems": "center",
@@ -327,7 +357,12 @@ impl makeStyles(C: Colors) -> any {
             "paddingVertical": S.xs,
             "paddingHorizontal": S.md,
         },
-        "confirmText": {"flex": 1, "color": C.text, "fontFamily": FONT, "fontSize": F.sm},
+        "confirmText": {
+            "flex": 1,
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+        },
         "commentList": {
             "marginTop": S.sm,
             "borderTopWidth": 1,
@@ -351,8 +386,17 @@ impl makeStyles(C: Colors) -> any {
             "fontSize": F.xs,
             "fontWeight": "bold",
         },
-        "commentText": {"color": C.text, "fontFamily": FONT, "fontSize": F.sm, "lineHeight": 20},
-        "commentComposer": {"flexDirection": "row", "alignItems": "center", "gap": S.sm},
+        "commentText": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "lineHeight": 20,
+        },
+        "commentComposer": {
+            "flexDirection": "row",
+            "alignItems": "center",
+            "gap": S.sm,
+        },
         "commentInput": {
             "flex": 1,
             "color": C.text,
@@ -372,7 +416,12 @@ impl makeStyles(C: Colors) -> any {
             "justifyContent": "center",
         },
         "empty": {"padding": S.huge, "alignItems": "center", "gap": S.sm},
-        "emptyTitle": {"color": C.text, "fontFamily": FONT, "fontSize": F.md, "fontWeight": "bold"},
+        "emptyTitle": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.md,
+            "fontWeight": "bold",
+        },
         "emptyText": {
             "color": C.muted,
             "fontFamily": FONT,
@@ -426,7 +475,12 @@ impl makeStyles(C: Colors) -> any {
             "paddingVertical": S.xs,
             "paddingHorizontal": S.md,
         },
-        "chipText": {"color": C.text, "fontFamily": FONT, "fontSize": F.sm, "fontWeight": "bold"},
+        "chipText": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "fontWeight": "bold",
+        },
         "chipCount": {"color": C.muted, "fontFamily": FONT, "fontSize": F.xs},
         "personRow": {
             "flexDirection": "row",
@@ -438,7 +492,12 @@ impl makeStyles(C: Colors) -> any {
             "borderBottomColor": C.border,
         },
         "personBody": {"flex": 1, "gap": 2},
-        "personBio": {"color": C.text, "fontFamily": FONT, "fontSize": F.sm, "opacity": 0.8},
+        "personBio": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "opacity": 0.8,
+        },
         "createRow": {
             "flexDirection": "row",
             "alignItems": "center",
@@ -462,7 +521,11 @@ impl makeStyles(C: Colors) -> any {
             "backgroundColor": C.surface,
             "padding": S.lg,
         },
-        "channelRowInner": {"flexDirection": "row", "alignItems": "center", "gap": S.md},
+        "channelRowInner": {
+            "flexDirection": "row",
+            "alignItems": "center",
+            "gap": S.md,
+        },
         "channelIcon": {
             "width": 44,
             "height": 44,
@@ -494,9 +557,18 @@ impl makeStyles(C: Colors) -> any {
             "fontSize": F.lg,
             "fontWeight": "bold",
         },
-        "codeBlock": {"backgroundColor": C.elevated, "borderRadius": R.md, "padding": S.md},
+        "codeBlock": {
+            "backgroundColor": C.elevated,
+            "borderRadius": R.md,
+            "padding": S.md,
+        },
         "codeText": {"color": C.text, "fontFamily": "monospace", "fontSize": F.sm},
-        "badgeText": {"color": C.text, "fontFamily": FONT, "fontSize": F.xs, "fontWeight": "bold"},
+        "badgeText": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.xs,
+            "fontWeight": "bold",
+        },
         "detailHead": {
             "padding": S.lg,
             "gap": S.md,
@@ -527,8 +599,18 @@ impl makeStyles(C: Colors) -> any {
             "padding": S.xl,
             "gap": S.md,
         },
-        "modalTitle": {"color": C.text, "fontFamily": FONT, "fontSize": F.lg, "fontWeight": "bold"},
-        "modalSub": {"color": C.muted, "fontFamily": FONT, "fontSize": F.sm, "marginTop": 0 - S.sm},
+        "modalTitle": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.lg,
+            "fontWeight": "bold",
+        },
+        "modalSub": {
+            "color": C.muted,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "marginTop": 0 - S.sm,
+        },
         "modalInput": {
             "color": C.text,
             "fontFamily": FONT,
@@ -575,7 +657,12 @@ impl makeStyles(C: Colors) -> any {
             "fontSize": F.sm,
             "marginTop": 0 - S.sm,
         },
-        "profileBio": {"color": C.text, "fontFamily": FONT, "fontSize": F.md, "lineHeight": 22},
+        "profileBio": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.md,
+            "lineHeight": 22,
+        },
         "editBox": {"gap": S.sm},
         "bioInput": {
             "color": C.text,
@@ -591,6 +678,11 @@ impl makeStyles(C: Colors) -> any {
         },
         "statsRow": {"flexDirection": "row", "gap": S.xl, "marginTop": S.xs},
         "stat": {"color": C.muted, "fontFamily": FONT, "fontSize": F.sm},
-        "statNum": {"color": C.text, "fontFamily": FONT, "fontSize": F.sm, "fontWeight": "bold"},
+        "statNum": {
+            "color": C.text,
+            "fontFamily": FONT,
+            "fontSize": F.sm,
+            "fontWeight": "bold",
+        },
     });
 }

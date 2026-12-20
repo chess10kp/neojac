@@ -11,7 +11,10 @@ impl parse_request(buf: bytes) -> Request | None {
     }
     head = buf[0:at].decode("latin-1").split("\r\n");
     first = head[0].split(" ");
-    if len(first) != 3 or not first[1].startswith("/") or not first[2].startswith("HTTP/1.") {
+    if len(first) != 3
+        or not first[1].startswith("/")
+        or not first[2].startswith("HTTP/1.")
+    {
         raise Refused(status=400, detail="a malformed request line");
     }
     headers: dict[str, str] = {};
@@ -24,7 +27,9 @@ impl parse_request(buf: bytes) -> Request | None {
     }
     if "transfer-encoding" in headers {
         if headers["transfer-encoding"].lower() == "chunked" {
-            raise Refused(status=411, detail="a body is read by its Content-Length, not in chunks");
+            raise Refused(
+                status=411, detail="a body is read by its Content-Length, not in chunks"
+            );
         }
         raise Refused(status=501, detail="a body is read by its Content-Length alone");
     }
@@ -41,7 +46,9 @@ impl parse_request(buf: bytes) -> Request | None {
         return None;
     }
     (path, _, query) = first[1].partition("?");
-    return Request(method=first[0], path=path, query=query, headers=headers, body=body[0:need]);
+    return Request(
+        method=first[0], path=path, query=query, headers=headers, body=body[0:need]
+    );
 }
 
 impl reads_interim(buf: bytes) -> bool {
@@ -115,7 +122,9 @@ impl allowed_origin(req: Request, origins: list[str]) -> str {
     return origin if "*" in origins or origin in origins else "";
 }
 
-impl crossed(headers: dict[str, str], req: Request, origins: list[str]) -> dict[str, str] {
+impl crossed(
+    headers: dict[str, str], req: Request, origins: list[str]
+) -> dict[str, str] {
     if len(origins) == 0 {
         return headers;
     }
@@ -533,7 +542,12 @@ impl HttpTransport.listen(
                 }
                 if fd == accepting {
                     if len(socks) >= MAX_CONNECTIONS {
-                        drop(min(born.keys(), key=lambda (k: int) -> float { return born[k]; }));
+                        drop(
+                            min(
+                                born.keys(),
+                                key=lambda (k: int) -> float { return born[k]; },
+                            ),
+                        );
                     }
                     try {
                         (conn, peer) = s.accept();
@@ -542,7 +556,10 @@ impl HttpTransport.listen(
                         print("accept failed: " + str(e));
                         if len(socks) > 0 {
                             drop(
-                                min(born.keys(), key=lambda (k: int) -> float { return born[k]; })
+                                min(
+                                    born.keys(),
+                                    key=lambda (k: int) -> float { return born[k]; },
+                                ),
                             );
                         }
                         continue;
@@ -606,7 +623,9 @@ impl HttpTransport.listen(
                         write_response(
                             c,
                             Response(
-                                status=no.status, ctype="text/plain", body=no.detail.encode("utf-8")
+                                status=no.status,
+                                ctype="text/plain",
+                                body=no.detail.encode("utf-8"),
                             ),
                             reasons.get(no.status, ""),
                         );
@@ -626,7 +645,9 @@ impl HttpTransport.listen(
             }
             now = time.monotonic();
             for fd in list(socks.keys()) {
-                if now - born[fd] > REQUEST_SECONDS or (fd in closing and now > closing[fd]) {
+                if now - born[fd] > REQUEST_SECONDS
+                    or (fd in closing and now > closing[fd])
+                {
                     drop(fd);
                 }
             }

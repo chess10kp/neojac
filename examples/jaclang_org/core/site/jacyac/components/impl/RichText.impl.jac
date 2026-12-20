@@ -17,7 +17,9 @@ impl RichText(text: str) -> JsxElement {
                         className="break-all text-primary underline-offset-2 hover:underline"
                     >{seg["t"]}</a>
                 } elif seg["k"] == "mention" {
-                    <span key={str(i)} className="font-medium text-primary">{seg["t"]}</span>
+                    <span key={str(i)} className="font-medium text-primary">
+                        {seg["t"]}
+                    </span>
                 } else {
                     <span key={str(i)}>{seg["t"]}</span>
                 }

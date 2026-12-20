@@ -28,7 +28,10 @@ impl Ecosystems -> JsxElement {
                         >{e["code"]}</code>
                         {
                             if e["cmd"] != "" {
-                                <CopyCommand command={e["cmd"]} className="w-full text-xs" />
+                                <CopyCommand
+                                    command={e["cmd"]}
+                                    className="w-full text-xs"
+                                />
                             } else {
                                 <a
                                     href="https://github.com/jaseci-labs/jac/tree/main/jac/examples/raylib_shooter"

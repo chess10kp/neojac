@@ -3,7 +3,10 @@ impl AlertDialog(**kwargs: any) -> JsxElement {
 }
 
 impl AlertDialogTrigger(**kwargs: any) -> JsxElement {
-    return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...kwargs} />;
+    return <AlertDialogPrimitive.Trigger
+        data-slot="alert-dialog-trigger"
+        {...kwargs}
+    />;
 }
 
 impl AlertDialogPortal(**kwargs: any) -> JsxElement {

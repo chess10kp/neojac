@@ -2,7 +2,9 @@ impl AuthProgram.windowed -> bool {
     return plan().window is not None;
 }
 
-impl AuthProgram.consume_limit(scope: str, actor: str, limit: int, seconds: int) -> int {
+impl AuthProgram.consume_limit(
+    scope: str, actor: str, limit: int, seconds: int
+) -> int {
     return consume_limit(scope, actor, limit, seconds);
 }
 
@@ -43,7 +45,8 @@ impl auth_caller(headers: dict[str, str]) -> str {
 impl deployment_signed(r: Request) -> bool {
     key = os.environ.get("JAC_DEPLOY_KEY", "");
     given = r.headers.get("x-jac-key", "");
-    return key != "" and hmac.compare_digest(given.encode("utf-8"), key.encode("utf-8"));
+    return key != ""
+        and hmac.compare_digest(given.encode("utf-8"), key.encode("utf-8"));
 }
 
 impl asked(a: SignIn) -> dict[str, any] {
@@ -140,7 +143,9 @@ impl auth_route(r: Request) -> Response | None {
         }
         if action == "reset" {
             return json_ok(
-                signed(a.reset(given.get("token", ""), given.get("password", ""), r.client))
+                signed(
+                    a.reset(given.get("token", ""), given.get("password", ""), r.client)
+                ),
             );
         }
         return json_ok(signed(a.answer(action, given, r.client)));

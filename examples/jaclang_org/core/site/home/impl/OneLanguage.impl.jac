@@ -41,9 +41,12 @@ impl ConvergeDiagram -> JsxElement {
                             fontWeight="600"
                             fill="var(--foreground)"
                         >{s["name"]}</text>
-                        <text x={i * 204 + 16} y="77" fontSize="11" fill="var(--muted-foreground)">
-                            {s["eco"]}
-                        </text>
+                        <text
+                            x={i * 204 + 16}
+                            y="77"
+                            fontSize="11"
+                            fill="var(--muted-foreground)"
+                        >{s["eco"]}</text>
                         <text
                             x={i * 204 + 16}
                             y="96"
@@ -128,7 +131,13 @@ impl ConvergeDiagram -> JsxElement {
             >
                     ONE BINARY
                 </text>
-            <text x="1000" y="304" textAnchor="end" fontSize="13" fill="var(--foreground)">
+            <text
+                x="1000"
+                y="304"
+                textAnchor="end"
+                fontSize="13"
+                fill="var(--foreground)"
+            >
                     build anything with nothing else
                 </text>
             {
@@ -184,7 +193,9 @@ impl ConvergeDiagram -> JsxElement {
 
 impl FileGlyph(name: str, segs: list[dict[str, any]]) -> JsxElement {
     return <div className="code-window overflow-hidden rounded-lg">
-        <div className="code-titlebar px-3 py-1.5 font-mono text-[10px] text-white/60">{name}</div>
+        <div className="code-titlebar px-3 py-1.5 font-mono text-[10px] text-white/60">
+            {name}
+        </div>
         <div className="flex flex-col gap-1 p-2.5">
             {
                 for (si, seg) in enumerate(segs) {
@@ -235,10 +246,12 @@ impl CompareRow(
         <div
             className={cn("lg:col-span-3", "pt-2" if first else "mt-10 border-t border-border/70 pt-6 lg:mt-0")}
         >
-            <p className="font-mono text-[11px] uppercase tracking-widest text-foreground">
-                {label}
+            <p
+                className="font-mono text-[11px] uppercase tracking-widest text-foreground"
+            >{label}</p>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
+                {hint}
             </p>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">{hint}</p>
         </div>
         <div className="min-w-0 pt-4 lg:pb-8">
             <p
@@ -254,9 +267,9 @@ impl CompareRow(
                     className="font-mono text-lg font-semibold tabular-nums text-muted-foreground"
                 >{delta_from}</span>
                 <span className="text-primary">→</span>
-                <span className="font-mono text-lg font-semibold tabular-nums text-primary">
-                    {delta_to}
-                </span>
+                <span
+                    className="font-mono text-lg font-semibold tabular-nums text-primary"
+                >{delta_to}</span>
                 <span
                     className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
                 >{delta_unit}</span>
@@ -283,7 +296,9 @@ impl StackCompare -> JsxElement {
                     key={layer["name"]}
                     className="rounded-lg border border-dashed border-border bg-background/40 p-2.5"
                 >
-                    <p className="text-xs font-semibold tracking-tight">{layer["name"]}</p>
+                    <p className="text-xs font-semibold tracking-tight">
+                        {layer["name"]}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                         {
                             for t in layer["tools"] {
@@ -314,12 +329,20 @@ impl StackCompare -> JsxElement {
             for r in _ROLES {
                 <div key={r["role"]} className="flex min-w-0 flex-col gap-2">
                     <div>
-                        <p className="text-xs font-semibold tracking-tight">{r["role"]}</p>
-                        <p className="font-mono text-[10px] text-muted-foreground">{r["lang"]}</p>
+                        <p className="text-xs font-semibold tracking-tight">
+                            {r["role"]}
+                        </p>
+                        <p className="font-mono text-[10px] text-muted-foreground">
+                            {r["lang"]}
+                        </p>
                     </div>
                     {
                         for f in r["files"] {
-                            <FileGlyph key={f["name"]} name={f["name"]} segs={f["segs"]} />
+                            <FileGlyph
+                                key={f["name"]}
+                                name={f["name"]}
+                                segs={f["segs"]}
+                            />
                         }
                     }
                     <div className="flex flex-wrap gap-1">
@@ -455,7 +478,9 @@ impl OneLanguage -> JsxElement {
                 >
                     <span>
                         <span className="block text-sm font-semibold tracking-tight">
-                            {"Hide the detailed view" if detailed else "Show the detailed view"}
+                            {"Hide the detailed view"
+                                if detailed
+                                else "Show the detailed view"}
                         </span>
                     </span>
                     <span

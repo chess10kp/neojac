@@ -50,7 +50,15 @@ impl spawn_spark(
 }
 
 impl spark_burst(
-    w: &mut Game, x: float, y: float, z: float, n: int, speed: float, cr: int, cg: int, cb: int
+    w: &mut Game,
+    x: float,
+    y: float,
+    z: float,
+    n: int,
+    speed: float,
+    cr: int,
+    cg: int,
+    cb: int,
 ) {
     for i in range(n) {
         a = rand_range(&mut w.rng, 0.0, 6.283);
@@ -58,7 +66,9 @@ impl spark_burst(
         s = rand_range(&mut w.rng, 0.3, 1.0) * speed;
         life = rand_range(&mut w.rng, 0.35, 0.8);
         size = rand_range(&mut w.rng, 0.08, 0.22);
-        spawn_spark(w, x, y, z, jcos(a) * s, up * s, jsin(a) * s, life, size, 9.0, cr, cg, cb);
+        spawn_spark(
+            w, x, y, z, jcos(a) * s, up * s, jsin(a) * s, life, size, 9.0, cr, cg, cb
+        );
     }
 }
 
@@ -295,7 +305,12 @@ impl tick_enemies(w: &mut Game) {
             if w.enemies.items[i].fire_t <= 0.0 and dist < ENEMY_SIGHT_DIST {
                 w.enemies.items[i].charge += TICK_DT;
                 if w.enemies.items[i].charge >= CHARGE_T {
-                    spawn_shot(w, w.enemies.items[i].x, w.enemies.items[i].y, w.enemies.items[i].z);
+                    spawn_shot(
+                        w,
+                        w.enemies.items[i].x,
+                        w.enemies.items[i].y,
+                        w.enemies.items[i].z,
+                    );
                     w.enemies.items[i].charge = 0.0;
                     w.enemies.items[i].fire_t = rand_range(&mut w.rng, 2.8, 5.4);
                 }
@@ -354,7 +369,9 @@ impl tick_shots(w: &mut Game) {
         if w.shots.items[i].life <= 0.0 {
             gone = True;
         } elif w.shots.items[i].y < 0.05 {
-            spark_burst(w, w.shots.items[i].x, 0.1, w.shots.items[i].z, 3, 2.0, 150, 90, 200);
+            spark_burst(
+                w, w.shots.items[i].x, 0.1, w.shots.items[i].z, 3, 2.0, 150, 90, 200
+            );
             gone = True;
         } else {
             ddx = w.shots.items[i].x - w.player.x;

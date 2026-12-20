@@ -5,7 +5,9 @@ impl static_file(
         raise ValueError("static_file needs the directory it serves");
     }
     served = os.path.realpath(top);
-    full = os.path.realpath(os.path.join(served, urllib.parse.unquote(path).lstrip("/")));
+    full = os.path.realpath(
+        os.path.join(served, urllib.parse.unquote(path).lstrip("/"))
+    );
     under = False;
     try {
         under = os.path.commonpath([served, full]) == served;
@@ -27,7 +29,9 @@ impl static_file(
             document = f.read();
         }
     }
-    return page_answer(rel.replace(os.sep, "/"), found, document, path, headers, routes);
+    return page_answer(
+        rel.replace(os.sep, "/"), found, document, path, headers, routes
+    );
 }
 
 impl carried_file(
@@ -46,7 +50,9 @@ impl carried_file(
     }
     rel = "/".join(kept) if len(kept) > 0 else ".";
     found: bytes | None = __app_page(space + "/" + rel) if rel != "." else None;
-    document: bytes | None = __app_page(space + "/index.html") if found is None else None;
+    document: bytes | None = __app_page(space + "/index.html")
+        if found is None
+        else None;
     return page_answer(rel, found, document, path, headers, routes);
 }
 
@@ -91,14 +97,18 @@ impl page_answer(
         }
     }
     if rel == "" {
-        return Response(status=403, ctype="text/plain", body=b"forbidden", headers=sent);
+        return Response(
+            status=403, ctype="text/plain", body=b"forbidden", headers=sent
+        );
     }
     status = 200;
     data = found;
     if data is None {
         ext = os.path.splitext(rel)[1].lower();
         if ext in CONTENT_TYPES and ext != ".html" or document is None {
-            return Response(status=404, ctype="text/plain", body=b"not found", headers=sent);
+            return Response(
+                status=404, ctype="text/plain", body=b"not found", headers=sent
+            );
         }
         if len(routes) > 0 and not routed(path, routes) {
             status = 404;

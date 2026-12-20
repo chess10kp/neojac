@@ -18,8 +18,8 @@ impl link_reply(title: str, href: str, job_id: str) -> str {
 }
 
 impl gap_reply(links: list[LinkView], job_id: str) -> str {
-    text = "I couldn't find a tutorial or docs page that answers this yet, so I logged it as a "
-        "docs gap: "
+    text = "I couldn't find a tutorial or docs page that answers this yet, so I logged "
+        "it as a docs gap: "
         + job_path(job_id);
     for link in links {
         extra = " · closest: " + link.href;
@@ -31,8 +31,8 @@ impl gap_reply(links: list[LinkView], job_id: str) -> str {
 }
 
 impl generated_reply(job_id: str) -> str {
-    return "I wrote a short tutorial for this, with every example checked on this jac: {tutorial} "
-        "· how I wrote it: "
+    return "I wrote a short tutorial for this, with every example checked on this jac: "
+        "{tutorial} · how I wrote it: "
         + job_path(job_id);
 }
 
@@ -40,8 +40,9 @@ impl step_fits(deadline: float, step_s: float) -> bool {
     return deadline - time.monotonic() >= step_s;
 }
 
-impl write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[TutorialDraft
-    | None, list[BlockView], str] {
+impl write_verified(
+    spec: JobSpec, note: Callable, deadline: float
+) -> tuple[TutorialDraft | None, list[BlockView], str] {
     if not step_fits(deadline, 4 * CALL_MAX_S) {
         return (None, [], "not enough time left in this job to write a tutorial");
     }
@@ -53,8 +54,9 @@ impl write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[Tut
     }
 }
 
-impl _write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[TutorialDraft
-    | None, list[BlockView], str] {
+impl _write_verified(
+    spec: JobSpec, note: Callable, deadline: float
+) -> tuple[TutorialDraft | None, list[BlockView], str] {
     repo_root = Path(spec.repo_root);
     open_toolbox(repo_root, agent_catalog(repo_root), note);
     note("write", "no existing answer: researching and drafting a short tutorial");
@@ -65,14 +67,23 @@ impl _write_verified(spec: JobSpec, note: Callable, deadline: float) -> tuple[Tu
         blocks = verify_markdown(draft.body, note, deadline);
         failures: list[str] = [];
         if not blocks {
-            failures = ["the tutorial has no ```jac code block; add a runnable example"];
+            failures = [
+                "the tutorial has no ```jac code block; add a runnable example",
+            ];
         } else {
-            failures = ["block " + str(b.index + 1) + ": " + b.detail for b in blocks if not b.ok];
+            failures = [
+                "block " + str(b.index + 1) + ": " + b.detail
+                for b in blocks
+                if not b.ok
+            ];
         }
         if not failures {
             return (
                 TutorialDraft(
-                    title=draft.title, summary=draft.summary, body=draft.body, blocks=blocks
+                    title=draft.title,
+                    summary=draft.summary,
+                    body=draft.body,
+                    blocks=blocks,
                 ),
                 blocks,
                 "",
@@ -111,7 +122,9 @@ impl Runner.advance {
     }
     outcome.steps = list(self.steps);
     spec = self.spec;
-    self.done.append(RunResult(run_id=spec.run_id, job_id=spec.job_id, outcome=outcome));
+    self.done.append(
+        RunResult(run_id=spec.run_id, job_id=spec.job_id, outcome=outcome)
+    );
     self.spec = None;
     self.job = None;
 }
@@ -176,16 +189,24 @@ impl run_pipeline(spec: JobSpec, catalog: list[IndexDoc], note: Callable) -> Out
         note("retrieve", "candidates: " + ", ".join([h.doc.title for h in hits[:5]]));
         candidates = [
             Candidate(
-                index=i, kind=h.doc.kind, title=h.doc.title, excerpt=excerpt(h.doc, spec.question)
+                index=i,
+                kind=h.doc.kind,
+                title=h.doc.title,
+                excerpt=excerpt(h.doc, spec.question),
             )
             for (i, h) in enumerate(hits)
         ];
         note("judge", "checking whether a candidate answers it");
         pick = pick_answer(spec.question, candidates);
-        if pick.index >= 0 and pick.index < len(hits) and pick.confidence >= MIN_CONFIDENCE {
+        if pick.index >= 0
+            and pick.index < len(hits)
+            and pick.confidence >= MIN_CONFIDENCE
+        {
             doc = hits[pick.index].doc;
             note("judge", "matched " + doc.title + ": " + pick.why);
-            out.outcome = "linked_tutorial" if doc.kind == "tutorial" else "linked_docs";
+            out.outcome = "linked_tutorial"
+                if doc.kind == "tutorial"
+                else "linked_docs";
             out.links = [LinkView(title=doc.title, href=doc.href)];
             out.tutorial_slug = doc.key if doc.kind == "tutorial" else "";
             out.reply = link_reply(doc.title, doc.href, spec.job_id);

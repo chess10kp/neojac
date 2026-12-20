@@ -58,7 +58,9 @@ impl BookSection -> JsxElement {
                                 </span>{" "}
                                 — by the compiler and runtime, not the developer.
                             </p>
-                        <p className="mt-5 text-base leading-relaxed text-muted-foreground"><em>
+                        <p
+                            className="mt-5 text-base leading-relaxed text-muted-foreground"
+                        ><em>
                                     A Synechic and Topokinetic Programming Language
                                 </em>{" "}
                                 develops the theory beneath Jac — and introduces four concepts new to the field:
@@ -85,7 +87,9 @@ impl BookSection -> JsxElement {
                                 line="From fully managed semantics to zero-RC native artifacts, one declaration at a time."
                             />
                         </div>
-                        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                        <div
+                            className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap"
+                        >
                             <a
                                 href={BOOK_URL}
                                 target="_blank"
@@ -103,7 +107,11 @@ impl BookSection -> JsxElement {
                                 target="_blank"
                                 rel="noreferrer"
                                 className={buttonVariants().call(None, {"size": "lg"})}
-                            ><HugeiconsIcon icon={StarIcon} strokeWidth={2} className="size-4" />
+                            ><HugeiconsIcon
+                                    icon={StarIcon}
+                                    strokeWidth={2}
+                                    className="size-4"
+                                />
                                     Star the repo
                                 </a>
                         </div>

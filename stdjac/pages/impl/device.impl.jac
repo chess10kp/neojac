@@ -73,7 +73,8 @@ impl page -> JsxPage {
         try {
             named = [f.name for f in asks.fields];
             await sign_in_with(
-                action, {need: given.get(need, "") for need in action.needs if need in named}
+                action,
+                {need: given.get(need, "") for need in action.needs if need in named},
             );
         } except RemoteError as e {
             told = False;
@@ -104,8 +105,8 @@ impl page -> JsxPage {
             return;
         }
         told = True;
-        said = "If an account has that name or address, a link to set a new password was mailed to "
-            "it.";
+        said = "If an account has that name or address, a link to set a new password "
+            "was mailed to it.";
     }
 
     async def leave {
@@ -138,7 +139,9 @@ impl page -> JsxPage {
         {<p>{ended}</p> if view == "ended" else None}
         {<>
             <p>
-                {"Sign in to " + host + " first. You are then asked whether the program is yours."}
+                {"Sign in to "
+                    + host
+                    + " first. You are then asked whether the program is yours."}
             </p>
             <form onSubmit={submit}>
                 {[
@@ -195,8 +198,14 @@ impl page -> JsxPage {
                 /></label>
             <Said text={said} />
             <div class="row">
-                <button type="button" onClick={lambda { answer(False) }}>Turn it away</button>
-                <button type="button" onClick={lambda { answer(True) }}>Sign it in</button>
+                <button
+                    type="button"
+                    onClick={lambda { answer(False) }}
+                >Turn it away</button>
+                <button
+                    type="button"
+                    onClick={lambda { answer(True) }}
+                >Sign it in</button>
             </div>
         </>
             if view == "decide"

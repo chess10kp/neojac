@@ -29,7 +29,9 @@ impl PackagesShell -> JsxElement {
         await load(name, version);
     }
 
-    return <div className="mx-auto max-w-5xl pl-4 pr-4 pt-24 pb-16 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8">
+    return <div
+        className="mx-auto max-w-5xl pl-4 pr-4 pt-24 pb-16 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8"
+    >
         {
             if name {
                 <PackagePage
@@ -38,7 +40,12 @@ impl PackagesShell -> JsxElement {
                     loading={loading}
                 />
             } else {
-                <PackagesIndex catalog={catalog} loading={loading} q={q} onFilter={handle_filter} />
+                <PackagesIndex
+                    catalog={catalog}
+                    loading={loading}
+                    q={q}
+                    onFilter={handle_filter}
+                />
             }
         }
     </div>;

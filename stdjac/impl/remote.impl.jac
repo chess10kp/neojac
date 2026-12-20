@@ -7,7 +7,12 @@ impl Endpoint.path -> str {
 }
 
 impl endpoint_path(space: str, module: str, name: str, spawns: bool) -> str {
-    return ("/__jac/spawn/" if spawns else "/__jac/call/") + space + "/" + module + "/" + name;
+    return ("/__jac/spawn/" if spawns else "/__jac/call/")
+        + space
+        + "/"
+        + module
+        + "/"
+        + name;
 }
 
 impl transport -> dyn Transport {
@@ -41,15 +46,17 @@ impl serve_at_path(space: str, module: str, name: str, access: Access) {
             is_walker=False,
             run=lambda (given: dict[str, any]) -> any {
                 raise CodecError(
-                    detail=f"{module}.{name} is served at its path alone: it takes the request or "
-                        f"answers a whole reply",
+                    detail=f"{module}.{name} is served at its path alone: it takes the "
+                        f"request or answers a whole reply",
                 );
             },
         ),
     );
 }
 
-impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[str, any]) -> any {
+impl call_endpoint(
+    space: str, module: str, name: str, spawns: bool, args: dict[str, any]
+) -> any {
     leave(space, module, name, args);
     path = endpoint_path(space, module, name, spawns);
     body = json.dumps({"fields": args} if spawns else {"args": args}).encode("utf-8");
@@ -64,7 +71,9 @@ impl call_endpoint(space: str, module: str, name: str, spawns: bool, args: dict[
     return reply_data(space, endpoint, text);
 }
 
-impl stream_endpoint(space: str, module: str, name: str, args: dict[str, any]) -> Iterator[any] {
+impl stream_endpoint(
+    space: str, module: str, name: str, args: dict[str, any]
+) -> Iterator[any] {
     leave(space, module, name, args);
     path = endpoint_path(space, module, name, False);
     body = json.dumps({"args": args}).encode("utf-8");
@@ -99,7 +108,9 @@ impl reply_error(space: str, endpoint: str, reply: dict[str, any]) -> RemoteErro
     return RemoteFailed(space=space, endpoint=endpoint, detail=detail);
 }
 
-impl carry_in_process(space: str, port: Callable[[str, bytes, str, bool], tuple[int, bytes]]) {
+impl carry_in_process(
+    space: str, port: Callable[[str, bytes, str, bool], tuple[int, bytes]]
+) {
     _in_process[space] = port;
     also_held(
         "the program" if plan().carried else space,
@@ -107,7 +118,9 @@ impl carry_in_process(space: str, port: Callable[[str, bytes, str, bool], tuple[
     );
 }
 
-impl held_through(port: Callable[[str, bytes, str, bool], tuple[int, bytes]]) -> list[str] | None {
+impl held_through(
+    port: Callable[[str, bytes, str, bool], tuple[int, bytes]]
+) -> list[str] | None {
     (status, raw) = port("/__jac/files/held", b"", "", True);
     if status == 404 {
         return [];
@@ -158,7 +171,10 @@ impl pull_stream(rest: str) -> tuple[int, bytes] {
         break;
     }
     if text.startswith("data: ") {
-        return (200, ('{"ok": true, "data": ' + text[6:len(text)].strip() + "}").encode("utf-8"));
+        return (
+            200,
+            ('{"ok": true, "data": ' + text[6:len(text)].strip() + "}").encode("utf-8"),
+        );
     }
     del _open_streams[id];
     events.close();
@@ -186,7 +202,9 @@ impl carried_items(space: str, endpoint: str, path: str, body: bytes) -> Iterato
     id = stream_opened(raw);
     if id == "" {
         reply_data(space, endpoint, raw.decode("utf-8"));
-        raise RemoteDecodeError(space=space, endpoint=endpoint, detail="the reply is no stream");
+        raise RemoteDecodeError(
+            space=space, endpoint=endpoint, detail="the reply is no stream"
+        );
     }
     ended = False;
     try {
@@ -226,7 +244,9 @@ impl carry_stream(
     return (200, b"", carried_events(space, id, caller, trusted));
 }
 
-impl carried_events(space: str, id: str, caller: str, trusted: bool) -> Iterator[bytes] {
+impl carried_events(
+    space: str, id: str, caller: str, trusted: bool
+) -> Iterator[bytes] {
     port = _in_process[space];
     ended = False;
     try {
@@ -236,11 +256,17 @@ impl carried_events(space: str, id: str, caller: str, trusted: bool) -> Iterator
             try {
                 reply = json.loads(got.decode("utf-8"));
             } except ValueError {
-                reply = {"ok": False, "kind": "failed", "detail": "the stream's reply is not JSON"};
+                reply = {
+                    "ok": False,
+                    "kind": "failed",
+                    "detail": "the stream's reply is not JSON",
+                };
             }
             if not reply.get("ok", False) {
                 ended = True;
-                yield error_event(str(reply.get("kind", "failed")), str(reply.get("detail", "")));
+                yield error_event(
+                    str(reply.get("kind", "failed")), str(reply.get("detail", ""))
+                );
                 return;
             }
             if reply.get("end", False) {
@@ -248,7 +274,9 @@ impl carried_events(space: str, id: str, caller: str, trusted: bool) -> Iterator
                 yield b"event: end\ndata: {}\n\n";
                 return;
             }
-            yield b"data: " + json.dumps(reply.get("data", None)).encode("utf-8") + b"\n\n";
+            yield b"data: "
+                + json.dumps(reply.get("data", None)).encode("utf-8")
+                + b"\n\n";
         }
     } finally {
         if not ended {
@@ -261,7 +289,9 @@ impl carried(space: str) -> bool {
     return space in _in_process;
 }
 
-impl crossing_request(space: str, path: str, endpoint: str, body: bytes) -> tuple[str, Request] {
+impl crossing_request(
+    space: str, path: str, endpoint: str, body: bytes
+) -> tuple[str, Request] {
     url = remote_url(space);
     if url == "" {
         raise RemoteUnavailable(
@@ -292,7 +322,9 @@ impl file_ask(
     }
     try {
         return reply_data(
-            space, endpoint, transport().send(url, req, CALL_SECONDS).body.decode("utf-8")
+            space,
+            endpoint,
+            transport().send(url, req, CALL_SECONDS).body.decode("utf-8"),
         );
     } except TimeoutError as e {
         raise RemoteTimeout(space=space, endpoint=endpoint, detail=str(e));
@@ -317,7 +349,8 @@ impl file_send(f: File, data: bytes, space: str, module: str, name: str) {
         raise RemoteRejected(
             space=space,
             endpoint=endpoint,
-            detail="a File this program made is kept by the app it is given to, and the space "
+            detail="a File this program made is kept by the app it is given to, and "
+                "the space "
                 f"'{space}' runs in this program, which keeps no files",
         );
     }
@@ -339,13 +372,17 @@ impl file_send(f: File, data: bytes, space: str, module: str, name: str) {
         );
         if int(got["size"]) <= gone {
             raise RemoteFailed(
-                space=space, endpoint=endpoint, detail="the app took none of the file's bytes"
+                space=space,
+                endpoint=endpoint,
+                detail="the app took none of the file's bytes",
             );
         }
         gone = int(got["size"]);
     }
     done: dict[str, any] = file_ask(space, endpoint, at + "/done", asks, b"{}", True);
-    file_sent(f, str(done["id"]), int(done["size"]), str(done["ctype"]), file_source(space));
+    file_sent(
+        f, str(done["id"]), int(done["size"]), str(done["ctype"]), file_source(space)
+    );
 }
 
 impl file_piece(space: str, id: str, start: int, most: int) -> bytes {
@@ -434,7 +471,9 @@ impl carried_reply(space: str, path: str, endpoint: str, body: bytes) -> str {
     }
 }
 
-impl carried_stream(space: str, path: str, endpoint: str, body: bytes) -> Iterator[any] {
+impl carried_stream(
+    space: str, path: str, endpoint: str, body: bytes
+) -> Iterator[any] {
     (url, req) = crossing_request(space, path, endpoint, body);
     reply = Response();
     try {
@@ -447,7 +486,9 @@ impl carried_stream(space: str, path: str, endpoint: str, body: bytes) -> Iterat
     events = reply.events;
     if events is None {
         reply_data(space, endpoint, reply.body.decode("utf-8"));
-        raise RemoteDecodeError(space=space, endpoint=endpoint, detail="the reply is no stream");
+        raise RemoteDecodeError(
+            space=space, endpoint=endpoint, detail="the reply is no stream"
+        );
     }
     try {
         forever {
@@ -466,7 +507,9 @@ impl carried_stream(space: str, path: str, endpoint: str, body: bytes) -> Iterat
             }
             if not got {
                 raise RemoteUnavailable(
-                    space=space, endpoint=endpoint, detail="the stream ended before its end"
+                    space=space,
+                    endpoint=endpoint,
+                    detail="the stream ended before its end",
                 );
             }
             event = "";
@@ -513,7 +556,10 @@ impl forward_remote(
         reply = transport().send(
             url,
             Request(
-                method=method, path=path, headers=headers, body=(body if method == "POST" else b"")
+                method=method,
+                path=path,
+                headers=headers,
+                body=(body if method == "POST" else b""),
             ),
             STREAM_SECONDS,
         );
@@ -525,14 +571,22 @@ impl forward_remote(
 }
 
 impl forward_file(url: str, r: Request) -> Response {
-    headers = {"content-type": r.headers.get("content-type", "application/octet-stream")};
+    headers = {
+        "content-type": r.headers.get("content-type", "application/octet-stream"),
+    };
     if r.headers.get("authorization", "") != "" {
         headers["authorization"] = r.headers["authorization"];
     }
     try {
         return transport().send(
             url,
-            Request(method=r.method, path=r.path, query=r.query, headers=headers, body=r.body),
+            Request(
+                method=r.method,
+                path=r.path,
+                query=r.query,
+                headers=headers,
+                body=r.body,
+            ),
             STREAM_SECONDS,
         );
     } except OSError as e {
@@ -547,14 +601,17 @@ impl sent[T](v: T) -> any {
             depart[T](v);
         } else {
             out = encode[T](v);
-            each_sent[T, File](v, out, lambda (f: File, was: dict[str, any]) { leaving(f, was) });
+            each_sent[T, File](
+                v, out, lambda (f: File, was: dict[str, any]) { leaving(f, was) }
+            );
             return out;
         }
     }
     return encode[T](v);
 }
 
-impl refused(module: str, name: str, caller: str, trusted: bool) -> tuple[int, bytes] | None {
+impl refused(module: str, name: str, caller: str, trusted: bool) -> tuple[int, bytes]
+    | None {
     for e in _endpoints.values() {
         if e.module == module and e.name == name {
             if e.access == Access.INTERNAL and not trusted {
@@ -581,7 +638,9 @@ impl refuse_unknown[T](given: dict[str, any]) {
     }
 }
 
-impl serve_def(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
+impl serve_def(
+    comptime f: any, space: str, module: str, name: str, access: Access
+) -> bool {
     comptime if returns(f) == Response or holds(args_type(f), Request) {
         serve_at_path(space, module, name, access);
     } else {
@@ -607,7 +666,9 @@ impl serve_def(comptime f: any, space: str, module: str, name: str, access: Acce
     return True;
 }
 
-impl serve_proc(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
+impl serve_proc(
+    comptime f: any, space: str, module: str, name: str, access: Access
+) -> bool {
     comptime if holds(args_type(f), Request) {
         serve_at_path(space, module, name, access);
     } else {
@@ -634,7 +695,9 @@ impl serve_proc(comptime f: any, space: str, module: str, name: str, access: Acc
     return True;
 }
 
-impl serve_async_def(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
+impl serve_async_def(
+    comptime f: any, space: str, module: str, name: str, access: Access
+) -> bool {
     comptime if holds(args_type(f), File) {
         takes_files(module, name);
     }
@@ -656,7 +719,9 @@ impl serve_async_def(comptime f: any, space: str, module: str, name: str, access
     return True;
 }
 
-impl serve_async_proc(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
+impl serve_async_proc(
+    comptime f: any, space: str, module: str, name: str, access: Access
+) -> bool {
     comptime if holds(args_type(f), File) {
         takes_files(module, name);
     }
@@ -679,7 +744,9 @@ impl serve_async_proc(comptime f: any, space: str, module: str, name: str, acces
     return True;
 }
 
-impl serve_stream(comptime f: any, space: str, module: str, name: str, access: Access) -> bool {
+impl serve_stream(
+    comptime f: any, space: str, module: str, name: str, access: Access
+) -> bool {
     comptime if holds(args_type(f), File) {
         takes_files(module, name);
     }
@@ -816,8 +883,8 @@ impl json_values(v: any) -> any {
         return out;
     }
     raise EncodeError(
-        detail=f"a report of a {type(v).__name__} has no JSON form: what a walker reports over a "
-            f"crossing is JSON's values",
+        detail=f"a report of a {type(v).__name__} has no JSON form: what a walker "
+            f"reports over a crossing is JSON's values",
     );
 }
 
@@ -832,12 +899,20 @@ impl admit(path: str, body: bytes, caller: str, trusted: bool) -> tuple[Endpoint
         return (None, none, reply_fail(403, "rejected", "an internal endpoint"));
     }
     if e.access == Access.PROT and caller == "" {
-        return (None, none, reply_fail(401, "rejected", "This needs a signed-in caller."));
+        return (
+            None,
+            none,
+            reply_fail(401, "rejected", "This needs a signed-in caller."),
+        );
     }
     try {
         got: any = json.loads(body.decode("utf-8")) if len(body) > 0 else {};
         if not isinstance(got, dict) {
-            return (None, none, reply_fail(400, "rejected", "the request is not a JSON object"));
+            return (
+                None,
+                none,
+                reply_fail(400, "rejected", "the request is not a JSON object"),
+            );
         }
         held: dict[str, any] = got;
         args: any = held.get("fields" if e.is_walker else "args", {});
@@ -845,7 +920,11 @@ impl admit(path: str, body: bytes, caller: str, trusted: bool) -> tuple[Endpoint
             return (
                 None,
                 none,
-                reply_fail(400, "rejected", "the arguments are not a JSON object of them by name"),
+                reply_fail(
+                    400,
+                    "rejected",
+                    "the arguments are not a JSON object of them by name",
+                ),
             );
         }
         given: dict[str, any] = args;
@@ -952,7 +1031,9 @@ impl events_of(e: Endpoint, items: Iterator[any], f: Flight) -> Iterator[bytes] 
         raise;
     } except StoreConflict as lost {
         print(f"endpoint {e.path()} kept nothing of what it made: {lost}");
-        yield error_event("conflict", f"{e.name}: what it changed, others changed first");
+        yield error_event(
+            "conflict", f"{e.name}: what it changed, others changed first"
+        );
     } except CodecError as c {
         yield error_event("rejected", f"{e.name}: {c}");
     } except RemoteRejected as r {
@@ -979,13 +1060,17 @@ impl error_event(kind: str, detail: str) -> bytes {
     return b"event: error\ndata: " + said.encode("utf-8") + b"\n\n";
 }
 
-impl run_endpoint(e: Endpoint, given: dict[str, any], caller: str) -> tuple[int, bytes] {
+impl run_endpoint(
+    e: Endpoint, given: dict[str, any], caller: str
+) -> tuple[int, bytes] {
     try {
         out = kept_call(caller, lambda -> any { return e.run(given); });
         return (200, json.dumps({"ok": True, "data": out}).encode("utf-8"));
     } except StoreConflict as lost {
         print(f"endpoint {e.path()} gave way to other calls each time it ran: {lost}");
-        return reply_fail(409, "conflict", f"{e.name}: what it changed, others changed first");
+        return reply_fail(
+            409, "conflict", f"{e.name}: what it changed, others changed first"
+        );
     } except CodecError as c {
         return reply_fail(400, "rejected", f"{e.name}: {c}");
     } except RemoteRejected as r {
@@ -1006,7 +1091,10 @@ impl endpoint_named(module: str, name: str) -> Endpoint | None {
 }
 
 impl reply_fail(status: int, kind: str, detail: str) -> tuple[int, bytes] {
-    return (status, json.dumps({"ok": False, "kind": kind, "detail": detail}).encode("utf-8"));
+    return (
+        status,
+        json.dumps({"ok": False, "kind": kind, "detail": detail}).encode("utf-8"),
+    );
 }
 
 impl take[R](space: str, endpoint: str, data: any) -> R {
@@ -1025,7 +1113,9 @@ impl take[R](space: str, endpoint: str, data: any) -> R {
 }
 
 impl call_def[R](space: str, module: str, name: str, args: dict[str, any]) -> R {
-    return take[R](space, module + "." + name, call_endpoint(space, module, name, False, args));
+    return take[R](
+        space, module + "." + name, call_endpoint(space, module, name, False, args)
+    );
 }
 
 impl call_proc(space: str, module: str, name: str, args: dict[str, any]) {
@@ -1033,14 +1123,18 @@ impl call_proc(space: str, module: str, name: str, args: dict[str, any]) {
 }
 
 impl call_async_def[R](space: str, module: str, name: str, args: dict[str, any]) -> R {
-    return take[R](space, module + "." + name, call_endpoint(space, module, name, False, args));
+    return take[R](
+        space, module + "." + name, call_endpoint(space, module, name, False, args)
+    );
 }
 
 impl call_async_proc(space: str, module: str, name: str, args: dict[str, any]) {
     call_endpoint(space, module, name, False, args);
 }
 
-impl call_stream[T](space: str, module: str, name: str, args: dict[str, any]) -> Iterator[T] {
+impl call_stream[T](
+    space: str, module: str, name: str, args: dict[str, any]
+) -> Iterator[T] {
     for v in stream_endpoint(space, module, name, args) {
         yield take[T](space, module + "." + name, v);
     }

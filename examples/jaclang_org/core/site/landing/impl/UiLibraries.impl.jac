@@ -1,6 +1,8 @@
 impl UiLibraries -> JsxElement {
     return <section className="mx-auto max-w-6xl px-6 py-24">
-        <h2 className="text-3xl font-semibold tracking-tight">One component, three UI libraries</h2>
+        <h2
+            className="text-3xl font-semibold tracking-tight"
+        >One component, three UI libraries</h2>
         <p className="mt-3 max-w-3xl text-muted-foreground">
             These panels are one Jac component, core/demo/Playground.jac, with no library named in it.
             The language says what state, derived values and effects mean, and a space says which library

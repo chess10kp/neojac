@@ -8,7 +8,9 @@ impl _job(job_id: str) -> ClawJob {
 
 test "a removed post's job is hidden, never worked, and its gap is dropped" {
     ids = enqueue_asks([
-        AskInput(ask_key="k1", tweet_id="t1", asker="ann", question="how do walkers work"),
+        AskInput(
+            ask_key="k1", tweet_id="t1", asker="ann", question="how do walkers work"
+        ),
         AskInput(ask_key="k2", tweet_id="t2", asker="bob", question="what is a node"),
     ]);
     hub = claw_hub();
@@ -36,7 +38,9 @@ test "pruning keeps the newest finished jobs and any job that wrote a tutorial" 
     }
     claw_hub() +>:HasTutorial():+> ClawTutorial(slug="kept", job_id=ids[0]);
     before = len(claw_jobs());
-    pruned = prune_jobs(len([j for j in claw_jobs() if j.status not in ("queued", "working")]) - 2);
+    pruned = prune_jobs(
+        len([j for j in claw_jobs() if j.status not in ("queued", "working")]) - 2
+    );
     assert pruned == 1;
     assert len(claw_jobs()) == before - 1;
     assert jobj(ids[0]) is not None;
@@ -45,7 +49,9 @@ test "pruning keeps the newest finished jobs and any job that wrote a tutorial" 
 
 test "a removed job's finished attempt publishes nothing and records no gap" {
     ids = enqueue_asks([
-        AskInput(ask_key="rm-gap", tweet_id="t-rm", asker="cy", question="how do edges work"),
+        AskInput(
+            ask_key="rm-gap", tweet_id="t-rm", asker="cy", question="how do edges work"
+        ),
     ]);
     job = _job(ids[0]);
     job.status = "working";
@@ -53,7 +59,10 @@ test "a removed job's finished attempt publishes nothing and records no gap" {
     hub = claw_hub();
     gaps_before = len([hub ->:HasGap:-> [?:ClawGap]]);
     record_outcome(
-        job, Outcome(status="done", outcome="gap", reply="no answer yet: /jacyac/ninjaclaw/x")
+        job,
+        Outcome(
+            status="done", outcome="gap", reply="no answer yet: /jacyac/ninjaclaw/x"
+        ),
     );
     assert job.outcome == "removed" and job.reply == "";
     assert len([hub ->:HasGap:-> [?:ClawGap]]) == gaps_before;
@@ -61,7 +70,9 @@ test "a removed job's finished attempt publishes nothing and records no gap" {
 
 test "a job leased by another worker is left alone until its lease lapses" {
     ids = enqueue_asks([
-        AskInput(ask_key="lease-1", tweet_id="t-l1", asker="dee", question="what is a walker"),
+        AskInput(
+            ask_key="lease-1", tweet_id="t-l1", asker="dee", question="what is a walker"
+        ),
     ]);
     job = _job(ids[0]);
     job.status = "working";
@@ -69,7 +80,8 @@ test "a job leased by another worker is left alone until its lease lapses" {
     job.lease_owner = "other-host:1:abcd";
     job.lease_until = stamp_in(60.0);
     requeue_stale();
-    assert job.status == "working", "a live lease must not be requeued, however old the job";
+    assert job.status
+        == "working", "a live lease must not be requeued, however old the job";
     job.lease_until = stamp_in(-1.0);
     requeue_stale();
     assert job.status == "queued" and job.lease_owner == "";

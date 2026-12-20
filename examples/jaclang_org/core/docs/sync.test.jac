@@ -63,7 +63,8 @@ test "the docs tree is the checkout's docs unless JAC_WEB_DOCS names another" {
         def missing {
             try {
                 corpus_bundle();
-                assert False, "a directory with no docs tree must not read as an empty one";
+                assert False, "a directory with no docs tree must not read as an empty "
+                    "one";
             } except FileNotFoundError as e {
                 assert DOCS_ENV in str(e);
             }
@@ -119,7 +120,10 @@ test "ingest grows one version labelled with neojac's version then settles" {
                 "Language",
                 "Object-spatial programming",
             ];
-            assert b.nav["reference/diagnostics/e13.md"].section == ["Reference", "Diagnostics"];
+            assert b.nav["reference/diagnostics/e13.md"].section == [
+                "Reference",
+                "Diagnostics",
+            ];
             assert "language/scratch.md" not in b.nav;
             assert corpus_stale(DocBundle(fingerprint="never-ingested"));
             ingest(b);
@@ -143,14 +147,19 @@ test "ingest grows one version labelled with neojac's version then settles" {
                 ("section", "Object-spatial programming"),
             ];
             assert [n.path for n in language[0].children] == ["language/variables"];
-            assert [n.path for n in language[1].children] == ["language/walkers", "language/visit"];
+            assert [n.path for n in language[1].children] == [
+                "language/walkers",
+                "language/visit",
+            ];
             reference = top[2].children;
             assert [(n.kind, n.title, n.path) for n in reference] == [
                 ("page", "Grammar", "reference/grammar"),
                 ("section", "Diagnostics", ""),
                 ("page", "Commands", "reference/commands"),
             ];
-            assert [n.path for n in reference[1].children] == ["reference/diagnostics/e13"];
+            assert [n.path for n in reference[1].children] == [
+                "reference/diagnostics/e13",
+            ];
             skill = top[3].children[0];
             assert (skill.kind, skill.title, skill.path)
                 == ("page", "Writing Jac", "skills/writing-jac");
@@ -182,7 +191,9 @@ test "ingest grows one version labelled with neojac's version then settles" {
             assert order[8].path == "skills/writing-jac";
 
             hub = _get_hub() as DocsHub;
-            hub +>:HasVersion():+> DocVersion(label="v0.39", version="0.39.1", fetched_at="1");
+            hub +>:HasVersion():+> DocVersion(
+                label="v0.39", version="0.39.1", fetched_at="1"
+            );
             retire_versions([label_of(b.version)]);
             assert not _version("v0.39");
             assert _version("latest")[0].label == "v9.8";
@@ -196,8 +207,16 @@ impl _tree(base: Path) -> Path {
     (base / "jac.toml").write_text('[project]\nname = "neojac"\nversion = "9.8.7"\n');
     docs = base / "docs";
     pages: dict[str, str] = {
-        "start/index.md": "---\ndescription: What it is.\n---\n# What neojac is\n\nProse.\n",
-        "start/install.md": "---\ndescription: Install it.\n---\n# Install\n\nRun it.\n",
+        "start/index.md": "---\n"
+            "description: What it is.\n"
+            "---\n"
+            "# What neojac is\n\n"
+            "Prose.\n",
+        "start/install.md": "---\n"
+            "description: Install it.\n"
+            "---\n"
+            "# Install\n\n"
+            "Run it.\n",
         "reference/grammar.md": "---\n"
             "description: The grammar.\n"
             "---\n"

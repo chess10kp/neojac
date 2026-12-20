@@ -39,7 +39,12 @@ impl Composer(
                     if showCharRing and len(value) > 0 {
                         <div className="flex items-center gap-2">
                             <svg className="lx-char-ring" viewBox="0 0 24 24">
-                                <circle className="lx-char-ring-bg" cx={12} cy={12} r={10} />
+                                <circle
+                                    className="lx-char-ring-bg"
+                                    cx={12}
+                                    cy={12}
+                                    r={10}
+                                />
                                 <circle
                                     className="lx-char-ring-fill"
                                     cx={12}

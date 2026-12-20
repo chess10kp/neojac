@@ -62,7 +62,9 @@ impl ensure_install -> InstallStatus {
     }
     have_file = os.path.exists(cache_path());
     if (_fresh(meta) and have_file) or _pulling {
-        return InstallStatus(building=_pulling, sha=meta.sha, checked_at=meta.checked_at);
+        return InstallStatus(
+            building=_pulling, sha=meta.sha, checked_at=meta.checked_at
+        );
     }
     _pulling = True;
     updated = False;

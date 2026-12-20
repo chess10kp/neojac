@@ -12,7 +12,9 @@ impl WorkspaceAppCard(icon: any, tag: str, title: str, body: str) -> JsxElement 
                 >{tag}</span>
                 {title}
             </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{body}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {body}
+            </p>
         </div>
     </div>;
 }
@@ -26,7 +28,9 @@ impl ExplorerFinale -> JsxElement {
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
                     <Badge variant="outline" className="mb-4">Full circle</Badge>
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
                             One Program. One codebase. Six distinct apps.
                         </h2>
                     <p className="mt-4 text-balance text-lg text-muted-foreground">
@@ -35,7 +39,9 @@ impl ExplorerFinale -> JsxElement {
                 </div>
             </Reveal>
             <Reveal delay={100}>
-                <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div
+                    className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                >
                     <WorkspaceAppCard
                         icon={GlobeIcon}
                         tag="web"
@@ -75,7 +81,9 @@ impl ExplorerFinale -> JsxElement {
                 </div>
             </Reveal>
             <Reveal delay={150}>
-                <div className="mt-10 h-[620px] w-full"><SourceBrowser className="h-full" /></div>
+                <div className="mt-10 h-[620px] w-full">
+                    <SourceBrowser className="h-full" />
+                </div>
                 <p className="mt-4 text-center font-mono text-xs text-muted-foreground">
                         six apps · one shared core · all Jac
                     </p>
@@ -103,7 +111,11 @@ impl ExplorerFinale -> JsxElement {
                         target="_blank"
                         rel="noreferrer"
                         className={buttonVariants().call(None, {"size": "lg"})}
-                    ><HugeiconsIcon icon={StarIcon} strokeWidth={2} className="size-4" />
+                    ><HugeiconsIcon
+                            icon={StarIcon}
+                            strokeWidth={2}
+                            className="size-4"
+                        />
                             Star the repo
                         </a>
                     <a
@@ -111,13 +123,21 @@ impl ExplorerFinale -> JsxElement {
                         target="_blank"
                         rel="noreferrer"
                         className={buttonVariants().call(None, {"variant": "outline", "size": "lg"})}
-                    ><HugeiconsIcon icon={Book02Icon} strokeWidth={2} className="size-4" />
+                    ><HugeiconsIcon
+                            icon={Book02Icon}
+                            strokeWidth={2}
+                            className="size-4"
+                        />
                             Read the book
                         </a>
                     <Link
                         to="/docs/latest"
                         className={buttonVariants().call(None, {"variant": "outline", "size": "lg"})}
-                    ><HugeiconsIcon icon={BookOpen01Icon} strokeWidth={2} className="size-4" />
+                    ><HugeiconsIcon
+                            icon={BookOpen01Icon}
+                            strokeWidth={2}
+                            className="size-4"
+                        />
                             See the docs
                         </Link>
                     <a
@@ -125,7 +145,11 @@ impl ExplorerFinale -> JsxElement {
                         target="_blank"
                         rel="noreferrer"
                         className={buttonVariants().call(None, {"variant": "outline", "size": "lg"})}
-                    ><HugeiconsIcon icon={DiscordIcon} strokeWidth={2} className="size-4" />
+                    ><HugeiconsIcon
+                            icon={DiscordIcon}
+                            strokeWidth={2}
+                            className="size-4"
+                        />
                             Join the Discord
                         </a>
                 </div>

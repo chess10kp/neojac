@@ -119,7 +119,9 @@ impl FloatingSource(
                     + "px, "
                     + str(offY.current)
                     + "px)";
-                apply_offset((offX.current or 0) as float, (offY.current or 0) as float);
+                apply_offset(
+                    (offX.current or 0) as float, (offY.current or 0) as float
+                );
             } else {
                 winRef.current.style.transform = "";
             }
@@ -154,7 +156,10 @@ impl FloatingSource(
             bx = (offX.current or 0) as float;
             `by = (offY.current or 0) as float;
             move = lambda (ev: any) {
-                apply_offset(bx + ((ev.clientX as float) - sx), `by + ((ev.clientY as float) - sy))
+                apply_offset(
+                    bx + ((ev.clientX as float) - sx),
+                    `by + ((ev.clientY as float) - sy),
+                )
             };
             def up(ev: any) {
                 document.removeEventListener("mousemove", move);
@@ -212,7 +217,10 @@ impl FloatingSource(
 
     def reclamp_after_resize {
         _ = setTimeout(
-            lambda { apply_offset((offX.current or 0) as float, (offY.current or 0) as float) }, 320
+            lambda {
+                apply_offset((offX.current or 0) as float, (offY.current or 0) as float)
+            },
+            320,
         );
     }
 

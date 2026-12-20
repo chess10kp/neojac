@@ -9,7 +9,9 @@ obj FakeGithub {
         open_prs: list[dict[str, any]] = [],
         fail_fragment: bool = False;
 
-    def call(method: str, path: str, token: str, payload: dict[str, any] | None = None) -> any;
+    def call(
+        method: str, path: str, token: str, payload: dict[str, any] | None = None
+    ) -> any;
 }
 
 impl FakeGithub.call(
@@ -32,7 +34,9 @@ impl FakeGithub.call(
         nav = {"nav": [{"title": "Reference", "items": []}]};
         return {
             "sha": "navsha",
-            "content": base64.b64encode(json.dumps(nav).encode("utf-8")).decode("ascii"),
+            "content": base64.b64encode(json.dumps(nav).encode("utf-8")).decode(
+                "ascii"
+            ),
         };
     }
     if method == "PUT" and payload is not None {
@@ -49,7 +53,8 @@ def _old -> str;
 def _candidate(slug: str, askers: int, pr_state: str = "") -> PromoteCandidate;
 
 impl _old -> str {
-    return (datetime.now(UTC) - timedelta(days=30)).replace(tzinfo=None).isoformat() + "Z";
+    return (datetime.now(UTC) - timedelta(days=30)).replace(tzinfo=None).isoformat()
+        + "Z";
 }
 
 impl _candidate(slug: str, askers: int, pr_state: str = "") -> PromoteCandidate {
@@ -118,7 +123,8 @@ test "a docs PR adds the page, the nav entry and a release fragment" {
     assert page in fake.puts and fake.puts[page].startswith("# Title walkers");
     nav = json.loads(fake.puts["/repos/me/jac/contents/" + DOCS_ROOT + "/nav.json"]);
     assert nav["nav"][-1]["items"][0]["page"] == "tutorials/jacyac/walkers.md";
-    assert "/repos/me/jac/contents/release_notes/unreleased/jaclang/9001.docs.md" in fake.puts;
+    assert "/repos/me/jac/contents/release_notes/unreleased/jaclang/9001.docs.md"
+        in fake.puts;
     assert ("POST", "/repos/up/jac/pulls") in fake.calls;
 }
 
@@ -132,16 +138,24 @@ test "a leftover branch from a failed attempt is reset, not an error" {
 
 test "merged and closed PRs are told apart" {
     config = PromoteConfig(upstream="up/jac", token="t");
-    assert pr_state(1, config, lambda (m: str, p: str, t: str, b: any) { {"merged": True} })
+    assert pr_state(
+        1, config, lambda (m: str, p: str, t: str, b: any) { {"merged": True} }
+    )
         == "merged";
     assert pr_state(
-        1, config, lambda (m: str, p: str, t: str, b: any) { {"merged": False, "state": "closed"} }
+        1,
+        config,
+        lambda (m: str, p: str, t: str, b: any) {
+            {"merged": False, "state": "closed"}
+        },
     )
         == "closed";
 }
 
 test "an open PR from an earlier attempt is picked up instead of opened again" {
-    fake = FakeGithub(open_prs=[{"number": 77, "html_url": "https://github.com/up/jac/pull/77"}]);
+    fake = FakeGithub(
+        open_prs=[{"number": 77, "html_url": "https://github.com/up/jac/pull/77"}]
+    );
     out = open_docs_pr(
         _candidate("again", 5), PromoteConfig(upstream="up/jac", token="t"), fake.call
     );

@@ -2,7 +2,9 @@ impl JacYac(initialTab: str = "feed") -> JsxElement {
     model = useJacYac();
     loc = useLocation();
     path_parts = loc.pathname.split("/");
-    focus = path_parts[3] if len(path_parts) > 3 and path_parts[2] == model.activeTab else "";
+    focus = path_parts[3]
+        if len(path_parts) > 3 and path_parts[2] == model.activeTab
+        else "";
     claw = useClaw(model.activeTab, focus);
     async can with entry {
         if initialTab != "feed" {
@@ -51,7 +53,9 @@ impl JacYac(initialTab: str = "feed") -> JsxElement {
     followingIds = [
         jid(f)
         for f in (
-            model.myProfile.following if model.myProfile and model.myProfile.following else []
+            model.myProfile.following
+                if model.myProfile and model.myProfile.following
+                else []
         )
     ];
     toFollow = [
@@ -199,9 +203,10 @@ impl JacYac(initialTab: str = "feed") -> JsxElement {
                             onClearAvatar={handleAvatarGone}
                         />
                         if model.profileError {
-                            <p className="px-4 pb-2 text-sm text-destructive" id="lx-profile-error">
-                                {model.profileError}
-                            </p>
+                            <p
+                                className="px-4 pb-2 text-sm text-destructive"
+                                id="lx-profile-error"
+                            >{model.profileError}</p>
                         }
                     }
                     <div className="border-t border-border">

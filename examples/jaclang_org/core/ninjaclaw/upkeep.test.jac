@@ -51,6 +51,8 @@ test "a chore keeps its result until it is acknowledged" {
     assert chore.peek() is None and not chore.busy();
     assert chore.start("pr", lambda (note: Callable) { 1 / 0 });
     failed = _wait_peek(chore);
-    assert failed is not None and failed[1] == "pr" and "ZeroDivisionError" in failed[3];
+    assert failed is not None
+        and failed[1] == "pr"
+        and "ZeroDivisionError" in failed[3];
     assert failed[0] != seen[0];
 }

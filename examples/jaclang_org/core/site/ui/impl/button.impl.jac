@@ -12,7 +12,8 @@ impl Button(**kwargs: any) -> JsxElement {
 
     computedClass = cn(
         _buttonVariants.call(
-            None, {"variant": variant, "size": size, "className": kwargs.get("className")}
+            None,
+            {"variant": variant, "size": size, "className": kwargs.get("className")},
         ),
     );
 

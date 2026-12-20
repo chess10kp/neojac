@@ -25,7 +25,9 @@ impl ReductionBars -> JsxElement {
                                 <span
                                     className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground"
                                 >{b["when"]}</span>
-                                <span className="font-medium text-foreground">{b["name"]}</span>
+                                <span className="font-medium text-foreground">
+                                    {b["name"]}
+                                </span>
                             </p>
                             <div className="flex h-6 items-center gap-3">
                                 <div
@@ -125,7 +127,9 @@ impl InProduction -> JsxElement {
                             The rewrite's own diff stat.
                         </p>
                 </div>
-                <div className="code-window shrink-0 self-start overflow-hidden rounded-lg">
+                <div
+                    className="code-window shrink-0 self-start overflow-hidden rounded-lg"
+                >
                     <img
                         src="/static/assets/case-study-diffstat.png"
                         alt="Diff stat: plus 30,282 lines, minus 604,840 lines"

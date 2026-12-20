@@ -11,7 +11,8 @@ test "ninjaclaw mentions are found and stripped" {
     assert mentions_ninjaclaw("@NinjaClaw help");
     assert not mentions_ninjaclaw("email me at a@ninjaclaw.dev");
     assert not mentions_ninjaclaw("@ninjaclawfan hi");
-    assert strip_mention("hey @ninjaclaw  how do walkers work?") == "hey how do walkers work?";
+    assert strip_mention("hey @ninjaclaw  how do walkers work?")
+        == "hey how do walkers work?";
 }
 
 def make_client -> JacTestClient;
@@ -71,7 +72,9 @@ test "create tweet shows up in the feed" {
     login_as(client, "alice", "secret123");
     client.post("/walker/setup_profile", json={"username": "alice"});
 
-    tweet = first_report(client.post("/walker/create_tweet", json={"content": "hello world"}));
+    tweet = first_report(
+        client.post("/walker/create_tweet", json={"content": "hello world"})
+    );
     assert tweet["content"] == "hello world";
     assert tweet["author_username"] == "alice";
     assert jid_of(tweet);
@@ -88,15 +91,24 @@ test "like and comment on a tweet" {
         client = make_client();
         login_as(client, "alice", "secret123");
         client.post("/walker/setup_profile", json={"username": "alice"});
-        tweet = first_report(client.post("/walker/create_tweet", json={"content": "rate this"}));
+        tweet = first_report(
+            client.post("/walker/create_tweet", json={"content": "rate this"})
+        );
         tweet_id = jid_of(tweet);
-        liked = first_report(client.post("/walker/like_tweet", json={"tweet_id": tweet_id}));
+        liked = first_report(
+            client.post("/walker/like_tweet", json={"tweet_id": tweet_id})
+        );
         assert liked["liked"] == True;
         assert "alice" in list(liked["likes"]);
-        unliked = first_report(client.post("/walker/like_tweet", json={"tweet_id": tweet_id}));
+        unliked = first_report(
+            client.post("/walker/like_tweet", json={"tweet_id": tweet_id})
+        );
         assert unliked["liked"] == False;
         commented = first_report(
-            client.post("/walker/add_comment", json={"tweet_id": tweet_id, "content": "nice one"})
+            client.post(
+                "/walker/add_comment",
+                json={"tweet_id": tweet_id, "content": "nice one"},
+            ),
         );
         assert commented["success"] == True;
         profile = first_report(client.post("/walker/get_profile", json={}));
@@ -109,9 +121,13 @@ test "delete a tweet removes it from the feed" {
     client = make_client();
     login_as(client, "alice", "secret123");
     client.post("/walker/setup_profile", json={"username": "alice"});
-    tweet = first_report(client.post("/walker/create_tweet", json={"content": "temporary"}));
+    tweet = first_report(
+        client.post("/walker/create_tweet", json={"content": "temporary"})
+    );
 
-    deleted = first_report(client.post("/walker/delete_tweet", json={"tweet_id": jid_of(tweet)}));
+    deleted = first_report(
+        client.post("/walker/delete_tweet", json={"tweet_id": jid_of(tweet)})
+    );
     assert deleted["success"] == True;
 
     feed = first_report(client.post("/walker/load_feed", json={}));
@@ -127,7 +143,9 @@ test "search filters the feed by content" {
         client.post("/walker/setup_profile", json={"username": "alice"});
         client.post("/walker/create_tweet", json={"content": "jac is great"});
         client.post("/walker/create_tweet", json={"content": "python is fine"});
-        hits = first_report(client.post("/walker/load_feed", json={"search_query": "jac"}));
+        hits = first_report(
+            client.post("/walker/load_feed", json={"search_query": "jac"})
+        );
         assert len(list(hits)) == 1;
         assert hits[0]["content"] == "jac is great";
         close_client(client);
@@ -156,7 +174,9 @@ test "follow and unfollow another user" {
     client.register_user("bob", "secret123");
 
     client.login("bob", "secret123");
-    bob_profile = first_report(client.post("/walker/setup_profile", json={"username": "bob"}));
+    bob_profile = first_report(
+        client.post("/walker/setup_profile", json={"username": "bob"})
+    );
     bob_id = jid_of(bob_profile["profile"]);
 
     client.login("alice", "secret123");
@@ -182,13 +202,17 @@ test "feed includes tweets from followed users" {
     client.register_user("bob", "secret123");
 
     client.login("bob", "secret123");
-    bob_profile = first_report(client.post("/walker/setup_profile", json={"username": "bob"}));
+    bob_profile = first_report(
+        client.post("/walker/setup_profile", json={"username": "bob"})
+    );
     client.post("/walker/create_tweet", json={"content": "bob's update"});
 
     client.login("alice", "secret123");
     client.post("/walker/setup_profile", json={"username": "alice"});
     client.post("/walker/create_tweet", json={"content": "alice's update"});
-    client.post("/walker/follow_user", json={"target_id": jid_of(bob_profile["profile"])});
+    client.post(
+        "/walker/follow_user", json={"target_id": jid_of(bob_profile["profile"])}
+    );
 
     feed = first_report(client.post("/walker/load_feed", json={}));
     contents = {t["content"] for t in feed};
@@ -224,7 +248,9 @@ test "channel create, join, post and detail" {
     client.login("alice", "secret123");
     client.post("/walker/setup_profile", json={"username": "alice"});
     channel = first_report(
-        client.post("/walker/create_channel", json={"name": "jac-lang", "description": "chat"})
+        client.post(
+            "/walker/create_channel", json={"name": "jac-lang", "description": "chat"}
+        ),
     );
     channel_id = jid_of(channel["channel"]);
     assert channel["is_member"] == True;
@@ -237,7 +263,9 @@ test "channel create, join, post and detail" {
 
     client.login("bob", "secret123");
     client.post("/walker/setup_profile", json={"username": "bob"});
-    joined = first_report(client.post("/walker/join_channel", json={"channel_id": channel_id}));
+    joined = first_report(
+        client.post("/walker/join_channel", json={"channel_id": channel_id})
+    );
     assert joined["success"] == True;
 
     listing = first_report(client.post("/walker/get_channels", json={}));
@@ -260,7 +288,9 @@ test "users only see their own profile via get_profile" {
     client.register_user("bob", "secret123");
 
     client.login("alice", "secret123");
-    alice = first_report(client.post("/walker/setup_profile", json={"username": "alice"}));
+    alice = first_report(
+        client.post("/walker/setup_profile", json={"username": "alice"})
+    );
 
     client.login("bob", "secret123");
     bob = first_report(client.post("/walker/setup_profile", json={"username": "bob"}));
@@ -301,10 +331,14 @@ test "update_profile validates and stores standard fields" {
     assert bad_handle["ok"] == False;
     assert "GitHub" in bad_handle["error"];
 
-    bad_site = first_report(client.post("/walker/update_profile", json={"website": "http://"}));
+    bad_site = first_report(
+        client.post("/walker/update_profile", json={"website": "http://"})
+    );
     assert bad_site["ok"] == False;
 
-    cleared = first_report(client.post("/walker/update_profile", json={"display_name": "Alice"}));
+    cleared = first_report(
+        client.post("/walker/update_profile", json={"display_name": "Alice"})
+    );
     assert cleared["ok"] == True;
     assert cleared["bundle"]["profile"]["location"] == "";
     assert cleared["bundle"]["profile"]["github"] == "";
@@ -315,7 +349,9 @@ test "update_profile validates and stores standard fields" {
 test "profile editor can clear a bio without losing other fields" {
     client = make_client();
     login_as(client, "bio_editor", "secret123");
-    client.post("/walker/setup_profile", json={"username": "bio_editor", "bio": "Original"});
+    client.post(
+        "/walker/setup_profile", json={"username": "bio_editor", "bio": "Original"}
+    );
     result = first_report(
         client.post(
             "/walker/update_profile",
@@ -349,7 +385,8 @@ test "posts comments and channel posts use the same account quota before mutatio
         name='quota-test', description='', creator_username='quota_user'
     );
     with patch(
-        create_tweet.__module__ + '.posting_limit', return_value=PostingDenied('Wait', 10)
+        create_tweet.__module__ + '.posting_limit',
+        return_value=PostingDenied('Wait', 10),
     ) as quota {
         denied = (await (root spawn create_tweet(content='blocked'))).reports[0];
         assert isinstance(denied, PostingDenied);
@@ -358,7 +395,9 @@ test "posts comments and channel posts use the same account quota before mutatio
         await (root spawn add_comment(tweet_id=jid(tweet), content='blocked comment'));
         assert not tweet.comments;
         await (
-            root spawn create_channel_tweet(channel_id=jid(channel), content='blocked channel post')
+            root spawn create_channel_tweet(
+                channel_id=jid(channel), content='blocked channel post'
+            )
         );
         assert not [channel ->:ChannelPost:-> [?:Tweet]];
         assert quota.call_count == 3;
@@ -369,7 +408,9 @@ test "posts comments and channel posts use the same account quota before mutatio
 }
 
 test "daily quota denies after burst check and database failures deny posting" {
-    with patch(posting_limit.__module__ + '.consume_limit', side_effect=[0, 123]) as quota {
+    with patch(
+        posting_limit.__module__ + '.consume_limit', side_effect=[0, 123]
+    ) as quota {
         denied = posting_limit('account');
         assert denied is not None;
         assert denied.retry_after_seconds == 123;
@@ -433,5 +474,6 @@ test "the desk never asks an old question twice, however many posts follow" {
     later = desk_asks(desk, help, tweets);
     assert [a.question for a in later] == ["what is a node?"];
     assert "t1" not in desk.recent_keys, "keys older than the scan window are dropped";
-    assert desk_asks(desk, help, tweets) == [], "an aged-out key must not become new again";
+    assert desk_asks(desk, help, tweets)
+        == [], "an aged-out key must not become new again";
 }

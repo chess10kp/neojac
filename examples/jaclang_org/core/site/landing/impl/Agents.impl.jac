@@ -4,7 +4,9 @@ impl Agents -> JsxElement {
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
                     <Badge variant="outline" className="mb-4">For AI agents</Badge>
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
                             Designed for humans and AI to build together
                         </h2>
                     <p className="mt-4 text-balance text-lg text-muted-foreground">
@@ -25,12 +27,15 @@ impl Agents -> JsxElement {
                                     a first prompt that genuinely works
                                 </span>
                         </div>
-                        <div className="pt-5 pb-5 pl-5 pr-5 font-mono text-sm leading-relaxed">
+                        <div
+                            className="pt-5 pb-5 pl-5 pr-5 font-mono text-sm leading-relaxed"
+                        >
                             {
                                 for (i, ln) in enumerate(_PROMPT_LINES) {
-                                    <div key={str(i)} className="whitespace-pre-wrap text-white/85">
-                                        {ln}
-                                    </div>
+                                    <div
+                                        key={str(i)}
+                                        className="whitespace-pre-wrap text-white/85"
+                                    >{ln}</div>
                                 }
                             }
                         </div>

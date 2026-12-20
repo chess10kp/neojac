@@ -71,7 +71,9 @@ impl SqliteStore.shapes -> dict[str, str] {
 impl SqliteStore.of_type(type_name: str) -> list[Row] {
     out = [
         row_of(r)
-        for r in self.db.execute(f"select {COLUMNS} from rows where type = ?", (type_name,))
+        for r in self.db.execute(
+            f"select {COLUMNS} from rows where type = ?", (type_name,)
+        )
     ];
     return out;
 }
@@ -86,7 +88,9 @@ impl SqliteStore.rows(ids: list[str]) -> list[Row] {
             some = ids[k:k + 500];
             k += 500;
             marks = ", ".join(["?" for _ in some]);
-            for r in db.execute(f"select {COLUMNS} from rows where id in ({marks})", tuple(some)) {
+            for r in db.execute(
+                f"select {COLUMNS} from rows where id in ({marks})", tuple(some)
+            ) {
                 out.append(row_of(r));
             }
         }
@@ -100,8 +104,9 @@ impl SqliteStore.edges(id: str) -> list[Row] {
     out = [
         row_of(r)
         for r in self.db.execute(
-            f"select {COLUMNS} from rows where kind = 'e' and src = ? union all select {COLUMNS} "
-            f"from rows where kind = 'e' and dst = ? and src != dst order by ord",
+            f"select {COLUMNS} from rows where kind = 'e' and src = ? union all select "
+            f"{COLUMNS} from rows where kind = 'e' and dst = ? and src != dst order by "
+            f"ord",
             (id, id),
         )
     ];
@@ -127,7 +132,10 @@ impl SqliteStore.since(mark: int) -> Changed | None {
                 f"select {COLUMNS} from rows where mark > ? order by mark, ord", (mark,)
             )
         ];
-        out.gone = [str(r[0]) for r in db.execute("select id from gone where mark > ?", (mark,))];
+        out.gone = [
+            str(r[0])
+            for r in db.execute("select id from gone where mark > ?", (mark,))
+        ];
         return out;
     } finally {
         db.rollback();
@@ -162,8 +170,8 @@ impl SqliteStore.write(w: Writing) -> int {
                 continue;
             }
             done = db.execute(
-                "update rows set data = ?, version = version + 1, mark = ? where id = ? and "
-                "version = ?",
+                "update rows set data = ?, version = version + 1, mark = ? where id = "
+                "? and version = ?",
                 (r.data, mark, r.id, r.version),
             );
             if done.rowcount != 1 {
@@ -173,7 +181,9 @@ impl SqliteStore.write(w: Writing) -> int {
         for r in w.gone {
             was = "";
             at = -1;
-            for still in db.execute("select type, version from rows where id = ?", (r.id,)) {
+            for still in db.execute(
+                "select type, version from rows where id = ?", (r.id,)
+            ) {
                 was = str(still[0]);
                 at = int(still[1]);
             }

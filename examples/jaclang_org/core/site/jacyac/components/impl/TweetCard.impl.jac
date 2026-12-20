@@ -44,7 +44,9 @@ impl TweetCard(
     display_name = handle_of(raw_name);
     initial = initial_of(display_name);
 
-    diff_ms = Date.now() - new(Date, tweet.created_at).getTime() if tweet.created_at else 0;
+    diff_ms = Date.now() - new(Date, tweet.created_at).getTime()
+        if tweet.created_at
+        else 0;
     diff_min = int(diff_ms / 60000);
     diff_hr = int(diff_min / 60);
     diff_day = int(diff_hr / 24);
@@ -57,7 +59,11 @@ impl TweetCard(
                     else (
                         str(diff_hr) + "h"
                             if diff_day < 1
-                            else (str(diff_day) + "d" if diff_day < 30 else tweet.created_at[0:10])
+                            else (
+                                str(diff_day) + "d"
+                                    if diff_day < 30
+                                    else tweet.created_at[0:10]
+                            )
                     )
             )
     )
@@ -84,7 +90,9 @@ impl TweetCard(
                     className="font-display font-bold text-foreground truncate hover:underline"
                     onClick={lambda { onViewProfile(tweet.author_username) }}
                 >{display_name}</button>
-                <span className="text-muted-foreground truncate">{"@" + display_name}</span>
+                <span className="text-muted-foreground truncate">
+                    {"@" + display_name}
+                </span>
                 <span className="text-muted-foreground">·</span>
                 <span className="text-muted-foreground">{date_str}</span>
                 {
@@ -100,7 +108,8 @@ impl TweetCard(
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>Delete post?</AlertDialogTitle>
+                                        <AlertDialogTitle
+                                        >Delete post?</AlertDialogTitle>
                                         <AlertDialogDescription>
                                         This can't be undone and it will be removed from your profile and the feed.
                                     </AlertDialogDescription>
@@ -136,7 +145,9 @@ impl TweetCard(
                                 <MessageCircle size={16} />
                                 {
                                     if comment_count > 0 {
-                                        <span className="text-xs">{str(comment_count)}</span>
+                                        <span className="text-xs">
+                                            {str(comment_count)}
+                                        </span>
                                     }
                                 }
                             </Button>
@@ -162,21 +173,30 @@ impl TweetCard(
                                 className={cn("h-8 gap-1.5 rounded-full px-2 hover:bg-like/10 hover:text-like", "text-like" if is_liked else "text-muted-foreground")}
                                 onClick={lambda { onLike(jid(tweet)) }}
                             >
-                                <Heart size={16} fill={"currentColor" if is_liked else "none"} />
+                                <Heart
+                                    size={16}
+                                    fill={"currentColor" if is_liked else "none"}
+                                />
                                 {
                                     if like_count > 0 {
-                                        <span className="text-xs">{str(like_count)}</span>
+                                        <span className="text-xs">
+                                            {str(like_count)}
+                                        </span>
                                     }
                                 }
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent>{"Unlike" if is_liked else "Like"}</TooltipContent>
+                        <TooltipContent>
+                            {"Unlike" if is_liked else "Like"}
+                        </TooltipContent>
                     </Tooltip>
                 </div>
             </TooltipProvider>
             {
                 if showComments {
-                    <div className="mt-3 flex flex-col gap-3 border-t border-border pt-3">
+                    <div
+                        className="mt-3 flex flex-col gap-3 border-t border-border pt-3"
+                    >
                         {
                             for c in tweet.comments {
                                 <div className="flex gap-2" key={c["created_at"]}>
@@ -189,13 +209,15 @@ impl TweetCard(
                                             {initial_of(handle_of(c["username"]))}
                                         </AvatarFallback>
                                     </Avatar>
-                                    <div className="rounded-2xl rounded-tl-sm bg-muted px-3 py-1.5">
-                                        <div className="text-xs font-semibold text-foreground">
-                                            {handle_of(c["username"])}
-                                        </div>
-                                        <div className="text-sm text-foreground/90 break-words">
-                                            <RichText text={c["content"]} />
-                                        </div>
+                                    <div
+                                        className="rounded-2xl rounded-tl-sm bg-muted px-3 py-1.5"
+                                    >
+                                        <div
+                                            className="text-xs font-semibold text-foreground"
+                                        >{handle_of(c["username"])}</div>
+                                        <div
+                                            className="text-sm text-foreground/90 break-words"
+                                        ><RichText text={c["content"]} /></div>
                                     </div>
                                 </div>
                             }

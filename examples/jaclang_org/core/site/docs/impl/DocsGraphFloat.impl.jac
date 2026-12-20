@@ -73,8 +73,10 @@ impl DocsGraphFloat(
                     dot.setAttribute("cy", str(pt.y as float));
                     box: any = boxRef.current;
                     if box {
-                        box.scrollTop = (pt.y as float) - (box.clientHeight as float) / 2.0;
-                        box.scrollLeft = (pt.x as float) - (box.clientWidth as float) / 2.0;
+                        box.scrollTop = (pt.y as float)
+                            - (box.clientHeight as float) / 2.0;
+                        box.scrollLeft = (pt.x as float)
+                            - (box.clientWidth as float) / 2.0;
                     }
                 }
                 cum += sl;
@@ -105,7 +107,9 @@ impl DocsGraphFloat(
     chain = _chain(m, cur_path);
     target_i = (chain[len(chain) - 1] as int) if len(chain) > 1 else -1;
     return <div>
-        <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        <p
+            className="mb-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground"
+        >
                 live graph
             </p>
         <div ref={boxRef} className="no-scrollbar max-h-[33vh] overflow-auto">
@@ -241,7 +245,13 @@ impl _push(n: TreeNode, depth: int, acc: dict[str, any], parent: int) {
     if n.kind == "page" {
         index[n.path] = i;
     }
-    edges.append({"i": i, "x1": up["x"] as float, "y1": up["y"] as float, "x2": x, "y2": y});
+    edges.append({
+        "i": i,
+        "x1": up["x"] as float,
+        "y1": up["y"] as float,
+        "x2": x,
+        "y2": y,
+    });
     if x + LABEL_W > (acc["w"] as float) {
         acc["w"] = x + LABEL_W;
     }
@@ -258,7 +268,13 @@ impl _first_page(n: TreeNode) -> str {
 }
 
 impl _model(tree: list[TreeNode], version: str) -> dict[str, any] {
-    acc: dict[str, any] = {"row": 1.0, "nodes": [], "edges": [], "index": {}, "w": 234.0};
+    acc: dict[str, any] = {
+        "row": 1.0,
+        "nodes": [],
+        "edges": [],
+        "index": {},
+        "w": 234.0,
+    };
     (acc["nodes"] as list[dict[str, any]]).append({
         "i": 0,
         "path": "",

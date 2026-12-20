@@ -6,7 +6,9 @@ impl run_node_space(
 ) {
     carried = runInThisContext("globalThis.__JAC_IN_PROCESS__ ??= {}");
     for sp in mine {
-        carried[sp] = lambda (path: str, text: str, caller: str, trusted: bool, *rest: any) -> any {
+        carried[sp] = lambda (
+            path: str, text: str, caller: str, trusted: bool, *rest: any
+        ) -> any {
             (status, reply) = port(path, text.encode("utf-8"), caller, trusted);
             return [status, reply.decode("utf-8")];
         };
@@ -24,14 +26,17 @@ impl run_node_space(
 
     carry_in_process(
         space,
-        lambda (path: str, body: bytes, caller: str, trusted: bool) -> tuple[int, bytes] {
+        lambda (
+            path: str, body: bytes, caller: str, trusted: bool
+        ) -> tuple[int, bytes] {
             if threading.get_ident() == home {
                 return ask(path, body, caller, trusted);
             }
             if not loop_serving() {
                 raise RuntimeError(
-                    f"node space '{space}' is called from the thread that started the program, and "
-                    f"this program serves nothing for another thread's call to wait on",
+                    f"node space '{space}' is called from the thread that started the "
+                    f"program, and this program serves nothing for another thread's "
+                    f"call to wait on",
                 );
             }
             got: list[tuple[int, bytes]] = [];

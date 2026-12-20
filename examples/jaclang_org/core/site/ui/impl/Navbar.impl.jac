@@ -17,7 +17,11 @@ impl Navbar -> JsxElement {
             className="mx-auto flex h-16 max-w-7xl items-center gap-6 pl-4 pr-4 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8"
         >
             <Link to="/" className="flex items-center gap-2.5">
-                <img src="/static/assets/jac-logo.svg" alt="Jac logo" className="size-8" />
+                <img
+                    src="/static/assets/jac-logo.svg"
+                    alt="Jac logo"
+                    className="size-8"
+                />
                 <span className="text-lg font-bold tracking-tight">Jac</span>
             </Link>
             <div className="ml-auto flex items-center gap-2">
@@ -41,7 +45,9 @@ impl Navbar -> JsxElement {
                                         to={item["to"]}
                                         className="flex flex-col items-start gap-0.5"
                                     >
-                                        <span className="text-sm font-medium">{item["label"]}</span>
+                                        <span className="text-sm font-medium">
+                                            {item["label"]}
+                                        </span>
                                         <span className="text-xs text-muted-foreground">
                                             {item["note"]}
                                         </span>
@@ -70,9 +76,17 @@ impl Navbar -> JsxElement {
                 >
                     {
                         if dark {
-                            <HugeiconsIcon icon={Sun01Icon} strokeWidth={2} className="size-4" />
+                            <HugeiconsIcon
+                                icon={Sun01Icon}
+                                strokeWidth={2}
+                                className="size-4"
+                            />
                         } else {
-                            <HugeiconsIcon icon={Moon01Icon} strokeWidth={2} className="size-4" />
+                            <HugeiconsIcon
+                                icon={Moon01Icon}
+                                strokeWidth={2}
+                                className="size-4"
+                            />
                         }
                     }
                 </button>
@@ -82,7 +96,13 @@ impl Navbar -> JsxElement {
                     rel="noreferrer"
                     title="GitHub"
                     className={buttonVariants().call(None, {"variant": "ghost", "size": "icon"})}
-                ><HugeiconsIcon icon={GithubIcon} strokeWidth={2} className="size-4" /></a>
+                >
+                    <HugeiconsIcon
+                        icon={GithubIcon}
+                        strokeWidth={2}
+                        className="size-4"
+                    />
+                </a>
                 <Link
                     to="/jacyac"
                     className={cn(buttonVariants().call(None, {"size": "sm"}), "hidden sm:inline-flex")}

@@ -28,9 +28,9 @@ impl Composer(
             <View style={styles.composerFooter}>
                 {
                     if len(value) > 0 {
-                        <Text style={styles.counterWarn if remaining < 20 else styles.counter}>
-                            {str(remaining)}
-                        </Text>
+                        <Text
+                            style={styles.counterWarn if remaining < 20 else styles.counter}
+                        >{str(remaining)}</Text>
                     }
                 }
                 <Pressable

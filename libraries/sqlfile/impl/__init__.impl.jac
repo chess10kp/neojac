@@ -1,6 +1,7 @@
 impl laid_out(db: any) -> tuple[int, int] {
     for r in db.execute(
-        "select user_version, (select count(*) from sqlite_master) from pragma_user_version"
+        "select user_version, (select count(*) from sqlite_master) from "
+        "pragma_user_version",
     ) {
         return (int(r[0]), int(r[1]));
     }
@@ -39,7 +40,9 @@ impl open_db(
     db.close();
     reads = f"(layout {version}; this one reads layout {format})";
     if version > format {
-        raise DataError(path=path, problem=f"is laid out as a newer neojac writes it {reads}");
+        raise DataError(
+            path=path, problem=f"is laid out as a newer neojac writes it {reads}"
+        );
     }
     steps: list[Upgrade] = [];
     for n in range(version, format) {
@@ -47,8 +50,8 @@ impl open_db(
         if len(step) != 1 {
             raise DataError(
                 path=path,
-                problem=f"is laid out as an older neojac wrote it, which this one can't upgrade "
-                    f"{reads}",
+                problem=f"is laid out as an older neojac wrote it, which this one "
+                    f"can't upgrade {reads}",
             );
         }
         steps.append(step[0]);
@@ -73,13 +76,14 @@ impl open_db(
         os.remove(kept);
         raise DataError(
             path=path,
-            problem=f"could not be upgraded {reads}, and is as it was: {type(e).__name__}: {e}",
+            problem=f"could not be upgraded {reads}, and is as it was: "
+                f"{type(e).__name__}: {e}",
         );
     }
     if host is not None {
         host.upgraded(
-            f"upgraded {os.path.basename(path)} from layout {version} to {format}; the file as it "
-            f"was is kept as {os.path.basename(kept)}",
+            f"upgraded {os.path.basename(path)} from layout {version} to {format}; the "
+            f"file as it was is kept as {os.path.basename(kept)}",
         );
     }
     return db;

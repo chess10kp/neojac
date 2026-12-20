@@ -5,7 +5,9 @@ impl begin_frame(r: int, g: int, b: int) {
     rlEnableDepthTest();
 }
 
-impl set_camera(px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float) {
+impl set_camera(
+    px: float, py: float, pz: float, yaw_deg: float, pitch_deg: float, aspect: float
+) {
     near = 0.05;
     far_plane = 400.0;
     top = near * 0.57735026;
@@ -65,7 +67,15 @@ impl _shade(c: int, pct: int) -> int {
 }
 
 impl draw_box(
-    cx: float, cy: float, cz: float, sx: float, sy: float, sz: float, r: int, g: int, b: int
+    cx: float,
+    cy: float,
+    cz: float,
+    sx: float,
+    sy: float,
+    sz: float,
+    r: int,
+    g: int,
+    b: int,
 ) {
     hx = sx * 0.5;
     hy = sy * 0.5;

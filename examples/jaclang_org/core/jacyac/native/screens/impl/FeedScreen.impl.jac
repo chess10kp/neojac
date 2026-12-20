@@ -40,9 +40,10 @@ impl FeedScreen(
             />
             {
                 if searchQuery {
-                    <Pressable accessibilityRole="button" onPress={lambda { onClearSearch() }}>
-                        <Icon name="close" size={16} color={C.muted} />
-                    </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={lambda { onClearSearch() }}
+                    ><Icon name="close" size={16} color={C.muted} /></Pressable>
                 }
             }
         </View>

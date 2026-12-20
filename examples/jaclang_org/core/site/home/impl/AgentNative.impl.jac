@@ -35,7 +35,14 @@ impl FnMini -> JsxElement {
             strokeWidth="1.2"
             markerEnd="url(#agArrow)"
         />
-        <circle cx="160" cy="48" r="26" fill="#ff6b35" fillOpacity="0.1" stroke="#ff6b35" />
+        <circle
+            cx="160"
+            cy="48"
+            r="26"
+            fill="#ff6b35"
+            fillOpacity="0.1"
+            stroke="#ff6b35"
+        />
         <text
             x="160"
             y="52"
@@ -83,7 +90,13 @@ impl FnMini -> JsxElement {
         >
                 URGENT
             </text>
-        <text x="160" y="92" textAnchor="middle" fontSize="10" fill="var(--muted-foreground)">
+        <text
+            x="160"
+            y="92"
+            textAnchor="middle"
+            fontSize="10"
+            fill="var(--muted-foreground)"
+        >
                 the signature is the prompt · the return type is the schema
             </text>
     </svg>;
@@ -110,25 +123,62 @@ impl ObjMini -> JsxElement {
         >
                 Concierge
             </text>
-        <text x="14" y="50" fontSize="10" fontFamily="monospace" fill="var(--muted-foreground)">
+        <text
+            x="14"
+            y="50"
+            fontSize="10"
+            fontFamily="monospace"
+            fill="var(--muted-foreground)"
+        >
                 has guest, bookings
             </text>
-        <text x="176" y="50" textAnchor="end" fontSize="9" fill="var(--muted-foreground)">
+        <text
+            x="176"
+            y="50"
+            textAnchor="end"
+            fontSize="9"
+            fill="var(--muted-foreground)"
+        >
                 context
             </text>
-        <text x="14" y="74" fontSize="10" fontFamily="monospace" fill="var(--foreground)">
+        <text
+            x="14"
+            y="74"
+            fontSize="10"
+            fontFamily="monospace"
+            fill="var(--foreground)"
+        >
                 def book()
             </text>
-        <text x="176" y="74" textAnchor="end" fontSize="9" fill="var(--muted-foreground)">
+        <text
+            x="176"
+            y="74"
+            textAnchor="end"
+            fontSize="9"
+            fill="var(--muted-foreground)"
+        >
                 tool
             </text>
         <text x="14" y="98" fontSize="10" fontFamily="monospace" fill="#ff6b35">
                 def help() by llm
             </text>
-        <text x="176" y="98" textAnchor="end" fontSize="9" fill="var(--muted-foreground)">
+        <text
+            x="176"
+            y="98"
+            textAnchor="end"
+            fontSize="9"
+            fill="var(--muted-foreground)"
+        >
                 goal
             </text>
-        <circle cx="270" cy="60" r="26" fill="#ff6b35" fillOpacity="0.1" stroke="#ff6b35" />
+        <circle
+            cx="270"
+            cy="60"
+            r="26"
+            fill="#ff6b35"
+            fillOpacity="0.1"
+            stroke="#ff6b35"
+        />
         <text
             x="270"
             y="64"
@@ -155,7 +205,13 @@ impl ObjMini -> JsxElement {
             strokeDasharray="3 3"
             markerEnd="url(#agArrow)"
         />
-        <text x="226" y="34" textAnchor="middle" fontSize="9" fill="var(--muted-foreground)">
+        <text
+            x="226"
+            y="34"
+            textAnchor="middle"
+            fontSize="9"
+            fill="var(--muted-foreground)"
+        >
                 calls book()
             </text>
     </svg>;
@@ -163,11 +219,26 @@ impl ObjMini -> JsxElement {
 
 impl WalkMini -> JsxElement {
     return <svg viewBox="0 0 320 110" className="w-full" aria-hidden="true">
-        <path d="M30,55 L140,18" stroke="var(--border)" strokeWidth="1.2" strokeDasharray="4 4" />
+        <path
+            d="M30,55 L140,18"
+            stroke="var(--border)"
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+        />
         <path d="M30,55 L140,55" stroke="#ff6b35" strokeWidth="1.6" />
-        <path d="M30,55 L140,92" stroke="var(--border)" strokeWidth="1.2" strokeDasharray="4 4" />
+        <path
+            d="M30,55 L140,92"
+            stroke="var(--border)"
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+        />
         <path d="M140,55 L260,55" stroke="#ff6b35" strokeWidth="1.6" />
-        <path d="M140,55 L260,92" stroke="var(--border)" strokeWidth="1.2" strokeDasharray="4 4" />
+        <path
+            d="M140,55 L260,92"
+            stroke="var(--border)"
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+        />
         <circle cx="30" cy="55" r="9" fill="var(--card)" stroke="var(--foreground)" />
         <circle cx="140" cy="18" r="8" fill="var(--card)" stroke="var(--border)" />
         <circle cx="140" cy="55" r="9" fill="var(--card)" stroke="#ff6b35" />
@@ -175,7 +246,11 @@ impl WalkMini -> JsxElement {
         <circle cx="260" cy="55" r="9" fill="var(--card)" stroke="#ff6b35" />
         <circle cx="260" cy="92" r="8" fill="var(--card)" stroke="var(--border)" />
         <circle r="5" fill="#ff6b35" className="g-walker">
-            <animateMotion dur="3.2s" repeatCount="indefinite" path="M30,55 L140,55 L260,55" />
+            <animateMotion
+                dur="3.2s"
+                repeatCount="indefinite"
+                path="M30,55 L140,55 L260,55"
+            />
         </circle>
     </svg>;
 }
@@ -197,7 +272,13 @@ impl WalkerDiagram -> JsxElement {
                 fill="var(--card)"
                 stroke="var(--border)"
             />
-            <text x="16" y="27" fontSize="12" fontFamily="monospace" fill="var(--muted-foreground)">
+            <text
+                x="16"
+                y="27"
+                fontSize="12"
+                fontFamily="monospace"
+                fill="var(--muted-foreground)"
+            >
                     Researcher(question=
                     <tspan fill="var(--foreground)">
                         "How long does a refund take?"
@@ -332,7 +413,13 @@ impl WalkerDiagram -> JsxElement {
             <text x="808" y="203" fontSize="11" fontFamily="monospace" fill="#ff6b35">
                     report
                 </text>
-            <text x="808" y="225" fontSize="12" fontFamily="monospace" fill="var(--foreground)">
+            <text
+                x="808"
+                y="225"
+                fontSize="12"
+                fontFamily="monospace"
+                fill="var(--foreground)"
+            >
                     "5 to 7 business days"
                 </text>
             <circle r="7" fill="#ff6b35" className="g-walker">
@@ -353,10 +440,22 @@ impl WalkerDiagram -> JsxElement {
             ><tspan fill="#ff6b35">1 </tspan>
                     At root, pick 1 of 3
                 </text>
-            <text x="160" y="382" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="160"
+                y="382"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     the model reads the question and
                 </text>
-            <text x="160" y="398" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="160"
+                y="398"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     the edges, and chooses Billing
                 </text>
             <text
@@ -369,10 +468,22 @@ impl WalkerDiagram -> JsxElement {
             ><tspan fill="#ff6b35">2 </tspan>
                     At Billing, pick 1 of 3
                 </text>
-            <text x="440" y="382" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="440"
+                y="382"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     the same visit runs again, here,
                 </text>
-            <text x="440" y="398" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="440"
+                y="398"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     and chooses Refund policy
                 </text>
             <text
@@ -385,10 +496,22 @@ impl WalkerDiagram -> JsxElement {
             ><tspan fill="#ff6b35">3 </tspan>
                     Report from the data
                 </text>
-            <text x="760" y="382" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="760"
+                y="382"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     the walker answers where the
                 </text>
-            <text x="760" y="398" textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
+            <text
+                x="760"
+                y="398"
+                textAnchor="middle"
+                fontSize="11"
+                fill="var(--muted-foreground)"
+            >
                     answer lives, then returns it
                 </text>
         </svg>
@@ -439,7 +562,11 @@ impl AgentNative -> JsxElement {
                 ><path d="M0,0 L8,4 L0,8 z" fill="#ff6b35" /></marker>
             </defs>
         </svg>
-        <SectionHead num="03" kicker="Agents built in" title="Agents are a language abstraction." />
+        <SectionHead
+            num="03"
+            kicker="Agents built in"
+            title="Agents are a language abstraction."
+        />
         <div className="mt-14 flex flex-col gap-14 sm:mt-16">
             <Rung
                 num="a"

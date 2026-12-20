@@ -83,7 +83,10 @@ impl ClawScreen -> JsxElement {
     return <ScrollView style={styles.body} contentContainerStyle={styles.scrollBody}>
         <View style={styles.chipRow}>
             {
-                for (key, label) in [("tutorials", "Tutorials"), ("ninjaclaw", "Activity")] {
+                for (key, label) in [
+                    ("tutorials", "Tutorials"),
+                    ("ninjaclaw", "Activity"),
+                ] {
                     <Pressable
                         accessibilityRole="button"
                         accessibilityState={{"selected": section == key}}
@@ -109,13 +112,17 @@ impl ClawScreen -> JsxElement {
                     >
                         <Icon name="back" size={16} color={C.text} />
                         <Text style={styles.backLabel}>
-                            {"All tutorials" if section == "tutorials" else "All activity"}
+                            {"All tutorials"
+                                if section == "tutorials"
+                                else "All activity"}
                         </Text>
                     </Pressable>
                     {
                         if section == "tutorials" and model.tutorial {
                             <View style={styles.detailHead}>
-                                <Text style={styles.profileName}>{model.tutorial.card.title}</Text>
+                                <Text style={styles.profileName}>
+                                    {model.tutorial.card.title}
+                                </Text>
                                 <Text style={styles.sectionHint}>
                                     {model.tutorial.card.summary}
                                 </Text>
@@ -132,11 +139,15 @@ impl ClawScreen -> JsxElement {
                         } elif section == "ninjaclaw" and model.job {
                             <View style={styles.detailHead}>
                                 <View style={styles.badge}>
-                                    <Text style={styles.badgeText}>{outcome_label(model.job)}</Text>
+                                    <Text style={styles.badgeText}>
+                                        {outcome_label(model.job)}
+                                    </Text>
                                 </View>
                                 <Text style={styles.cardText}>
                                     {model.job.question
-                                        or "(" + (model.job.detail or "not shown") + ")"}
+                                        or "("
+                                            + (model.job.detail or "not shown")
+                                            + ")"}
                                 </Text>
                                 {
                                     if model.job.reply {
@@ -147,9 +158,10 @@ impl ClawScreen -> JsxElement {
                                 }
                                 {
                                     for (i, st) in enumerate(model.job.steps) {
-                                        <Text style={styles.channelMetaText} key={str(i)}>
-                                            {st.phase + " · " + st.text}
-                                        </Text>
+                                        <Text
+                                            style={styles.channelMetaText}
+                                            key={str(i)}
+                                        >{st.phase + " · " + st.text}</Text>
                                     }
                                 }
                             </View>
@@ -178,18 +190,24 @@ impl ClawScreen -> JsxElement {
                                     onPress={lambda { focus = t.slug; }}
                                 >
                                     <View style={styles.channelBody}>
-                                        <Text style={styles.channelName}>{t.title}</Text>
-                                        <Text style={styles.channelDesc} numberOfLines={2}>
-                                            {t.summary}
+                                        <Text style={styles.channelName}>
+                                            {t.title}
                                         </Text>
+                                        <Text
+                                            style={styles.channelDesc}
+                                            numberOfLines={2}
+                                        >{t.summary}</Text>
                                         <Text style={styles.channelMetaText}>
                                             {(
                                                 "stale"
                                                     if t.status == "stale"
-                                                    else "verified on jac " + t.verified_version
+                                                    else "verified on jac "
+                                                        + t.verified_version
                                             )
                                                 + " · "
-                                                + count_label(t.answered, "asker", "askers")}
+                                                + count_label(
+                                                    t.answered, "asker", "askers"
+                                                )}
                                         </Text>
                                     </View>
                                 </Pressable>
@@ -210,8 +228,8 @@ impl ClawScreen -> JsxElement {
                                 </View>
                                 <Text style={styles.sectionHint}>
                                     {a.detail
-                                        or "Mention @ninjaclaw or post in #help with a Jac "
-                                            "question."}
+                                        or "Mention @ninjaclaw or post in #help with a "
+                                            "Jac question."}
                                 </Text>
                                 {
                                     if a.current {
@@ -239,13 +257,24 @@ impl ClawScreen -> JsxElement {
                                 >
                                     <View style={styles.channelBody}>
                                         <View style={styles.badge}>
-                                            <Text style={styles.badgeText}>{outcome_label(j)}</Text>
+                                            <Text style={styles.badgeText}>
+                                                {outcome_label(j)}
+                                            </Text>
                                         </View>
-                                        <Text style={styles.channelDesc} numberOfLines={2}>
-                                            {j.question or "(" + (j.detail or "not shown") + ")"}
+                                        <Text
+                                            style={styles.channelDesc}
+                                            numberOfLines={2}
+                                        >
+                                            {j.question
+                                                or "("
+                                                    + (j.detail or "not shown")
+                                                    + ")"}
                                         </Text>
                                         <Text style={styles.channelMetaText}>
-                                            {"@" + handle_of(j.asker) + " · " + j.source}
+                                            {"@"
+                                                + handle_of(j.asker)
+                                                + " · "
+                                                + j.source}
                                         </Text>
                                     </View>
                                 </Pressable>

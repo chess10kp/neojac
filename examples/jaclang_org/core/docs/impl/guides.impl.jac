@@ -103,7 +103,9 @@ impl _nav_walk(items: list[any], trail: list[str], pages: list[NavPage]) {
         title = str(item.get("title", "")).strip();
         if "page" in item {
             pages.append(
-                NavPage(page=str(item["page"]), title=title, order=len(pages), section=trail)
+                NavPage(
+                    page=str(item["page"]), title=title, order=len(pages), section=trail
+                ),
             );
         } elif "items" in item {
             _nav_walk(item["items"], trail + [title], pages);

@@ -69,7 +69,9 @@ impl Chore.ack(run_id: str) {
     }
 }
 
-impl sweep_items(tutorials: list[tuple[str, str, str, str, str]], version: str) -> list[SweepItem] {
+impl sweep_items(
+    tutorials: list[tuple[str, str, str, str, str]], version: str
+) -> list[SweepItem] {
     items: list[SweepItem] = [];
     for (slug, body, status, verified, checked) in tutorials {
         if status == "removed" or checked == version {
@@ -88,9 +90,17 @@ impl sweep(items: list[SweepItem], note: Callable) -> dict[str, list[BlockView]]
     for (i, item) in enumerate(items) {
         note(
             "sweep",
-            "re-verifying " + item.slug + " (" + str(i + 1) + " of " + str(len(items)) + ")",
+            "re-verifying "
+                + item.slug
+                + " ("
+                + str(i + 1)
+                + " of "
+                + str(len(items))
+                + ")",
         );
-        results[item.slug] = verify_markdown(item.body, lambda (p: str, t: str) { None });
+        results[item.slug] = verify_markdown(
+            item.body, lambda (p: str, t: str) { None }
+        );
     }
     return results;
 }

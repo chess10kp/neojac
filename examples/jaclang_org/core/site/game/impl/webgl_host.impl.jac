@@ -110,7 +110,8 @@ impl _boot(sh: Shim, session: int) {
 }
 
 impl run_game(
-    canvas: HTMLCanvasElement, on_tick: Callable[[int, float, int, int], None] | None = None
+    canvas: HTMLCanvasElement,
+    on_tick: Callable[[int, float, int, int], None] | None = None,
 ) -> Callable[[], None] {
     if _shim is None {
         _shim = Shim(canvas=canvas);

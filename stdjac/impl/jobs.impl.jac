@@ -1,5 +1,6 @@
 impl job(f: Callable) {
-    comptime assert len(params(f)) == 2, "a job's function takes its input and a note(phase, text)";
+    comptime assert len(params(f))
+        == 2, "a job's function takes its input and a note(phase, text)";
     note(f, "job", None);
 }
 
@@ -134,11 +135,19 @@ impl ran_job -> bool {
     return False;
 }
 
-impl run_space_job(owner: str, name: str, input: any, note: Callable[[str, str], None]) -> any {
+impl run_space_job(
+    owner: str, name: str, input: any, note: Callable[[str, str], None]
+) -> any {
     for h in plan().hosted {
         runs = space_host(h.host).job if h.space == owner else None;
         if runs is not None {
-            runner: Callable[[str, str, str, any, Callable[[str, str], None]], any] = runs;
+            runner: Callable[[
+                str,
+                str,
+                str,
+                any,
+                Callable[[str, str], None],
+            ], any] = runs;
             return runner(owner, space_code(owner), name, input, note);
         }
     }

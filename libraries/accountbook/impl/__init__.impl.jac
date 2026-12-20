@@ -103,15 +103,23 @@ impl AccountsAuth.asks(headers: dict[str, str]) -> SignIn {
             return SignIn(session=self.external("local", now, now));
         }
         return SignIn(
-            fields=[SignInField(name="name", label="Your name", choices=self.externals("local"))],
+            fields=[
+                SignInField(
+                    name="name", label="Your name", choices=self.externals("local")
+                ),
+            ],
             actions=[SignInAction(name="local", label="Continue", needs=["name"])],
         );
     }
-    actions = [SignInAction(name="login", label="Sign in", needs=["username", "password"])];
+    actions = [
+        SignInAction(name="login", label="Sign in", needs=["username", "password"]),
+    ];
     if self.registration {
         actions.append(
             SignInAction(
-                name="register", label="Create account", needs=["username", "email", "password"]
+                name="register",
+                label="Create account",
+                needs=["username", "email", "password"],
             ),
         );
     }
@@ -125,7 +133,8 @@ impl AccountsAuth.asks(headers: dict[str, str]) -> SignIn {
         fields=[
             SignInField(name="username", label="Username"),
             SignInField(
-                name="email", label="Email" if self.needs_address() else "Email (optional)"
+                name="email",
+                label="Email" if self.needs_address() else "Email (optional)",
             ),
             SignInField(name="password", label="Password", secret=True),
         ],
@@ -147,7 +156,9 @@ impl AccountsAuth.github_back -> str {
 }
 
 impl AccountsAuth.google_offered -> bool {
-    return self.google_client != "" and self.google_client_secret != "" and self.origin != "";
+    return self.google_client != ""
+        and self.google_client_secret != ""
+        and self.origin != "";
 }
 
 impl AccountsAuth.google_back -> str {
@@ -159,7 +170,9 @@ impl AccountsAuth.away_mark(way: str, expires: int, verifier: str) -> str {
     return hmac.new(self.kept().away_key(), said, hashlib.sha256).hexdigest();
 }
 
-impl AccountsAuth.away(way: str, label: str, place: str, query: dict[str, str]) -> SignInAction {
+impl AccountsAuth.away(
+    way: str, label: str, place: str, query: dict[str, str]
+) -> SignInAction {
     verifier = secrets.token_urlsafe(48);
     expires = int(time.time()) + AWAY_SECONDS;
     query["state"] = str(expires) + "." + self.away_mark(way, expires, verifier);
@@ -168,7 +181,10 @@ impl AccountsAuth.away(way: str, label: str, place: str, query: dict[str, str]) 
     ).decode("ascii").rstrip("=");
     query["code_challenge_method"] = "S256";
     return SignInAction(
-        name=way, label=label, redirect=place + "?" + urlencode(query), keeps={"verifier": verifier}
+        name=way,
+        label=label,
+        redirect=place + "?" + urlencode(query),
+        keeps={"verifier": verifier},
     );
 }
 
@@ -181,7 +197,9 @@ impl AccountsAuth.came_back(way: str, service: str, given: dict[str, str]) -> st
     if dot == ""
         or not expires_said.isdigit()
         or verifier == ""
-        or not hmac.compare_digest(mark, self.away_mark(way, int(expires_said), verifier))
+        or not hmac.compare_digest(
+            mark, self.away_mark(way, int(expires_said), verifier)
+        )
     {
         raise Rejected(detail="this sign-in was not begun here: try again");
     }
@@ -198,7 +216,10 @@ impl AccountsAuth.github_action -> SignInAction {
         query["redirect_uri"] = back;
     }
     return self.away(
-        "github", "Continue with GitHub", self.github.rstrip("/") + "/login/oauth/authorize", query
+        "github",
+        "Continue with GitHub",
+        self.github.rstrip("/") + "/login/oauth/authorize",
+        query,
     );
 }
 
@@ -278,7 +299,9 @@ impl AccountsAuth.google_answer(given: dict[str, str]) -> Session {
             raise Rejected(detail="Google did not accept the sign-in");
         }
         said: any = json.loads(
-            base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)).decode("utf-8")
+            base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)).decode(
+                "utf-8"
+            ),
         );
     } except HTTPError {
         raise Rejected(detail="Google did not accept the sign-in");
@@ -318,7 +341,9 @@ impl AccountsAuth.answer(action: str, given: dict[str, str], client: str) -> Ses
         return s;
     }
     if action == "login" {
-        retry = self.tried("login", "client " + client, self.login_per_client, self.limit_seconds);
+        retry = self.tried(
+            "login", "client " + client, self.login_per_client, self.limit_seconds
+        );
         if retry == 0 {
             retry = self.tried(
                 "login",
@@ -328,7 +353,9 @@ impl AccountsAuth.answer(action: str, given: dict[str, str], client: str) -> Ses
             );
         }
     } elif action == "register" and self.registration {
-        retry = self.tried("register", client, self.register_per_client, self.limit_seconds);
+        retry = self.tried(
+            "register", client, self.register_per_client, self.limit_seconds
+        );
     } elif action == "register" {
         raise Rejected(detail=CLOSED);
     } elif action == "github" and self.github_offered() {
@@ -387,7 +414,8 @@ impl AccountsAuth.device_answer(headers: dict[str, str], code: str, allow: bool)
     said = "".join([c for c in code.upper() if c in DEVICE_LETTERS]);
     if not self.kept().decide(said, who if allow else "", time.time()) {
         raise Rejected(
-            detail="no program is waiting with that code: check it, or begin again from the program"
+            detail="no program is waiting with that code: check it, or begin again "
+                "from the program",
         );
     }
 }
@@ -395,7 +423,9 @@ impl AccountsAuth.device_answer(headers: dict[str, str], code: str, allow: bool)
 impl AccountsAuth.device_session(secret: str) -> Session | None {
     found = self.kept().collect(token_key(secret), time.time());
     if found is None {
-        raise Rejected(detail="this sign-in waited too long, or was never begun: begin again");
+        raise Rejected(
+            detail="this sign-in waited too long, or was never begun: begin again"
+        );
     }
     (answered, user) = found;
     if not answered {
@@ -478,8 +508,8 @@ impl AccountsAuth.mail_link(user: str, email: str, purpose: str) {
         self.mailed().send_mail(
             email,
             f"Check your address at {place}",
-            f"Follow this link within a day to check that this address is yours, for the account "
-            f"{user} at {site}:\n\n"
+            f"Follow this link within a day to check that this address is yours, for "
+            f"the account {user} at {site}:\n\n"
             f"{link}\n\n"
             f"If you made no such account, do nothing.\n",
         );
@@ -487,8 +517,8 @@ impl AccountsAuth.mail_link(user: str, email: str, purpose: str) {
         self.mailed().send_mail(
             email,
             f"Set a new password at {place}",
-            f"Follow this link within an hour to set a new password for the account {user} at "
-            f"{site}:\n\n"
+            f"Follow this link within an hour to set a new password for the account "
+            f"{user} at {site}:\n\n"
             f"{link}\n\n"
             f"If you did not ask for one, do nothing: the password stays as it is.\n",
         );
@@ -513,8 +543,8 @@ impl AccountsAuth.mail_check(headers: dict[str, str], address: str) {
     }
     if ":" in who {
         raise Rejected(
-            detail="this account is one another service vouches for, and has no address to check "
-                "here",
+            detail="this account is one another service vouches for, and has no "
+                "address to check here",
         );
     }
     retry = self.tried("mail", "user " + who, MAIL_PER_USER, LIMIT_SECONDS);
@@ -568,7 +598,9 @@ impl AccountsAuth.forgot(name: str, client: str) {
     }
     user = found[0];
     email = self.kept().address(user)[0];
-    if email == "" or self.tried("mail", "user " + user, MAIL_PER_USER, LIMIT_SECONDS) > 0 {
+    if email == ""
+        or self.tried("mail", "user " + user, MAIL_PER_USER, LIMIT_SECONDS) > 0
+    {
         return;
     }
     self.mail_link(user, email, "reset");
@@ -609,12 +641,16 @@ impl AccountsAuth.external(provider: str, external_id: str, name: str = "") -> S
         or external_id == ""
         or len(external_id) > 256
     {
-        raise Rejected(detail="an external identity is a provider's name and its ID for the user");
+        raise Rejected(
+            detail="an external identity is a provider's name and its ID for the user"
+        );
     }
     if not self.registration and self.kept().known(provider, external_id) == "" {
         raise Rejected(detail=CLOSED);
     }
-    user = self.kept().identity(provider, external_id, provider + ":" + external_id, time.time());
+    user = self.kept().identity(
+        provider, external_id, provider + ":" + external_id, time.time()
+    );
     return Session(user=user, token=self.token_for(user), name=name);
 }
 
@@ -622,7 +658,9 @@ impl AccountsAuth.externals(provider: str) -> list[str] {
     return self.kept().identities(provider);
 }
 
-impl asked_json(url: str, headers: dict[str, str], body: bytes | None = None) -> dict[str, any] {
+impl asked_json(
+    url: str, headers: dict[str, str], body: bytes | None = None
+) -> dict[str, any] {
     req = urllib.request.Request(url, data=body, headers=headers);
     with urllib.request.urlopen(req, timeout=SERVICE_SECONDS) as r {
         got: any = json.loads(r.read().decode("utf-8"));

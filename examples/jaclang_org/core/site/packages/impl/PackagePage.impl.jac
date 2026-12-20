@@ -1,8 +1,13 @@
-impl PackageVersions(name: str, versions: list[PackageVersion], current: str) -> JsxElement {
+impl PackageVersions(
+    name: str, versions: list[PackageVersion], current: str
+) -> JsxElement {
     return <ul className="flex flex-col divide-y divide-border/60">
         {
             for v in versions {
-                <li key={v.version} className="flex flex-wrap items-center gap-3 pt-3 pb-3">
+                <li
+                    key={v.version}
+                    className="flex flex-wrap items-center gap-3 pt-3 pb-3"
+                >
                     <Link
                         to={"/packages/" + name + "/" + v.version}
                         className={"font-mono text-sm hover:text-primary " + ("font-semibold text-primary" if v.version == current else "")}
@@ -12,7 +17,9 @@ impl PackageVersions(name: str, versions: list[PackageVersion], current: str) ->
                             <Badge variant="destructive">yanked</Badge>
                         }
                     }
-                    <span className="text-xs text-muted-foreground">{v.published[:10]}</span>
+                    <span className="text-xs text-muted-foreground">
+                        {v.published[:10]}
+                    </span>
                     {
                         if v.jac_version {
                             <span className="font-mono text-xs text-muted-foreground">
@@ -30,7 +37,11 @@ impl PackageDeps(version: PackageVersion | None) -> JsxElement {
     if version is None {
         return <span></span>;
     }
-    groups = [["Jac packages", version.deps], ["PyPI", version.pypi], ["npm", version.npm]];
+    groups = [
+        ["Jac packages", version.deps],
+        ["PyPI", version.pypi],
+        ["npm", version.npm],
+    ];
     return <div className="flex flex-col gap-4">
         {
             for g in groups {
@@ -61,7 +72,9 @@ impl PackagePage(name: str, detail: PackageDetail | None, loading: bool) -> JsxE
     }
 
     if loading or detail is None {
-        return <p role="status" className="text-muted-foreground">{"Loading " + name + "…"}</p>;
+        return <p role="status" className="text-muted-foreground">
+            {"Loading " + name + "…"}
+        </p>;
     }
     if not detail.found or detail.summary is None {
         return <div>
@@ -125,7 +138,10 @@ impl PackagePage(name: str, detail: PackageDetail | None, loading: bool) -> JsxE
         </header>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
             <div className="min-w-0">
-                <nav className="mb-6 flex gap-2 border-b border-border/60" role="tablist">
+                <nav
+                    className="mb-6 flex gap-2 border-b border-border/60"
+                    role="tablist"
+                >
                     {
                         for t in TABS {
                             <button

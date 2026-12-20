@@ -1,6 +1,10 @@
 impl kept_of(r: any) -> Kept {
     return Kept(
-        id=str(r[0]), size=int(r[1]), ctype=str(r[2]), made=float(r[3]), whole=int(r[4]) != 0
+        id=str(r[0]),
+        size=int(r[1]),
+        ctype=str(r[2]),
+        made=float(r[3]),
+        whole=int(r[4]) != 0,
     );
 }
 
@@ -72,7 +76,8 @@ impl LocalFiles.append(id: str, offset: int, piece: bytes) -> int {
         }
         size = offset + len(piece);
         self.db.execute(
-            "update files set size = ? where id = ? and size = ? and whole = 0", (size, id, offset)
+            "update files set size = ? where id = ? and size = ? and whole = 0",
+            (size, id, offset),
         );
         self.db.commit();
         return size;

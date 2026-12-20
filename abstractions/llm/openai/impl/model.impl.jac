@@ -13,14 +13,20 @@ impl api_messages(m: Message, pdf_part: str) -> list[dict[str, any]] {
             calls.append({
                 "id": p.id,
                 "type": "function",
-                "function": {"name": p.name, "arguments": p.input if p.input != "" else "{}"},
+                "function": {
+                    "name": p.name,
+                    "arguments": p.input if p.input != "" else "{}",
+                },
             });
         } elif p.kind == PartKind.TOOL_RESULT {
             out.append({"role": "tool", "tool_call_id": p.id, "content": p.text});
         } elif p.kind == PartKind.KEPT {
             kept[p.id] = json.loads(p.text);
         } elif p.kind == PartKind.MEDIA {
-            url = "data:" + p.ctype + ";base64," + base64.b64encode(p.data).decode("ascii");
+            url = "data:"
+                + p.ctype
+                + ";base64,"
+                + base64.b64encode(p.data).decode("ascii");
             shows = True;
             if p.ctype == "application/pdf" and pdf_part == "file" {
                 content.append({
@@ -71,7 +77,9 @@ impl reply_message(m: dict[str, any]) -> Message {
         if c.get("extra_content", None) {
             out.parts.append(
                 Part(
-                    kind=PartKind.KEPT, id=str(c.get("id", "")), text=json.dumps(c["extra_content"])
+                    kind=PartKind.KEPT,
+                    id=str(c.get("id", "")),
+                    text=json.dumps(c["extra_content"]),
                 ),
             );
         }
@@ -170,7 +178,9 @@ impl OpenAI.open(host: dyn Host) {
     self.given_key = host.secret(self.key);
     if self.pdf_part != "file" and self.pdf_part != "image_url" {
         raise ByError(
-            "[llm.openai] pdf_part is 'file' or 'image_url', not '" + self.pdf_part + "'"
+            "[llm.openai] pdf_part is 'file' or 'image_url', not '"
+                + self.pdf_part
+                + "'",
         );
     }
     for (model, rate) in self.rates.items() {
@@ -180,8 +190,8 @@ impl OpenAI.open(host: dyn Host) {
                     + model
                     + "' is given "
                     + str(len(rate))
-                    + " numbers, and a rate is four: dollars per million tokens of input, of "
-                        "output, read from the cache and written to it",
+                    + " numbers, and a rate is four: dollars per million tokens of "
+                        "input, of output, read from the cache and written to it",
             );
         }
     }
@@ -189,7 +199,10 @@ impl OpenAI.open(host: dyn Host) {
 
 impl OpenAI.post(body: dict[str, any]) -> any {
     data = json.dumps(body).encode("utf-8");
-    headers: dict[str, str] = {"content-type": "application/json", "user-agent": "neojac"};
+    headers: dict[str, str] = {
+        "content-type": "application/json",
+        "user-agent": "neojac",
+    };
     if self.given_key != "" {
         headers["authorization"] = "Bearer " + self.given_key;
     }
@@ -208,7 +221,10 @@ impl OpenAI.post(body: dict[str, any]) -> any {
                 or attempt >= self.retries
             {
                 raise ByError(
-                    "the model's API answered " + str(e.code) + ": " + e.read().decode("utf-8")
+                    "the model's API answered "
+                        + str(e.code)
+                        + ": "
+                        + e.read().decode("utf-8"),
                 );
             }
         } except OSError as e {
@@ -245,7 +261,9 @@ impl OpenAI.read_events(r: any) -> Iterator[ByEvent] {
         chunk: dict[str, any] = json.loads(data);
         if "error" in chunk {
             failed: any = chunk["error"];
-            said: any = failed.get("message", failed) if isinstance(failed, dict) else failed;
+            said: any = failed.get("message", failed)
+                if isinstance(failed, dict)
+                else failed;
             raise ByError("the model's API failed: " + str(said));
         }
         if chunk.get("model", "") {
@@ -315,7 +333,9 @@ impl OpenAI.read_events(r: any) -> Iterator[ByEvent] {
 impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
     asked = request.model or self.model;
     system = request.system;
-    wrapped = strict_result(request.result_schema) if request.result_schema is not None else None;
+    wrapped = strict_result(request.result_schema)
+        if request.result_schema is not None
+        else None;
     if wrapped is None and not request.live {
         system += " Reply with only a JSON value, with no other text.";
     }
@@ -341,7 +361,11 @@ impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
         body["tools"] = [
             {
                 "type": "function",
-                "function": {"name": t.name, "description": t.doc, "parameters": t.schema},
+                "function": {
+                    "name": t.name,
+                    "description": t.doc,
+                    "parameters": t.schema,
+                },
             }
             for t in request.tools
         ];
@@ -386,10 +410,14 @@ impl OpenAI.ask(request: ModelRequest) -> Iterator[ByEvent] {
             }
         }
     }
-    stop = stop_of(str(choice.get("finish_reason", "") or ""), bool(message.get("refusal", None)));
+    stop = stop_of(
+        str(choice.get("finish_reason", "") or ""), bool(message.get("refusal", None))
+    );
     used = usage_of(reply, asked);
     used.cost = cost_of(used, self.rates, asked);
-    yield ByEvent(kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used));
+    yield ByEvent(
+        kind=ByEventKind.DONE, value=ModelReply(message=said, stop=stop, usage=used)
+    );
 }
 
 impl OpenAI.reads -> Reads {

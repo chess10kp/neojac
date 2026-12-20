@@ -90,7 +90,9 @@ impl useJacYac -> JacYacState {
             if not valid_post(content) {
                 return False;
             }
-            result = await (root spawn add_comment(tweet_id=tweetId, content=content.strip()));
+            result = await (
+                root spawn add_comment(tweet_id=tweetId, content=content.strip())
+            );
             made = result.reports[0] if result.reports else None;
             if made and made.denied {
                 bridgeMessage = made.denied.message;
@@ -154,7 +156,9 @@ impl useJacYac -> JacYacState {
                 myProfile = outcome.bundle;
                 editingProfile = False;
                 profilesResult = await (root spawn get_all_profiles());
-                allProfiles = profilesResult.reports[0] if profilesResult.reports else [];
+                allProfiles = profilesResult.reports[0]
+                    if profilesResult.reports
+                    else [];
             } else {
                 profileError = outcome.error
                     if outcome and outcome.error
@@ -249,7 +253,9 @@ impl useJacYac -> JacYacState {
             if tab == "profile" {
                 total_activity = sum([
                     len(t.likes) + len(t.comments)
-                    for t in (myProfile.tweets if myProfile and myProfile.tweets else [])
+                    for t in (
+                        myProfile.tweets if myProfile and myProfile.tweets else []
+                    )
                 ]);
                 __setLocalStorage("lx_activity_total", str(total_activity));
                 notifCount = 0;
@@ -279,7 +285,11 @@ impl useJacYac -> JacYacState {
             if not name.strip() {
                 return;
             }
-            await (root spawn create_channel(name=name.strip(), description=description.strip()));
+            await (
+                root spawn create_channel(
+                    name=name.strip(), description=description.strip()
+                )
+            );
             result = await (root spawn get_channels());
             channels = result.reports[0] if result.reports else [];
         } except RemoteError as e {
@@ -294,7 +304,9 @@ impl useJacYac -> JacYacState {
             result = await (root spawn get_channels());
             channels = result.reports[0] if result.reports else [];
             if selectedChannel and jid(selectedChannel.channel) == channelId {
-                detailResult = await (root spawn get_channel_detail(channel_id=channelId));
+                detailResult = await (
+                    root spawn get_channel_detail(channel_id=channelId)
+                );
                 detail = detailResult.reports[0] if detailResult.reports else None;
                 if detail {
                     selectedChannel = detail;
@@ -313,7 +325,9 @@ impl useJacYac -> JacYacState {
             result = await (root spawn get_channels());
             channels = result.reports[0] if result.reports else [];
             if selectedChannel and jid(selectedChannel.channel) == channelId {
-                detailResult = await (root spawn get_channel_detail(channel_id=channelId));
+                detailResult = await (
+                    root spawn get_channel_detail(channel_id=channelId)
+                );
                 detail = detailResult.reports[0] if detailResult.reports else None;
                 if detail {
                     selectedChannel = detail;
@@ -438,7 +452,9 @@ impl useJacYac -> JacYacState {
             if outcome.ok and outcome.bundle {
                 myProfile = outcome.bundle;
                 profilesResult = await (root spawn get_all_profiles());
-                allProfiles = profilesResult.reports[0] if profilesResult.reports else [];
+                allProfiles = profilesResult.reports[0]
+                    if profilesResult.reports
+                    else [];
             } else {
                 profileError = outcome.error or "Could not save that photo";
             }
