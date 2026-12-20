@@ -37,6 +37,16 @@ graph import {
     }
     native ++> markup { El, tok_accent, col, el, text, on_press }
     markup_tree ++> markup { Node, parse_markup }
-    native ++> surface { Badge, Button, Color, El, KitHandle, PaletteSeed, oklch }
+    native ++> surface {
+        Badge,
+        Button,
+        Color,
+        El,
+        KitHandle,
+        PaletteSeed,
+        Slider,
+        oklch,
+        slider_on_change_tx,
+    }
     native ++> __init__ { El, col, el, text, on_press }
 }

@@ -1,4 +1,3 @@
-use super::*;
 use rune_kit::{Kit, PaletteFocus, PaletteSeed};
 
 /// A Rune `Kit` that Jac can hold. The neojac compiler fails on any struct with 64 or more public
@@ -30,7 +29,8 @@ impl KitHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rune_kit::{Badge, Button};
+    use crate::{layout_finite, press, slider_on_change_tx, switch_on_toggle_tx};
+    use rune_kit::{Badge, Button, Slider, Switch};
 
     #[test]
     fn a_theme_builds_widgets_in_both_modes() {
@@ -49,5 +49,23 @@ mod tests {
             format!("{:?}", KitHandle::neutral(true).kit().c.page)
         );
     }
-}
 
+    #[test]
+    fn a_generated_adapter_runs_the_handler_with_its_arguments() {
+        let handle = KitHandle::neutral(false);
+        let slider = slider_on_change_tx(Slider::new("vol", 0.2), |value, done| if value.is_finite() && done { 5 } else { 4 });
+        let report = press(slider.build(handle.kit()), "vol");
+        assert!(report.contains("first=5"), "{report}");
+    }
+
+    #[test]
+    fn a_generated_adapter_without_arguments_runs_on_every_press() {
+        let handle = KitHandle::neutral(true);
+        let count = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = count.clone();
+        let switch = switch_on_toggle_tx(Switch::new(false), move || { seen.set(seen.get() + 1); seen.get() });
+        let report = press(switch.build(handle.kit()).key("sw"), "sw");
+        assert!(report.ends_with("first=1 second=2"), "{report}");
+        assert_eq!(count.get(), 2);
+    }
+}

@@ -45,10 +45,30 @@ the crate has its own `col`. To refresh it after a Rune bump, from `native/`:
 ```sh
 RUSTC_BOOTSTRAP=1 RUSTDOCFLAGS="-Z unstable-options --output-format json" neojac cargo doc --lib --keep-going
 python3 scripts/gen_rune_exports.py --doc target/doc          # add --check to only compare
+neojac cargo check --release --lib                            # the exports must hold in a release build
 ```
 
 The first command documents the crate and everything it depends on with the features of its manifest. The generator
 reads the JSON of Rune's internal crates too, because Rune re-exports whole modules of them with globs.
+
+The JSON comes from a debug build, so the release check catches an item Rune builds only in debug. Add its
+module to `DEBUG_ONLY` in the generator (`rewind` is there today).
+
+### Handlers
+
+Rune's builders take handlers generic over the application state, such as
+`Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx))`, and Jac cannot bind a method with a type
+parameter of its own. The generator also writes `native/src/callbacks.rs`: one adapter per such method, with
+the state fixed to this crate's `App`, named `<type>_<method>`:
+
+```jac
+slider = slider_on_change_tx(Slider.new("vol", 0.2), lambda (value: f32, done: bool) -> int { return 1; });
+```
+
+The Jac function gets the handler's arguments without the state and the transaction, and returns an int, as
+`on_press` handlers do: it is recorded as the answer, and 1 means "handled" where Rune asks for a bool. Only
+arguments Jac can take are passed (numbers, bool, strings, Options of those and exported Rune types), so a
+handler with any other argument has no adapter.
 
 Known limit: the compiler fails on a struct with 64 or more public fields (jaseci-labs/neojac#348),
 and Rune's `Kit` holds one (its `Palette` has 68), so Jac cannot name `Kit` or `Palette`. `KitHandle` holds

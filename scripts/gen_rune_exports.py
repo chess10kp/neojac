@@ -1,4 +1,4 @@
-"""Write libraries/rune_api/native/src/exports.rs from Rune's rustdoc JSON.
+"""Write libraries/rune_api/native/src/exports.rs and callbacks.rs from Rune's rustdoc JSON.
 
 The Rune API Jac can reach is every public struct, enum, union, trait, function, constant, static and
 type alias that a public path names in `rune`, and in `rune_kit` (which is `rune-kit-core`). Neojac binds a type
@@ -14,6 +14,13 @@ with the features of its manifest, so the JSON matches what the program builds. 
 re-exports whole modules of its internal crates with glob imports (pub use rune_shell::clipboard::*), which
 rustdoc's JSON cannot expand, so the generator follows each glob into that crate's own JSON; and a crate
 built alone with -p would take its own default features.
+
+Rune's builders take handlers generic over the application state, as in
+Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)), and Jac cannot bind a method that has a type
+parameter of its own. callbacks.rs fixes S to the crate's App: slider_on_change_tx(b, f) takes a Jac
+f(value, done) -> int and runs it through deliver(), as on_press does. Only arguments Jac can take are
+passed: numbers, bool, strings, Options of those and exported Rune types (cloned when Rune lends them).
+A handler with any other argument, or one that returns something other than () or bool, gets no adapter.
 """
 import argparse
 import json
@@ -34,7 +41,7 @@ def own_names():
     """Names the native crate's own sources already define or publicly re-export at its root."""
     names = set()
     for path in sorted((CRATE / "src").glob("*.rs")):
-        if path.name == "exports.rs":
+        if path.name in ("exports.rs", "callbacks.rs"):
             continue
         text = path.read_text()
         for match in re.finditer(r"^pub (?:unsafe )?(?:fn|struct|enum|const|type|static|trait|mod) ([A-Za-z0-9_]+)", text, re.M):
@@ -143,7 +150,8 @@ def alias_for(name, kind, prefix, module):
     return [f"{prefix}{name}", f"{prefix}{camel(module)}{name}"]
 
 
-def build(docs, crate_doc):
+def resolve(docs, crate_doc):
+    """Every exported item: (crate it is reached through, path, kind, canonical key, exported name)."""
     taken = own_names()
     rows = []
     for package, via, prefix in SOURCES:
@@ -151,7 +159,7 @@ def build(docs, crate_doc):
             rows.append((via, prefix, path, kind, key))
     # Root items first, then by path, so a bare name goes to the most prominent item.
     rows.sort(key=lambda r: (len(r[2]), r[0] != "rune", r[2]))
-    lines, used = [], set(taken)
+    out, used = [], set(taken)
     for via, prefix, path, kind, key in rows:
         name, module = path[-1], path[:-1]
         choice = None
@@ -165,9 +173,175 @@ def build(docs, crate_doc):
                 n += 1
             choice = f"{name}{n}"
         used.add(choice)
-        target = "::".join([via] + path)
-        lines.append(f"pub use {target}" + ("" if choice == name else f" as {choice}") + ";")
+        out.append((via, path, kind, key, choice))
+    return out
+
+
+def build(docs, crate_doc, adapters=()):
+    lines = [
+        f"pub use {'::'.join([via] + path)}" + ("" if choice == path[-1] else f" as {choice}") + ";"
+        for via, path, kind, key, choice in resolve(docs, crate_doc)
+    ]
+    lines += [f"pub use crate::callbacks::{name};" for name in adapters]
     return sorted(lines)
+
+
+PRIMITIVES = {"bool", "char", "f32", "f64", "i8", "i16", "i32", "i64", "isize", "u8", "u16", "u32", "u64", "usize"}
+
+
+def snake(name):
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
+
+
+class Definitions:
+    """Finds where an item is defined, by its canonical path, in the JSON of the crate that defines it."""
+
+    def __init__(self, crate_doc):
+        self.crate_doc, self.by_path = crate_doc, {}
+
+    def find(self, key):
+        crate = key.split("::")[0]
+        if key.startswith("local:"):
+            return None
+        doc = self.crate_doc(crate, False)
+        if doc is None:
+            return None
+        if crate not in self.by_path:
+            self.by_path[crate] = {"::".join(e["path"]): i for i, e in doc["paths"].items() if i in doc["index"]}
+        ident = self.by_path[crate].get(key)
+        return (doc, ident) if ident else None
+
+    def is_clone(self, key):
+        found = self.find(key)
+        if not found:
+            return False
+        doc, ident = found
+        inner = doc["index"][ident]["inner"]
+        kind = next(iter(inner))
+        impls = inner[kind].get("impls", []) if isinstance(inner[kind], dict) else []
+        return any((doc["index"].get(str(i), {}).get("inner", {}).get("impl", {}).get("trait") or {}).get("path") in ("Clone", "core::clone::Clone") for i in impls)
+
+
+def callbacks(docs, crate_doc, resolved):
+    """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name."""
+    defs = Definitions(crate_doc)
+    names = {key: (choice, kind) for via, path, kind, key, choice in resolved}
+    used = own_names() | {choice for _, _, _, _, choice in resolved}
+
+    def key_of(doc, ident):
+        entry = doc["paths"].get(str(ident))
+        return "::".join(entry["path"]) if entry else None
+
+    def named(doc, t):
+        """The exported name of a plain (non-generic) struct or enum type, if it has one."""
+        path = t.get("resolved_path")
+        if not path or path.get("args") and path["args"].get("angle_bracketed", {}).get("args"):
+            return None, None
+        key = key_of(doc, path["id"])
+        choice = names.get(key)
+        return (choice[0], key) if choice and choice[1] in ("struct", "enum") else (None, None)
+
+    def convert(doc, t):
+        """(the type Jac receives, how the Rust argument becomes it) or None."""
+        if t.get("primitive") in PRIMITIVES:
+            return t["primitive"], "{}"
+        ref = t.get("borrowed_ref")
+        if ref and not ref["is_mutable"]:
+            if ref["type"].get("primitive") == "str":
+                return "String", "{}.to_string()"
+            alias, key = named(doc, ref["type"])
+            if alias and defs.is_clone(key):
+                return alias, "{}.clone()"
+            return None
+        path = t.get("resolved_path")
+        if path and path["path"].split("::")[-1] == "Option":
+            args = path.get("args", {}).get("angle_bracketed", {}).get("args", [])
+            if len(args) == 1 and "type" in args[0]:
+                inner = args[0]["type"]
+                if inner.get("primitive") in PRIMITIVES:
+                    return f"Option<{inner['primitive']}>", "{}"
+                if (inner.get("borrowed_ref") or {}).get("type", {}).get("primitive") == "str" and not inner["borrowed_ref"]["is_mutable"]:
+                    return "Option<String>", "{}.map(str::to_string)"
+                alias, _ = named(doc, inner)
+                if alias:
+                    return f"Option<{alias}>", "{}"
+            return None
+        alias, _ = named(doc, t)
+        return (alias, "{}") if alias else None
+
+    def handler(doc, t):
+        """The handler's (arguments, takes a Tx, returns bool, must be Clone) when it is Fn(&mut S, ..)."""
+        bounds = [(b.get("trait_bound") or {}).get("trait") for b in t.get("impl_trait", [])]
+        extra = {tr["path"].split("::")[-1] for tr in bounds if tr} - {"Fn"}
+        if extra - {"Clone"}:
+            return None
+        for trait in bounds:
+            if not trait or trait["path"].split("::")[-1] != "Fn":
+                continue
+            args = (trait.get("args") or {}).get("parenthesized")
+            if not args or not args["inputs"]:
+                return None
+            first = args["inputs"][0].get("borrowed_ref")
+            if not first or not first["is_mutable"] or first["type"].get("generic") != "S":
+                return None
+            rest = args["inputs"][1:]
+            last = (rest[-1].get("borrowed_ref") or {}) if rest else {}
+            tx = bool(last.get("is_mutable")) and (last["type"].get("resolved_path") or {}).get("path", "").split("::")[-1] == "Tx"
+            if tx:
+                rest = rest[:-1]
+            output = args.get("output")
+            if output is not None and output.get("primitive") != "bool":
+                return None
+            converted = [convert(doc, a) for a in rest]
+            if any(c is None for c in converted):
+                return None
+            return converted, tx, output is not None, "Clone" in extra
+        return None
+
+    out = {}
+    for via, path, kind, key, choice in resolved:
+        if kind not in ("struct", "enum"):
+            continue
+        found = defs.find(key)
+        if not found:
+            continue
+        doc, ident = found
+        item = doc["index"][ident]["inner"][kind]
+        if item["generics"]["params"]:
+            continue
+        for impl_id in item.get("impls", []):
+            impl = doc["index"][str(impl_id)]["inner"]["impl"]
+            if impl.get("trait") or impl["generics"]["params"]:
+                continue
+            for fid in impl["items"]:
+                f = doc["index"][str(fid)]
+                fn = f["inner"].get("function")
+                if not fn or f.get("visibility") != "public" or hidden(f):
+                    continue
+                own = [p["name"] for p in fn["generics"]["params"] if "type" in p["kind"] and not p["kind"]["type"].get("is_synthetic")]
+                inputs, output = fn["sig"]["inputs"], fn["sig"]["output"]
+                if own != ["S"] or len(inputs) != 2 or inputs[0][0] != "self" or inputs[0][1].get("generic") != "Self":
+                    continue
+                if not output or (output.get("generic") != "Self" and (output.get("resolved_path") or {}).get("id") != int(ident)):
+                    continue
+                shape = handler(doc, inputs[1][1])
+                if not shape:
+                    continue
+                args, tx, returns, shared = shape
+                name = f"{snake(choice)}_{f['name']}"
+                if name in used or name in out:
+                    continue
+                params = [f"a{i}" for i in range(len(args))]
+                closure = ["app: &mut App"] + params + (["tx: &mut Tx"] if tx else [])
+                call = "f(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, params)) + ")"
+                body = f"deliver(app, {'Some(tx)' if tx else 'None'}, || {call})"
+                out[name] = (
+                    f"pub fn {name}(b: {choice}, f: impl Fn({', '.join(t for t, _ in args)}) -> i64 + 'static) -> {choice} {{\n"
+                    + ("    let f = std::rc::Rc::new(f);\n" if shared else "")
+                    + f"    b.{f['name']}(move |{', '.join(closure)}| {body if returns else '{ ' + body + '; }'})\n"
+                    "}\n"
+                )
+    return sorted(out.items())
 
 
 def main():
@@ -178,10 +352,12 @@ def main():
     docs = {package: json.loads((args.doc / f"{package}.json").read_text()) for package, _, _ in SOURCES}
     cache = {}
 
-    def crate_doc(name):
+    def crate_doc(name, required=True):
         if name not in cache:
             path = args.doc / f"{name}.json"
             if not path.exists():
+                if not required:
+                    return None
                 sys.exit(f"{path} is missing: run the cargo doc command in this file's docstring")
             cache[name] = json.loads(path.read_text())
         return cache[name]
@@ -191,15 +367,24 @@ def main():
         "// Every public item of rune and rune_kit, re-exported so Jac can import it.\n"
         "#![allow(unused_imports, deprecated)]\n"
     )
-    text = header + "\n".join(build(docs, crate_doc)) + "\n"
-    target = CRATE / "src" / "exports.rs"
+    adapters = callbacks(docs, crate_doc, resolve(docs, crate_doc))
+    files = {
+        "exports.rs": header + "\n".join(build(docs, crate_doc, [name for name, _ in adapters])) + "\n",
+        "callbacks.rs": (
+            "// Generated by scripts/gen_rune_exports.py from Rune's rustdoc JSON. Do not edit.\n"
+            "// Rune builder handlers with the state fixed to App, so Jac can pass a function.\n"
+            "#![allow(deprecated)]\nuse super::*;\n\n" + "\n".join(source for _, source in adapters)
+        ),
+    }
     if args.check:
-        if target.read_text() != text:
-            sys.exit("exports.rs is out of date: run scripts/gen_rune_exports.py")
-        print("exports.rs is up to date")
+        stale = [name for name, text in files.items() if (CRATE / "src" / name).read_text() != text]
+        if stale:
+            sys.exit(f"{', '.join(stale)} out of date: run scripts/gen_rune_exports.py")
+        print("exports.rs and callbacks.rs are up to date")
         return
-    target.write_text(text)
-    print(f"wrote {text.count("pub use")} exports")
+    for name, text in files.items():
+        (CRATE / "src" / name).write_text(text)
+    print(f"wrote {files['exports.rs'].count('pub use')} exports and {len(adapters)} handler adapters")
 
 
 if __name__ == "__main__":

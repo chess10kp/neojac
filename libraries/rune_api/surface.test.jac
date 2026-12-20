@@ -19,3 +19,17 @@ test "a handle comes from a palette" {
     );
     assert kit_button("Save", handle) is not None;
 }
+
+test "a Kit slider takes a Jac handler" {
+    seen: list[float] = [];
+    slider = kit_slider(
+        "vol",
+        0.2,
+        KitHandle.neutral(False),
+        lambda (value: f32, done: bool) -> int {
+            seen.append(value);
+            return 1;
+        },
+    );
+    assert slider is not None;
+}

@@ -107,5 +107,69 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(lines, sorted(lines))
 
 
+def handler_doc(methods):
+    """A crate "x" with one plain struct, Slider, whose inherent impl holds the given methods.
+
+    Each method is (name, handler bounds, handler inputs after &mut S, handler output)."""
+    S = {"generic": "S"}
+    tx = {"borrowed_ref": {"is_mutable": True, "type": {"resolved_path": {"path": "Tx", "id": 90, "args": None}}}}
+    index = {
+        "0": {"name": "x", "visibility": "public", "inner": {"module": {"items": [1]}}},
+        "1": {"name": "Slider", "visibility": "public", "inner": {"struct": {"generics": {"params": []}, "impls": [2]}}},
+    }
+    items = []
+    for n, (name, extra, inputs, output) in enumerate(methods):
+        ident = str(10 + n)
+        items.append(int(ident))
+        fn_trait = {"trait_bound": {"trait": {"path": "Fn", "args": {"parenthesized": {
+            "inputs": [{"borrowed_ref": {"is_mutable": True, "type": S}}] + [tx if i == "tx" else i for i in inputs],
+            "output": output}}}}}
+        bounds = [fn_trait] + [{"trait_bound": {"trait": {"path": e, "args": None}}} for e in extra]
+        index[ident] = {"name": name, "visibility": "public", "attrs": [], "inner": {"function": {
+            "generics": {"params": [{"name": "S", "kind": {"type": {"is_synthetic": False}}},
+                                    {"name": "impl Fn", "kind": {"type": {"is_synthetic": True}}}]},
+            "sig": {"inputs": [["self", {"generic": "Self"}], ["f", {"impl_trait": bounds}]], "output": {"generic": "Self"}}}}}
+    index["2"] = {"name": None, "visibility": "default", "inner": {"impl": {"trait": None, "generics": {"params": []}, "items": items}}}
+    paths = {"1": {"kind": "struct", "path": ["x", "Slider"]}}
+    return {"root": 0, "index": index, "paths": paths}
+
+
+class CallbackTests(unittest.TestCase):
+    F32 = {"primitive": "f32"}
+    STR = {"borrowed_ref": {"is_mutable": False, "type": {"primitive": "str"}}}
+
+    def adapters(self, methods):
+        data = handler_doc(methods)
+        resolved = [("rune", ["Slider"], "struct", "x::Slider", "Slider")]
+        return dict(gen.callbacks({}, lambda name, required=True: data if name == "x" else None, resolved))
+
+    def test_the_state_is_fixed_to_app_and_the_arguments_are_passed(self):
+        out = self.adapters([("on_change_tx", [], [self.F32, {"primitive": "bool"}, "tx"], None)])
+        self.assertEqual(
+            out["slider_on_change_tx"],
+            "pub fn slider_on_change_tx(b: Slider, f: impl Fn(f32, bool) -> i64 + 'static) -> Slider {\n"
+            "    b.on_change_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })\n"
+            "}\n",
+        )
+
+    def test_a_borrowed_string_becomes_an_owned_one_and_a_bool_answer_is_returned(self):
+        out = self.adapters([("on_key", [], [self.STR], {"primitive": "bool"})])
+        self.assertIn("f: impl Fn(String) -> i64", out["slider_on_key"])
+        self.assertIn("|app: &mut App, a0| deliver(app, None, || f(a0.to_string())))", out["slider_on_key"])
+
+    def test_a_handler_that_must_be_clone_shares_the_jac_function(self):
+        out = self.adapters([("on_close", ["Clone"], [], None)])
+        self.assertIn("    let f = std::rc::Rc::new(f);\n", out["slider_on_close"])
+
+    def test_a_handler_jac_cannot_take_gets_no_adapter(self):
+        generic = {"generic": "P"}
+        out = self.adapters([
+            ("on_drop", [], [generic], None),
+            ("on_send", ["Send"], [], None),
+            ("on_measure", [], [], self.F32),
+        ])
+        self.assertEqual(out, {})
+
+
 if __name__ == "__main__":
     unittest.main()

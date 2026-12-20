@@ -105,6 +105,7 @@ mod event_adapter;
 mod exports;
 mod foreign;
 mod kit_handle;
+mod callbacks;
 mod multiple_interests;
 #[cfg(target_os = "linux")]
 pub mod reactor;
@@ -823,14 +824,22 @@ fn acknowledge(app: &App, token: i64, revision: Option<&std::rc::Rc<std::cell::C
 /// Attaches a handler Rust keeps: `f` is a Jac closure and outlives this call.
 pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
     e.on_press(move |app: &mut App, tx: &mut Tx| {
-        if app.component_poll.is_some() && app.component_revision.get() <= 0 {
-            return;
-        }
-        app.received = f();
-        if app.component_poll.is_some() {
-            tx.wake_after(std::time::Duration::ZERO);
-        }
+        deliver(app, Some(tx), || f());
     })
+}
+
+/// Runs a Jac handler for a Rune event and records its answer in `received`. Nothing runs before
+/// the first revision is shown. A transaction, when the event has one, wakes the poll so Jac
+/// publishes the next revision. The answer 1 means "handled" where Rune asks for a bool.
+pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() -> i64) -> bool {
+    if app.component_poll.is_some() && app.component_revision.get() <= 0 {
+        return false;
+    }
+    app.received = call();
+    if let Some(tx) = tx.filter(|_| app.component_poll.is_some()) {
+        tx.wake_after(std::time::Duration::ZERO);
+    }
+    app.received == 1
 }
 
 /// A tree-owned handler with an observable final release for the WM gate.
