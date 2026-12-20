@@ -29,8 +29,11 @@ impl KitHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{layout_finite, press, slider_on_change_tx, switch_on_toggle_tx};
-    use rune_kit::{Badge, Button, Slider, Switch};
+    use crate::{
+        checkbox_on_toggle, checkbox_on_toggle_tx, layout_finite, press, radio_item_on_select,
+        segmented_control_on_pick, slider_on_change_tx, switch_on_toggle_tx,
+    };
+    use rune_kit::{Badge, Button, Checkbox, RadioItem, SegmentedControl, Slider, Switch};
 
     #[test]
     fn a_theme_builds_widgets_in_both_modes() {
@@ -67,5 +70,47 @@ mod tests {
         let report = press(switch.build(handle.kit()).key("sw"), "sw");
         assert!(report.ends_with("first=1 second=2"), "{report}");
         assert_eq!(count.get(), 2);
+    }
+
+    /// Presses `key` twice and returns the report and how often a no-argument handler ran.
+    fn presses(make: impl Fn(std::rc::Rc<std::cell::Cell<i64>>) -> rune::El, key: &str) -> (String, i64) {
+        let count = std::rc::Rc::new(std::cell::Cell::new(0));
+        let report = press(make(count.clone()).key(key), key);
+        (report, count.get())
+    }
+
+    #[test]
+    fn a_checkbox_adapter_runs_on_every_toggle() {
+        let kit = KitHandle::neutral(false);
+        let (report, n) = presses(|c| {
+            checkbox_on_toggle(Checkbox::new(false), move || { c.set(c.get() + 1); c.get() }).build(kit.kit())
+        }, "cb");
+        assert_eq!(n, 2, "{report}");
+        let (report, n) = presses(|c| {
+            checkbox_on_toggle_tx(Checkbox::new(false), move || { c.set(c.get() + 1); c.get() }).build(kit.kit())
+        }, "cb");
+        assert_eq!(n, 2, "{report}");
+    }
+
+    #[test]
+    fn a_radio_adapter_runs_the_handler() {
+        let kit = KitHandle::neutral(true);
+        let (report, n) = presses(|c| {
+            radio_item_on_select(RadioItem::new("A", false), move || { c.set(c.get() + 1); c.get() }).build(kit.kit())
+        }, "radio");
+        assert!(n >= 1, "{report}");
+    }
+
+    #[test]
+    fn a_segmented_adapter_passes_the_picked_index() {
+        let kit = KitHandle::neutral(false);
+        let seen = std::rc::Rc::new(std::cell::Cell::new(-1));
+        let out = seen.clone();
+        let control = segmented_control_on_pick(
+            SegmentedControl::new(&["a", "b", "c"], Some(0)),
+            move |i| { out.set(i as i64); 1 },
+        );
+        let report = press(control.build(kit.kit()).key("seg"), "seg");
+        assert_eq!(seen.get(), 1, "{report}");
     }
 }
