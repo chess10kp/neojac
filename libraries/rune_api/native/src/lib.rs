@@ -587,7 +587,7 @@ pub fn el() -> El {
 }
 
 pub fn text(content: impl Into<String>) -> El {
-    rune::el::text(content)
+    rune::el::text(content.into())
 }
 
 pub fn w_full(e: El) -> El {
@@ -603,7 +603,7 @@ pub fn gap(e: El, g: f64) -> El {
 }
 
 pub fn key(e: El, k: impl Into<String>) -> El {
-    e.key(k)
+    e.key(k.into())
 }
 
 pub fn label(e: El, l: impl Into<String>) -> El {
@@ -825,7 +825,7 @@ fn acknowledge(app: &App, token: i64, revision: Option<&std::rc::Rc<std::cell::C
 
 /// Attaches a handler Rust keeps: `f` is a Jac closure and outlives this call.
 pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
-    e.on_press_tx::<App>(move |app, tx| {
+    e.on_press(move |app: &mut App, tx: &mut Tx| {
         if app.component_poll.is_some() && app.component_revision.get() <= 0 {
             return;
         }
@@ -867,7 +867,7 @@ pub fn window_press_releases() -> i64 {
 
 pub fn window_press_probe(tree: El, fire: impl Fn() -> i64 + 'static) -> El {
     let callback = WindowPressProbe(Some(Box::new(fire)));
-    tree.on_press::<App>(move |app| { app.received = callback.fire(); })
+    tree.on_press(move |app: &mut App| { app.received = callback.fire(); })
 }
 
 /// Lays the tree out, presses the keyed element twice, and reports both runs.
@@ -1147,7 +1147,7 @@ fn window_init() -> App {
         .with(|pending| pending.borrow_mut().take())
         .expect("run_window installs a tree before the event loop starts");
     if let Some(callback) = WINDOW_HANDLER.with(|slot| slot.borrow_mut().take()) {
-        tree.tree = tree.tree.on_press::<App>(move |app| { app.received = callback.fire(); });
+        tree.tree = tree.tree.on_press(move |app: &mut App| { app.received = callback.fire(); });
     }
     let mut app = App { quit_after, component_poll, ..App::default() };
     tree.install(&mut app);

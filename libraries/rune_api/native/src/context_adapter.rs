@@ -109,7 +109,7 @@ mod component_context {
 
         pub fn pressable(&self, tree: El, handler: impl Fn() -> i64 + 'static) -> El {
             let owner = Rc::downgrade(&self.0);
-            tree.on_press_tx::<Root>(move |state, tx| {
+            tree.on_press(move |state: &mut Root, tx: &mut Tx| {
                 if !Weak::ptr_eq(&owner, &Rc::downgrade(&state.port)) {
                     return;
                 }

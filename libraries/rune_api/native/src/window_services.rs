@@ -2,7 +2,7 @@ use super::*;
 
 // generic state type and all Send closures on the Rust side.
 pub struct NativeAppHandle(rune::AppHandle<App>);
-pub struct NativeOverlay(rune::ConfiguredOverlay<App>);
+pub struct NativeOverlay(rune::OverlaySpec<App>);
 pub struct NativeOverlayHandle(rune::OverlayHandle<App>);
 
 impl NativeWindow {
@@ -131,7 +131,7 @@ impl NativeOverlay {
         self
     }
     pub fn has_size(&self, width: f32, height: f32) -> bool {
-        self.0.spec.size == (width, height)
+        self.0.size == (width, height)
     }
     pub fn has_placement(&self, placement: OverlayPlacement) -> bool {
         self.0.options.placement == Some(placement)

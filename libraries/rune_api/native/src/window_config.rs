@@ -20,9 +20,6 @@ impl NativeWindow {
     pub fn options(self, options: WindowOptions) -> Self {
         Self(self.0.options(options))
     }
-    pub fn configured_options(self, options: ConfiguredWindowOptions) -> Self {
-        Self(self.0.configured_options(options))
-    }
     pub fn chrome(self, chrome: Chrome) -> Self {
         Self(self.0.chrome(chrome))
     }
@@ -100,7 +97,7 @@ impl NativeWindow {
     }
 
     // Fields are public on Rune's WindowOptions. Update in place to preserve
-    // platform settings from configured_options, unlike a full options reset.
+    // platform settings, unlike a full options reset.
     pub fn position(mut self, x: i32, y: i32) -> Self {
         self.0.options.position = Some((x, y));
         self

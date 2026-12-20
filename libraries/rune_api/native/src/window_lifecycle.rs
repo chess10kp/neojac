@@ -131,7 +131,7 @@ mod owned_window_lifecycle {
 
     /// Close the window from an explicit confirmation, bypassing its close guard.
     pub fn lifecycle_confirm_close(element: El, callback: impl Fn() -> i64 + 'static) -> El {
-        element.on_press_tx::<LifecycleState>(move |_, tx| {
+        element.on_press(move |_: &mut LifecycleState, tx: &mut Tx| {
             callback();
             tx.close_window();
         })
