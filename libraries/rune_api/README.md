@@ -43,20 +43,20 @@ or `RuneKit`, then the module path: `rune_kit::Cell` is `RuneKitCell`, and `rune
 the crate has its own `col`. To refresh it after a Rune bump, from `native/`:
 
 ```sh
-RUSTC_BOOTSTRAP=1 neojac cargo rustdoc -p rune --lib -- -Z unstable-options --output-format json
-RUSTC_BOOTSTRAP=1 neojac cargo rustdoc -p rune-kit-core --lib -- -Z unstable-options --output-format json
+RUSTC_BOOTSTRAP=1 RUSTDOCFLAGS="-Z unstable-options --output-format json" neojac cargo doc --lib --keep-going
 python3 scripts/gen_rune_exports.py --doc target/doc          # add --check to only compare
 ```
 
-`scripts/test_gen_rune_exports.py` tests the generator in the repository check.
+The first command documents the crate and everything it depends on with the features of its manifest. The generator
+reads the JSON of Rune's internal crates too, because Rune re-exports whole modules of them with globs.
 
 Known limit: the compiler fails on a struct with 64 or more public fields (jaseci-labs/neojac#348),
 and Rune's `Kit` holds one (its `Palette` has 68), so Jac cannot name `Kit` or `Palette`. `KitHandle` holds
 a `Kit` in a private field and hands out `&Kit` to the builders, so widgets work without naming it:
 
 ```jac
-theme = KitHandle.neutral(False);
-el = Button.new("Save").build(theme.kit());
+handle = KitHandle.neutral(False);
+el = Button.new("Save").build(handle.kit());
 ```
 
 Remove `KitHandle` when the compiler can bind `Kit`.
