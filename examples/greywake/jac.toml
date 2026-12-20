@@ -3,6 +3,7 @@ name = "greywake"
 exclude = ["three/*", "physics/*"]
 
 [packages]
+webgpu = { path = "../../libraries/webgpu" }
 gameview = { path = "../../libraries/gameview" }
 
 [spaces.web]
@@ -13,4 +14,11 @@ plugin = "dom"
 
 [spaces.web.document]
 title = "Greywake"
+lang = "en"
+
+[spaces.tour.ui]
+plugin = "dom"
+
+[spaces.tour.document]
+title = "Beacon Sound · Greywake"
 lang = "en"

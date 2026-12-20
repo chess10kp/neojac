@@ -156,8 +156,9 @@ impl Helm.snapshot -> any {
         "checkpoints": len(p.saves),
         "stats": {
             "gpu": w.profile(),
+            "renderer": w.graphics,
             "triangles": r.render.triangles,
-            "draws": r.render.calls,
+            "draws": r.render.drawCalls,
             "geometry": r.memory.geometries,
             "samples": len(times),
             "history": self.samples,
@@ -172,14 +173,23 @@ impl Helm.snapshot -> any {
 impl Helm.compare(take: any) {
     w = self.world;
     if not take
-        or not w.items.has(take.selection)
-        or not self.valid_log(take.inputs)
+        or not w.items.has(getattr(take, "selection", None))
+        or not w.valid_pose(getattr(take, "camera", None))
+        or getattr(take, "layer", None) not in [
+            "Lit",
+            "Bounds",
+            "Wireframe",
+            "Physics",
+            "Streaming",
+        ]
+        or not isinstance(getattr(take, "isolated", None), bool)
+        or not self.valid_log(getattr(take, "inputs", None))
         or not self.valid_crew(getattr(take, "crew", None) or [])
-        or not (isinstance(take.tick, int) and take.tick == Math.floor(take.tick))
+        or not window.Number.isSafeInteger(getattr(take, "tick", None))
         or take.tick < 0
         or take.tick > len(take.inputs)
-        or not (isinstance(take.time, int) and take.time == Math.floor(take.time))
-        or not Array.isArray(take.size)
+        or not window.Number.isSafeInteger(getattr(take, "time", None))
+        or not Array.isArray(getattr(take, "size", None))
         or len(take.size) != 2
         or not all([
             (isinstance(v, int) and v == Math.floor(v)) and v > 0 and v <= 8192
@@ -239,7 +249,7 @@ impl Helm.compare(take: any) {
             "proposal": candidate,
             "capture": candidate["capture"],
             "triangles": w.renderer.info.render.triangles,
-            "draws": w.renderer.info.render.calls,
+            "draws": w.renderer.info.render.drawCalls,
             "target": w.trip.target(),
             "tick": w.trip.tick,
         };

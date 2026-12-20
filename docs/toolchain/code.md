@@ -622,6 +622,11 @@ The pressed button on the right of the top bar shows which workspace is open.
 
 ## Game Studio
 
+**Engine 0.5 Preview** supports native Vulkan games and WebGPU browser games.
+To try the same scene in both, open `examples/greywake` and switch between
+**beacon** for interactive flight and **passage** for the camera tour.
+The time trial runs as **greywake**. Each program runs only when you choose **Run**.
+
 Choose **Settings → Workspaces → Game Studio**. **Studio** appears beside **Code**.
 To start here each time, choose **Studio** in **Open projects in**. Switching
 Game Studio off returns that choice to Code. Opening Studio leaves the decision to run
@@ -629,12 +634,38 @@ a project to you.
 
 For a native scene, open `examples/perihelion` and choose **Studio → Run**.
 Select **Orbit** in the outliner to inspect the compute dispatch. **Accretion disk**
-reads the same storage binding to draw the particles. **World** shows the latest
-GPU time for each pass. **Builds** includes frame history and the driver number.
+reads the same storage binding to draw the particles. **World** names the costliest
+GPU pass in the latest sample. Open **Builds** for frame history, the driver number
+and all GPU pass times in render order. The longest bar fills the track and is
+highlighted. A zero is a measured value. **No timestamp** means the device
+did not report a duration for that pass.
 Choose **Polar** to look down on the disk. In **Playtest**, pause and step once
 to advance the orbits by 1/60 second. This scene has no recorded timeline.
 
-Open `examples/greywake` from a checkout and choose **Studio → Run**. It needs WebGL 2 and WebAssembly.
+In `examples/greywake`, choose **Studio → beacon → Run** for the native
+[Beacon Sound flight](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound).
+Pick **Channel** and pause in **Playtest** to inspect a wave. Choose
+**Fly the channel** to run the pilot, then click a split in **Gameplay**
+to rewind the flight. Capture a take, change the camera and choose
+**Compare with current** to reproduce the recorded view offscreen. In **World**,
+select **Lighting** to follow its sampled textures back to **Surface**.
+
+For the [Beacon Sound tour](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound-tour),
+choose **Studio → passage → Run**. The browser uses WebGPU to render
+the same coast and camera path. In **Sequence**, scrub to tick 420,
+inspect **Windward** and save a take. Move to the waterline at tick 120
+and compare the saved view. Saving or comparing an image accumulates
+four samples at a fixed camera pose, as in the native sequence export.
+While a take is open, the detail panel
+shows the selected object's saved properties. Choose **Return to live**
+to resume inspection at the waterline. Select **Mooring** at tick 45
+to inspect the buoy's velocity, spin and rotation. The native game runs
+the solver. The browser samples the recorded poses for the same ticks.
+
+For the time trial, choose **Studio → greywake → Run**. It needs WebGPU and WebAssembly
+on localhost or HTTPS. If the desktop webview lacks WebGPU, open the address from
+`neojac code` in a WebGPU browser. **Builds** identifies the adapter and tells you when
+the device lacks timestamp queries.
 Wait for **North Reach** to appear. The player steers a launch through three buoys to
 the harbor. The same running app stays open across all six screens.
 
@@ -645,7 +676,7 @@ the harbor. The same running app stays open across all six screens.
 | Gameplay | Select a checkpoint, see the next objective, or click a crossing time to rewind. **Open rules** shows the source. |
 | Sequence | Play the camera move, scrub to a tick or step one frame. Select a track to inspect its subject. Choose Wingbeat to watch joint angles change. |
 | Playtest | Use **Play** and steer with WASD or the arrow keys. **Harbor approach** runs the pilot from the start. Replay a run or step through its inputs. Playing manually after rewinding replaces the rest of that run. |
-| Builds | Read local build status, draw counts and sampled frame intervals. The 95th percentile and the graph use elapsed time between animation frames, including browser scheduling. The budget comes from the game's tick rate. Games with GPU timing support also report the 95th percentile of GPU render times. Open **CI runs** for the repository's workflow results. |
+| Builds | Read local build status, draw counts and sampled frame intervals. The **Frame interval p95** and the graph use time between frames, including browser scheduling. **Completion p95**, when supplied, measures the time from starting work on a frame through notification that the GPU queue has finished it. The budget comes from the game's tick rate. Games with GPU timing support also report the 95th percentile of GPU render times. Open **CI runs** for the repository's workflow results. |
 
 In Greywake, use **Physics** to see the collision shapes or **Streaming** to
 inspect terrain resolution as the camera moves. **Builds** lists the active
@@ -663,7 +694,9 @@ the draft and send it when ready. Use **Swarm** to follow several sessions. Movi
 camera yourself or choosing a control pauses automatic guidance for the current turn.
 
 Studio keeps the last eight takes in memory. Export a take before closing the page.
-Its JSON includes the image, scene data and recorded inputs. For an isolated change,
+Its JSON includes the image, scene data and any recorded inputs.
+A camera sequence can be imported without player inputs. Games with
+input replay require one input per recorded tick. For an isolated change,
 use **Worktree** in a Git project, run the same game there and **Import take**. Choose
 **Compare with current** to replay the saved inputs at the original tick, camera and
 resolution. Drag the split across the two images. Choose **Request changes** to draft a message with both images, or **Keep
@@ -671,7 +704,312 @@ proposal** to save the reproduced frame as a new local take when the game
 supports it. Keeping a take leaves files and branches unchanged.
 Use **Changes** to review the files. Removing a take only removes its local snapshot.
 
+### Sharing Jac shaders between Vulkan and WebGPU
+
+Use `shader(stage, kernel(f).code("portable"), ports)` from `engine.shader`
+to analyze the stage once. In a native build or asset cooker, call
+`program.wgsl()` for WGSL source or `program.binary()` for a SPIR-V module.
+Both have a `main` entry point. The shader interface in
+[Perihelion](https://github.com/jaseci-labs/neojac/blob/main/examples/perihelion/README.md)
+describes each port.
+
+Define scene setup against `engine.render.FramePlan`. Pass a `FrameGraph`
+for native rendering or a `WebGraph(width, height, depth=False)` to cook a
+browser scene on a little-endian build host. The latter needs no GPU.
+Call `pack()` after declaring the final draw. It returns a binary snapshot
+of the initial buffers, textures, page uploads, targets, indices, indirect
+draw records, programs and pass order. Per-frame uniform values are supplied
+by the player. Rebuild the pack after changing shaders or geometry.
+
+To draw into separate layers of one texture, name each layer.
+`plan.target(["Left", "Right"], 4, ["rgba8"], 512, 512, depth=True)`
+allocates one color array at slot 4 and independent depth attachments.
+Draw to `target="Left"` and `target="Right"`, then sample slot 4
+using a texture port with a scalar layer selector. Layer numbers follow
+the order of the names, starting at zero. Finish every layer before
+sampling. Array targets use one pass per layer and cannot use history.
+Keep the layer count within the device’s array texture limit on every
+target platform.
+
+To read the last frame in a shader, give a render target a separate
+range of texture slots. For example,
+`plan.target("Trail", 4, ["rgba16f"], width, height, previous=5)`
+lets the Trail pass sample slot 5 and later passes sample its new output
+at slot 4. Both backends swap images on the GPU after each submission.
+Each color attachment uses one slot in each range. Previous colors start
+at zero. Call `frame(values, reset_history=True)` on a camera cut or a
+replay restart to clear previous colors before drawing the next frame.
+
+All WebGPU resources use bind group zero. Use the same buffer contents and
+parameter keys across backends. The generated vertex stage converts the
+vertical clip coordinate so the same scene stays upright on both devices.
+
+| Binding | WebGPU resource |
+|---|---|
+| 0–3 | Storage buffers of tightly packed rows. A compute stage can write a buffer and a later vertex stage can read it directly. |
+| 4–259 | Textures. A virtual texture uses a 2D array and the following slot for the page table. |
+| 260–515 | Sampler for texture binding plus 256. |
+| 516 | A 128-byte uniform buffer. Word zero is the unsigned row count. Each scalar port occupies its numbered word as a 32-bit float. |
+
+For a PNG or JPEG texture, import `decode` from `engine.image`.
+Call `picture = decode(source, budget=67108864)` on the file bytes in
+the native game or web build step, then `gpu.texture(4, picture)` on
+either frame plan. The budget covers the decoded RGBA8 payload, here
+64 MiB, and defaults to 256 MiB. Allow extra working memory for decoding.
+The decoder preserves row order and returns straight alpha. Convert
+color assets to sRGB before importing. Use `srgb=False` on the texture
+for linear data such as material masks. For generated pixels, construct
+`Image(width, height, rgba)` from the same module. Use `picture.png()`
+to encode an sRGB preview.
+
+To sample several equal-sized images through one binding, pass a list
+of images to `gpu.texture`. Set `layer` on the texture port to the name
+of a scalar fragment input. Supply a constant integer index per triangle.
+Both renderers generate mip levels separately for each layer.
+
+The graph can name 256 textures. Each fragment or compute stage can sample up to
+16 distinct textures, counting a virtual texture as two. Reading the
+same image at several offsets or distinct coordinates costs one binding.
+A `fraction` port requires all reads from that slot to use the same
+coordinates and displacement. Vulkan uses descriptor
+set zero for storage buffers. Set one holds just that pass’s sampled
+images, in first-use order starting at zero. Studio displays the graph
+IDs on both backends.
+
+Bind a fixed scalar such as `reach: f32` with
+`Port("reach", "constant", values=[f32(0.6)])`. The value becomes part
+of the shader and consumes no uniform word. For a tensor constant,
+supply one value per component. Use a uniform for values that change
+between frames.
+
+For a dependent texture read, give the Jac fragment or compute kernel a
+`tensor[f32, _, 2]` output such as `projected`. Bind that parameter with
+`Port("projected", "coordinates")` and bind the image with
+`Port("reflection", "texture", 20, uv="projected")`. Write both components
+of `projected[i]` once before the first read of `reflection[i]`. They can
+depend on any earlier sample. These coordinates stay inside the shader.
+
+To sample a volume, render equal-height slices from top to bottom in
+a 2D color target with `linear=True`. Bind the image with
+`Port("volume", "texture", 20, uv="xyz", slices=64)` and supply
+`xyz` as a three-component input or a `coordinates` output. Write all
+three components before the first sample. The normalized depth runs from
+the first slice center at 0 to the last at 1. Samples blend adjacent
+slices and clamp within each slice, including at the top and bottom
+edges. The target height must be divisible by the slice count. Both
+fragment and compute stages sample level zero.
+
+A compute pass can read a finished render target and write a storage
+buffer for a later draw. Bind a two-dimensional texture and write its
+normalized coordinates in the kernel. Compute uses level zero for regular
+samples. Fragment sampling uses screen derivatives to choose a mip level.
+Array layer inputs and virtual page selection require a fragment stage.
+Keep draws to each target together. A dispatch ends the current render
+pass, so render into another target after the dispatch. Finish with a
+draw to the display.
+
+For repeated geometry, pass `instances=n` to `draw`. A vertex port with
+role `instance` reads one row per copy. A `storage` port reads one row
+per vertex. Both can share an allocation with the same row width and
+different `first` offsets. Direct draws may use indices. Visibility
+draws own the instance count and choose zero or one per batch.
+In Studio, select a draw to inspect the instance count and its bindings.
+
+To inspect a completed culling pass, call
+`graph.batch_counts("Camera visibility")` on a native frame graph or
+`await player.batch_counts("Camera visibility")` on WebGPU. Use the name
+of the compute pass. Each entry is the index count accepted by the GPU
+for that batch, zero when rejected. These counts precede section hiding
+and draw compaction. Read them when inspecting a frame. Reading back GPU
+commands every frame can stall playback. The requested memory counters
+cover the frame plan and exclude this temporary inspection readback.
+
+### Culling hidden geometry
+
+Set `occlusion=True` in `deferred` to test opaque batches against a
+hierarchical depth buffer. **Frustum visibility** selects candidates
+by distance, view and mesh detail. **Occluder depth** draws those candidates
+at the current pose, with the current jitter and hidden sections.
+**Depth 2x** through **Depth 128x** repeatedly take the farthest depth in
+each 2 × 2 region. Odd edges retain the final row and column. An empty
+pixel contributes the far plane.
+
+**Camera visibility** tests the projected bounding sphere against four
+neighboring cells at each of three scales. A batch is rejected if the
+cells cover its entire projected extent and even the farthest sample
+lies in front of the nearest point on the sphere, allowing for depth
+precision. Near-plane crossings, oversized bounds and uncertain coverage
+stay visible. Give moving geometry bounds that include its full travel.
+Shadow casters use independent views.
+
+This option reserves texture slots 67–74 and adds nine passes. Compare
+the two visibility counts and the combined GPU times for depth, culling
+and **Geometry** with the option off and on. For an open landscape the
+extra draw can cost more than the work it removes.
+
+### Dispatching a visibility kernel
+
+Dispatch enough workgroups to cover the rows, rounding up. The compute stage
+checks the last group against the count. A visibility kernel writes the instance
+count in the five-word indexed indirect draw record for each row.
+Create a batch set with `group = gpu.batches(bounds, sizes)` and pass it to
+`gpu.cull(name, group, program)` for each view. Views share the bounds,
+index range and named sections. Each has its own indirect command buffer,
+so a caster outside the camera can still cast a shadow. Streaming a section
+updates the shared bounds once and refreshes every view.
+
+### Playing a frame plan with WebGPU
+
+Run `neojac dev observatory` in Perihelion and open the local URL in a
+WebGPU browser. For Studio, run **observatory** and inspect the passes
+in **World**. In **Playtest**, pause, step one frame and try **Polar**.
+Open **Builds** to see the adapter, submitted draw calls, candidate
+triangles, buffers and frame time. GPU timing is optional. One measurement
+covers each compute dispatch or group of draws to a single render target.
+
+**Requested GPU memory** totals the buffers and textures allocated by
+the frame plan. In **Builds**, check **Buffer bytes** for geometry,
+uniforms, culling scratch and timing readback. **Texture bytes** includes
+every mip level, array layer, depth attachment and history image.
+Vulkan and WebGPU share one depth attachment across passes of the same
+width and height. Each pass clears it, and its contents expire at the end
+of that pass. To sample depth later, write it to a color attachment.
+Shared attachments and buffers count once. This is the requested payload size.
+It excludes the browser canvas, driver overhead, alignment, shader code
+and other costs the browser manages. Actual device residency can differ.
+
+On the **passage** tour, compare the frame interval, completion and GPU
+readings. If only the interval is high, check the display refresh rate and
+browser scheduling. Completion includes preparation, earlier work still
+in the queue and the browser’s callback delay. Display and compositor
+latency fall outside this measurement. GPU time adds the durations
+of measured passes. For frames with more than 2,048 timed passes,
+WebGPU combines results from multiple query sets in submission order.
+**Replay** starts a fresh sample window.
+Use `player.reset_timings()` to start a new GPU timing window in your
+own player. Late results from the previous window are discarded.
+
+For a prerecorded sequence, create a `gameview.SequenceClock` with the
+starting tick. Pass the animation frame timestamp in milliseconds and
+the recording rate to `clock.position(now, fps)`. The first call sets the
+time origin. Later calls return a fractional position in ticks. Clamp
+it to the final tick. Start a new clock when resuming or seeking. Pass
+the fraction through to the renderer even when the timeline shows the
+same tick twice. Simulation still advances in fixed steps.
+
+The **WebGPU limits** table in **Builds** compares the active **Device**
+with the **Adapter** ceiling reported by the browser. Check the texture
+edge and array layer limits before increasing atlas dimensions. The
+storage binding limit applies to one bound range. The buffer size limit
+applies to the whole allocation. The table shows exact bytes for limits
+that fall between whole MiB. Groups per axis limits a compute dispatch.
+
+**Pipeline setup** measures the time to prepare shader modules, pipelines
+and bindings when opening a frame plan. The module count covers distinct
+WGSL sources. Two passes can share a pipeline if they use the same shaders
+and render state, even with different targets or uniform values. The
+browser prepares independent pipelines concurrently before the first
+frame. Rebuild saved plans with `WebGraph.pack()` for the NJWB format.
+The packer stores identical binary chunks once and compresses the plan
+with DEFLATE. The browser needs `DecompressionStream`. The player checks
+the advertised size before allocating the output and verifies the length
+as it decodes. The default limit is 512 MiB of decoded plan data.
+Set `player.max_plan_bytes` before `open` to choose a different byte
+budget. Allow extra memory for the input, parsed objects and GPU resources.
+
+To embed the player in a browser space, declare the `webgpu` package
+and import `WebGPU` from it. Serve `WebGraph.pack()` as a binary file.
+If the scene is the same for every visitor, serve it from a dedicated
+native space. Import `WebScene` from `webgpu.serving`. Keep one
+`glob scene: WebScene = WebScene(cook);` where `cook()` returns the
+packed bytes. Return `scene.serve()` from the endpoint. The first
+request builds the plan. Concurrent visitors wait for the same file
+and later requests reuse its URL. Restart the server to publish a new
+version. Use this for a server that keeps files for its entire run.
+A graph [sweep](../apps/files.md#when-a-file-goes) can delete a file
+that only a global holds. Keep personalized scenes out of a shared cache.
+
+Pass a JSON-serializable dictionary to `pack(metadata=...)` for scene
+information such as track labels. Read it from `player.plan.metadata`
+after opening the plan.
+Construct `player = WebGPU(window, canvas)` and call `await player.open(data)`
+with the downloaded ArrayBuffer. The player sets the canvas resolution
+from the display target. Use CSS to fit the canvas to its container.
+Call `player.frame(values)` in the animation callback. Pass a set of
+section names as `hidden` to omit their indirect draws. The player
+records these draws as WebGPU render bundles at startup. Hiding a
+section skips its bundles in every pass, including shadow maps.
+The GPU selects visible clusters and detail levels. Within each section,
+a compute dispatch packs visible indices in their original order. Up to
+32 consecutive batches share one indirect draw. Views in separate render passes reuse the same temporary
+index and command buffers. Views drawn into one target need independent
+storage. Budget four bytes per candidate index and 20 bytes per group
+in each temporary buffer pair, plus eight bytes per group per view.
+**Pack** timings include index compaction before a render pass. **Draw calls** counts submitted
+groups, including empty groups. **Candidate triangles** describes the
+input before visibility testing. Use
+`player.tile(index, x, y, width, height, rgba, level, plane)` with an
+RGBA8 typed array to update a writable atlas before the next frame.
+Ordinary textures generate their mip chain at load time.
+
+To include a sequence, call `plan.keyframe(values, hidden)` for each
+tick before packing. Supply all shader parameters on each tick. To
+include a moving skeleton, call `skin.pose(plan, palette)` before
+each keyframe. Record the same storage ranges in the same order at
+every tick so the player can seek directly to any pose.
+
+Set `plan.linear_channels = {"eye_x", "eye_y", "eye_z"}` to interpolate
+the camera position. Set `plan.linear_slots = {3}` to blend the recorded
+storage updates to slot 3 component by component. Pick channels and
+slots that represent continuous values. Keep indices, flags and page
+addresses discrete. Packing rejects names and slots with no recorded
+values. Visibility, atlas pages and other discrete inputs use the
+nearest keyframe. Exact ticks always use the recorded data.
+
+For animated texture atlases, issue `plan.tile(...)` or update the
+virtual texture before the keyframe. Each keyframe records changes to
+the atlas and page table. The player stores complete versions of changed
+regions, up to 128 × 128 texels each, and restores only regions that
+changed between samples. Seeking backward works even after reusing a
+physical page for another tile. Size the pool for the resident set at
+one time. The packed file still holds the changes for the whole clip.
+
+In the browser, `player.length` counts keyframes. Use
+`(values, hidden) = player.sample(tick)` to apply storage and texture updates
+and get that tick’s parameters and hidden sections. Then call
+`player.frame(values, hidden, reset_history=cut)`. Set `cut` on a seek.
+A keyframe records the inputs you supplied. A simulation that advances
+its own GPU state still needs to replay from a known state.
+
+For a deferred camera, include `history.pattern(plan)` in the metadata
+when packing, where `history` is a native `Temporal`. In the browser
+construct a `webgpu.ViewHistory` with this pattern. Call
+`history.advance(values)` before each submitted draw to set the prior
+camera pose, jitter and retention. On a seek or cut call `history.reset()`
+before advancing and pass `reset_history=True` to the first frame.
+The previous view is the last one you drew, even between keyframes.
+
+Before allocating resources the player checks texture dimensions and
+array layers, buffer sizes, storage bindings and compute dispatch counts
+against the adapter. It requests the limits needed by the scene. If
+`open` fails, `player.unsupported` distinguishes a missing WebGPU adapter
+or insufficient limits from invalid scene data and shader errors. The
+limit error names the requested and available values.
+
+Use `player.stats()` for the rendering fields of a GameView snapshot.
+Supply frame history and frame time from your animation loop. Handle
+errors from opening the scene. A shader compilation failure names the pass,
+stage, line and column in the generated WGSL. Check `player.error` for device loss
+even while paused. Call `player.close()` when leaving a scene. Create
+a fresh player to reopen a scene. WebGPU requires HTTPS or localhost.
+
 ### Connecting a native viewport
+
+Install a Vulkan 1.1 driver with graphics and compute support. On macOS,
+install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home#mac) with
+the Vulkan loader and MoltenVK. Launch the game and Studio from an
+environment where the loader can find the MoltenVK driver. This also
+applies to offscreen captures. Browser games use WebGPU.
 
 `engine.studio.Inspector(width, height, title)` opens a Vulkan window. Its
 `gpu` field is the frame graph. Give `Inspector.poll` the elapsed seconds,
@@ -680,17 +1018,713 @@ and its argument. Call it on the window thread, once per frame after
 `gpu.poll()`. Leave the loop if either returns false. Close the inspector
 and the graph when the loop ends.
 
+For native input, import `ActionMap` from `engine.play` and bind GLFW
+key codes, standard gamepad buttons and stick axes. For example,
+`actions = ActionMap({32: "jump"}, {0: "jump"}, {0: ("left", "right")})`.
+Call `gpu.controls(actions)` once after polling. Use `actions.pressed("jump")`
+for a new press and `actions.axis("left", "right")` for signed travel.
+A stick's travel beyond `dead_zone` (default 0.18) scales to full range.
+
+`gpu.gamepad()` reads the first mapped controller in the focused window,
+or returns `None`. Pass the joystick index to `gamepad(index)` or
+`controls(actions, index)` to address a particular device. The snapshot
+contains a bit mask of standard browser button indices, left and right
+stick x/y pairs in `axes`, and `left_trigger` and `right_trigger` in [0, 1].
+See `examples/greywake/beacon.jac` for flight bindings.
+
 A Studio launch connects the game over the app's local window channel. The desktop
 can embed the surface on X11 and Win32. A browser uses a separate native window
 on the machine running the game. Vulkan draws directly into the game surface.
 The viewer asks for serializable state and sends commands through the channel.
-Keep snapshots compact. Use `Inspector.pipeline` to expose a pass and its
+Keep snapshots compact. Use `gpu.pipeline(task, file, behavior)` to expose a pass and its
 reflected bindings. The inspector adds frame and pass statistics. The device
 allocation count covers memory allocated by the graph, including transfer
 buffers. Driver and swapchain allocations are outside that count.
+For native games, **Builds** counts draw passes in the frame graph, bound
+storage buffers and candidate triangles across all passes. The triangle
+count includes every detail level and shadow caster before GPU culling.
+It does not measure the triangles that reach the rasterizer.
+
+**Pipeline setup** on Vulkan sums time spent generating SPIR-V and
+preparing native pipelines. **Shader modules** counts distinct SPIR-V
+programs. Compatible passes can reuse one pipeline across different
+resolutions. Each pass keeps its own resources and GPU time. Read these
+counts with `gpu.preparation()` after building the graph.
+
+For a native take, submit the desired view with `gpu.frame(values, present=False)`
+and return `Inspector.image()` as the snapshot's `capture` field. This reads
+a PNG from the GPU without swapping the live display. Include the recorded
+inputs only on request. For comparison, replay them in an independent game
+state and render its camera at the requested tick.
 
 See [Perihelion](https://github.com/jaseci-labs/neojac/blob/main/examples/perihelion/README.md) for the native controls
-and shader interface.
+and shader interface. For a lit mesh, see `engine.deferred` in Greywake's
+`beacon.jac` and `impl/beacon.coast.impl.jac`. Supply positions, normals and
+linear base colors with `Mesh.vertex`, then connect indices with `Mesh.triangle`.
+Call `deferred(gpu, mesh)` once and pass `camera.parameters(gpu, sun)` to
+`gpu.frame` each frame. A camera at zero yaw looks along positive Z, with
+positive Y up. Angles are in radians. Geometry outside the sun's orthographic
+volume receives direct light without shadows.
+
+To paint a mesh, put same-sized sRGB `Image` objects in `mesh.images`.
+Supply one `(u, v, layer)` triple per vertex in the flat `mesh.mapping`
+list of `f32` values. UVs start at the top left and repeat. All three
+corners of a triangle must select the same zero-based layer. Use -1 for
+plain vertex colors. The renderer multiplies the linear base color by
+the sampled RGB and treats the surface as opaque. Reflected sunlight
+uses the same material. `mesh.extend` rebases layers and shares repeated
+references to the same image. Use `SurfaceMap(first, pages)` to layer a repeating
+detail texture over the scene. Bind it at slot 10 and pass
+`attributes=` to `deferred`. Starting at triple `first`, supply one
+`(u, v, coverage)` per vertex. Set coverage to zero to leave an object
+unchanged. The detail map multiplies the surface color according to
+coverage and texture alpha. Omit `pages` for an ordinary texture or give
+the `PageGrid` of a virtual texture. Landscape paging accepts static
+vertex-colored parts and can use this scene-wide virtual mapping.
+
+The **Atmosphere** pass computes a daylight sky in linear HDR. The
+lighting pass samples the same sky for distant haze and reflections.
+A smooth nonmetal surface reflects more sky at grazing angles. This
+Fresnel response depends on the view direction and the surface normal.
+The sun direction determines which part of the sky is bright.
+`Sun.aerosol_depth` controls the vertical optical depth of airborne
+particles from 0 to 2. The default is 0.035. Increase it to spread
+more light around the sun. `Sun.haze` mixes surfaces with sky color as
+distance increases. The sky uses single scattering for a ground-level observer.
+The light color and power remain art controls. For a metallic mirror
+test, start with low roughness, zero bloom and no local fog.
+
+For local lighting, pass a list of `PointLight` objects from
+`engine.deferred` when building the plan. For example,
+`deferred(gpu, mesh, lights=[PointLight(0.0, 2.0, 3.0, 6.0, 8.0, 3.0, 1.0)])`
+places a warm light at (0, 2, 3) with six world units of reach. The last
+three values are linear red, green and blue intensities. Light falls off
+with the square of distance and fades to zero at the boundary. Set
+`radius` to limit intensity close to the source. Both backends include local
+light in direct shading, diffuse bounce and bloom.
+
+By default all point lights share one instanced draw. For a light that
+must cast shadows in every direction, set `shadow_size=256` on the
+`PointLight`. The size is the resolution of one square face, from 16
+to 4096 pixels. Set zero to disable shadows. Each shadowed lamp uses
+one visibility pass, six depth passes and one lighting draw. The frame
+graph grows as you add passes. Check the GPU time and texture memory
+cost of shadowed lamps in **Builds**. Each face keeps its own sampled map.
+Faces of the same size reuse depth-test storage. Casters within the first 0.1% of
+the light’s reach along a face axis are clipped. The maps store raw face
+depth. To avoid self-shadowing, surfaces offset the lookup along their
+normal according to slope and texel size. Mist uses the cell diagonal
+to smooth the transition across a shadow boundary. In Studio select
+**Lamp 1 visibility** to inspect culling and **Lamp 1 shadow +X** to
+inspect the map looking along the positive X axis.
+
+The renderer retains visibility results and directional and local shadow
+maps while their inputs stay unchanged. It compares the uniform values
+each pass actually receives. A change to a culling parameter also
+refreshes each map that uses its draw list. Hiding a section or updating vertex rows
+refreshes the affected maps. Updating visibility bounds also reruns
+culling. If a simulation writes to the positions buffer, the renderer
+redraws the faces every frame. Hover over **Reused passes** in **Builds**
+for the names or select a pass in **World** to see **Last frame**.
+A reused pass has no new GPU timestamp.
+
+For temporal reconstruction, create one `Temporal()` from `engine.deferred`
+per view. Pass it as the third argument to `camera.parameters` once per
+submitted frame. Each call advances the subpixel sample and stores the
+camera pose and lens. Reset it on a cut or a seek.
+
+```jac
+if cut {
+    history.reset();
+}
+values = camera.parameters(gpu, sun, history);
+gpu.frame(values, reset_history=cut);
+```
+
+With `deferred(gpu, mesh, render_scale=0.75)`, geometry and direct light
+use 75 percent of the display width and height. The scale is fixed when
+building the plan and defaults to 1.0. **Previous positions** runs before
+position modifiers. **Geometry** projects the current and previous vertices
+into their respective views. Slot 8 carries motion in UV units, previous
+view depth and shadow visibility. **Diffuse bounce** reads previous HDR
+color and depth in slot 19 and reconstructs slot 9 at display resolution.
+It checks visibility against nearby depths and clips old colors to the
+current neighborhood. Calling `camera.parameters` without a history gives
+a single unjittered view.
+
+**Sun shadows** covers the light volume. **Near shadows** follows the
+camera at four times the linear texel density. The center moves in whole
+light texels. Each pass culls its own casters, including objects off camera.
+The surface shader blends the two filtered results near the edge of the
+inner map. Set `Sun.radius` to cover the scene and `shadow_size` in
+`deferred` for the width and height of **each** map. Each stores an
+`r16f` distance and a depth attachment. For custom passes, allocate
+`span = gpu.index(vertex_count, mesh.indices)` once per mesh and use
+`indices=span` on all draws in that frame plan.
+
+For a higher density near the viewer, pass `shadow_page=1024` to
+`deferred`. This replaces the inner map with a moving window over a
+16 × 16 grid, equivalent to 16,384 texels along each axis. Nine pages
+stay resident. Each has a one-texel border for filtering. The fine
+region spans one eighth of the sun volume's width. In **World**, inspect
+**Page 1 visibility** and **Shadow page 1**. These numbers identify
+physical layers. Moving the window by one cell replaces one row or
+column. Unchanged pages can be reused when the light, casters, detail
+and visibility inputs are stable. Moving the sun or animating the shared
+positions invalidates the maps.
+
+Each page needs a visibility dispatch and a depth draw, adding 16 passes
+over the single inner map. Budget for the extra work in **Builds**.
+The parameter is the interior size of a page, from 16 to 4096 texels.
+Use zero for the single inner map.
+
+Set `contact_length` in `deferred` to the length of a short ray toward the
+sun in world units. Zero disables contact shadows. **Contact shadows**
+checks six projected points against the visible surface positions, fading
+at the screen boundary and toward the end of the ray. It writes a single
+`r16f` mask in slot 23 at the surface resolution. **Lighting** uses the
+darker of this result and the directional shadow maps for direct sunlight.
+Use a short distance for fine details. Offscreen and hidden blockers are
+absent from this pass and long rays can miss thin objects.
+
+To light mist between the camera and the scene, import `Fog` from
+`engine.deferred` and pass `fog=Fog(distance=105.0, density=0.0038,
+scale_height=5.5)` to `deferred`. The distance caps integration along each
+view ray in world units. Density is extinction per world unit up to
+`base_y` (zero by default). Above that height, density falls by a factor
+of e for every `scale_height` units. `albedo` sets the fraction scattered
+from 0 to 1. Positive `anisotropy` concentrates light toward the sun.
+Use 0 for isotropic scattering. The accepted range is −0.95 to 0.95.
+`Sun.haze` still mixes distant surfaces with the sky. Reduce it when
+adding mist or set it to zero to examine the volume alone.
+
+In **World**, inspect **Fog scattering** for sunlight filtered by the
+wide shadow map and ambient light estimated from the zenith.
+**Fog point lights** adds the unshadowed lamps in one instanced draw.
+**Fog lamp 1** and subsequent draws use each shadowed lamp’s six depth
+maps to estimate how much of a cell receives light. They add light
+without changing extinction. The camera grid has 64 depth slices spaced
+more closely near the eye. The volume models single scattering. **Fog integration 4**, **16** and **64** combine scattered light
+and opacity front to back. **Volumetric fog** samples the result at the
+visible surface or the end of the volume for the sky, before bloom and
+tone mapping. Thin shafts can be smaller than a grid cell.
+
+Budget five passes and texture slots 75–79, plus the local light draws
+in the first pass. At 1280 × 720, the four
+80 × 45 × 64 grids and the full-size result use about 14.1 MiB together.
+Cells span 16 surface pixels per axis, coarsened as needed to keep the
+slice stack at most 8192 rows tall.
+
+**Surface** stores linear base color and metallic weight in a half-float
+attachment. This keeps dark colors through the lighting pass, including
+emissive materials with color values below one 8-bit step. Budget 32 bytes
+per surface pixel for the four color attachments, plus depth.
+
+**Lighting** writes the directly shaded view plus the diffuse and emitted
+radiance and projected pixel area in slots 17 and 18. **Diffuse bounce**
+gathers light from eight surrounding patches using their surface normals
+and world positions. Its output in slot 9 feeds the optional fog pass
+or goes directly to the lens. This local
+screen-space effect misses offscreen sources and cannot resolve occluders
+between the sampled surfaces. Disable camera bloom to examine the light
+transferred between surfaces separately from the lens effect.
+
+For reflections of visible objects, set `reflection_length` on `deferred`
+to a positive distance in world units. Zero leaves sky reflections alone.
+**Screen reflections** projects the reflected ray into the current view.
+It checks twelve positions along the ray and refines the first crossing
+five times. Hits replace the reflected sky contribution with light from
+the surface. Misses retain the sky. Thin objects may fall between samples.
+Hidden objects, offscreen geometry and reflections of reflections are
+outside the scope of this pass.
+
+Slot 66 holds the signed reflection adjustment and receiver depth in
+`rgba16f` at the surface resolution. At 1280 × 720 this costs about 7 MiB.
+**Diffuse bounce** filters the adjustment across nearby depths according
+to material roughness before temporal reconstruction. Use a smooth metallic
+plane with bloom off to check placement. Increase roughness to soften the
+reflected edge. Screen reflections fade out by roughness 0.52.
+
+To include nearby sunlit surfaces outside the camera view, set
+`reflective_size=256` in `deferred` (zero disables it). **Reflected
+sunlight** shares the wide shadow pass's visible batches. It records
+world position and area, normal and reflected sunlight in three
+`rgba16f` textures at slots 20–22. **World bounce** projects each
+visible point into that map and gathers eight nearby samples. This
+captures a local diffuse reflection even when the source is behind
+the camera. It misses surfaces hidden from the sun and may leak light
+through walls between samples. At 256 × 256 the map and depth buffer
+use 1.75 MiB. A larger map samples a smaller area around each point.
+Custom draws sharing a visibility pass must reuse the index range and
+the same named batch sections so streaming updates reach all draws.
+
+The deferred renderer filters linear HDR light at half, quarter, eighth
+and sixteenth resolution. `Camera.bloom` is the fraction of light spread
+by this filter before tone mapping. The default is 0.06. Set it to zero
+to inspect a material without light from adjacent pixels. The four
+intermediate targets occupy slots 13 through 16. Inspect their dimensions
+and texture offsets in **World**.
+
+To animate vertices before drawing, pass a list of `(name, count, shader,
+max_displacement)` tuples as `modifiers`. Use a conservative world-space
+bound on the distance each vertex can move from the uploaded mesh. The GPU
+tests batches independently against the camera and the light. A bound that
+is too small can clip the motion or its shadow at the edge of the image.
+
+In the deferred renderer, bindings 0, 1 and 2 contain the positions,
+normals and colors. If a modifier writes position coordinates, the second
+half of binding 0 stores the prior positions. Binding 3 is free for a modifier's own data.
+Use a storage port's `first` argument to update a section of the mesh.
+In Greywake, **Signal bands** uses a compact array of band attributes to
+update emission and color just for the checkpoint vertices.
+
+#### Cooking and loading meshes
+
+Call `engine.assets.partition(mesh)` on an individual opaque part to
+group nearby triangles into meshlets. It reorders the indices in place.
+Each meshlet has at most 64 vertices and 64 triangles. Vertex order,
+normals and materials stay intact, so a deformation kernel can keep
+using the same vertex IDs. Partition each level before assembling a
+scene or defining draw ranges. Keep the original ordering for surfaces
+where triangle order matters, including intentional depth ties.
+
+`mesh.layout()` returns the number of indices in each draw batch. A
+meshlet feeds one indexed indirect command per view. Without partitioning,
+the renderer groups consecutive triangles in batches of up to 64.
+The camera and sun each test the bounds of every batch.
+
+Use `engine.assets.cook(path, meshes)` to write a ZIP of named meshes from
+a dictionary. Names accept letters A–Z and a–z, digits, dashes and underscores.
+Each independently compressed entry stores little-endian float32 position,
+normal and material data, losslessly delta-coded 32-bit indices and
+one byte per batch recording its triangle count. The pack accepts
+up to 2³⁰ vertices per mesh. Cooking sorts names,
+uses fixed timestamps and replaces the previous pack only after a successful
+write. Build packs on a little-endian machine and load them on little-endian
+targets. The ZIP directory includes each entry’s mesh header. Rebuild
+older packs before opening them. `pack.shapes[name]` gives the vertex and
+index counts without decoding a mesh. The loader checks the header again
+when it reads the entry.
+
+Open a `MeshPack(path, budget=67108864)` in a loading phase. Call
+`pack.load(name)` for a shared mesh. Loading a new entry reads it
+synchronously and evicts the least recently used entries until it fits.
+The budget charges the larger of the inflated entry and the decoded
+payload, including the 40-byte header, 32 bytes per adaptive detail range,
+48 bytes per static vertex or 80 per skinned vertex, four bytes per index
+and one byte per batch. Skinned meshes add four unsigned 32-bit joint IDs
+and four normalized float32 weights to each vertex. A textured mesh adds
+12 bytes per vertex and four bytes per image pixel across all layers.
+It excludes decoder scratch space, runtime containers, caller references
+and GPU allocations. A single entry larger than the budget is rejected.
+Use `pack.release(name)` to drop a cached reference and `pack.close()` in
+a `finally` block to close the file and empty the cache. To assemble
+a scene without changing the cached meshes, start with an empty `Mesh`
+and call `mesh.extend(part)` for each part. This rebases the triangle indices.
+
+For the Assets panel, add `engine.studio.mesh_item(name, mesh, source_file,
+"Cooked", pack.compressed[name])` to the snapshot items before combining
+parts. Give each item a unique name. The panel reports the vertex and
+triangle counts, index, vertex and decoded image cost, compressed payload,
+and the first twelve distinct vertex materials converted to sRGB for
+display. They describe the mesh before any animation or shader writes.
+For painted meshes, **Base color maps** shows the total decoded RGBA
+cost and an opaque sRGB preview of each layer used by those materials.
+Match the layer number to the **Base color** row beside a material.
+Layers are local to this asset. Studio counts a shared image once across
+its detail levels. Prepare each mesh item at load time and reuse it in
+subsequent snapshots.
+
+#### Selecting detail on the GPU
+
+Use `partition(mesh, max_error=1.5)` on a static mesh to build adaptive
+geometry. The limit is in world units. The simplifier groups nearby
+meshlets, keeps patch borders fixed and estimates the error of progressively
+simpler triangle sets using positions, normals, UVs and material data. Levels
+reuse the same vertices. All their indices occupy memory. Use the default
+`max_error=0.0` to build meshlets at the original detail only.
+
+Both shadow views and the camera choose detail independently for each
+patch using the same lens, distance to the patch bound and output height.
+`Camera.detail_pixels` defaults to one pixel. Reduce it for finer detail.
+The estimate describes the source geometry. Use a fixed topology for
+surfaces that deform independently of that shape. Assigning a named
+section or distance range to a mesh keeps its internal patch selection.
+
+Rebuild cooked meshes for the NJMS version 5 layout. **Assets** reports
+stored triangles and the counts at the two extremes of patch selection.
+The number actually visible also depends on the view and culling.
+
+For a group of objects with a common world-space pivot, provide meshes in
+order of increasing camera distance. Start at zero. For example,
+`ranges = scene.levels(pivot, [(0.0, trees), (48.0, silhouettes)])`
+appends both meshes to `scene`. Use `ranges.extend(...)` for further
+groups, then pass `details=ranges` to `deferred`. Keep the original
+order of the index buffer. Each level starts its own draw batches.
+The camera and sun compute passes select the same level by squared
+camera distance. Exactly at 48 metres the second level takes over.
+The two views still test each batch against their own frustums.
+
+Both meshes are resident. Budget for their **combined** vertex and
+index buffers. For inspection, pass `trees` to `mesh_item` with
+`alternatives=[(48.0, silhouettes)]`. Assets lists the triangle count
+at each distance. Expand a shared color to find other items that use it.
+
+For a part that can disappear, save `first = len(mesh.indices)` before
+appending its triangles. Then add `mesh.section(first, "Rival")` to the
+detail ranges. Pass `hidden={"Rival"}` to `FrameGraph.frame` whenever
+the part should be absent. This skips its draws in both the camera and
+shadow passes. Its buffers stay allocated and compute passes still run.
+
+#### Combining distant objects
+
+Use `engine.world.Hierarchy` when several sections can share a distant
+representation. Give each section a distinct name. Register the bounds
+of each fine section with `tree.leaf(name, center, radius)`, then group
+two or more roots with `tree.combine(name, children, error)`. Supply a
+draw section for each group containing its simplified geometry. You can
+group those sections again to form a larger district.
+
+Choose a positive geometric error in world units that includes the error
+of every child. To choose the draw sections, use
+`hidden = tree.hidden(camera, gpu.height, pixels)`. The hierarchy
+estimates error in pixels from vertical field of view, frame height and
+distance to the nearest point of the group's bounding sphere. A smaller
+pixel budget retains finer geometry. Pass `hidden=hidden` to `gpu.frame`
+to apply the selection to both views. Children and parents never draw
+together. These grouped meshes stay in memory.
+
+When combining the result with `Landscape.update`, union the two sets
+of hidden sections. Pass `minimum=land.reach` to `tree.hidden` and enclose
+each streaming pivot in its leaf sphere so the combined mesh never takes
+over while a fine page can be active.
+
+#### Streaming a landscape
+
+Use `engine.assets.MeshStream(path, limit)` for background reads. Its
+worker owns the archive. `limit` uses the same byte accounting as `MeshPack`, including
+completed jobs until collection. `request(name)` queues a mesh once and
+returns false if the queue budget is full. Pass `max_jobs` to cap the
+number of outstanding reads. Lowering the cap preserves queued work and
+blocks new requests until enough results are collected. The landscape
+uses `land.batch` for this cap during interactive frames, with a default
+of four reads. `collect(name)` returns
+`None` while the read is pending. Use `load(name)` for synchronous
+startup loads and call `close()` on exit to join the worker.
+
+For a deferred scene, create an `engine.world.Landscape` with the stream,
+switch distance, prefetch distance beyond the switch and a unique prefix.
+For example, `Landscape(stream, 48.0, 3.0, "Forest")` sizes the pool at
+reservation. It projects each mesh's 51-metre prefetch radius onto the
+horizontal plane, rounds out to grid cells and counts overlapping page
+requests. This conservatively covers every camera position. The pool stays
+fixed during play. To impose a hard budget, pass `pages=(vertex_pages,
+index_pages)`. If the budget fills, farther meshes keep their proxies.
+Each vertex page holds 256 vertices.
+Each index page holds two batches, up to 384 indices per view.
+Reserve `(stream.batches[name] + 1) // 2` index pages per nearby mesh.
+For an inspection item with only the proxy loaded, pass
+`streamed=(vertex_count, index_count, batch_count, switch_distance)`
+to `mesh_item` with the fine mesh’s counts from `stream.shapes` and
+`stream.batches`. Studio shows triangle and batch counts at each distance.
+
+1. For each fine mesh in the pack, append the range returned by
+   `land.proxy(scene, name, center, distant_mesh)` to the detail list.
+2. Extend the list with `land.reserve(scene)` before calling `deferred`.
+3. Before each frame, call `hidden = land.update(gpu, camera)` and pass
+   `hidden=hidden` to `gpu.frame`. For a still image, use `settle=True`
+   on the update. Close the landscape in a `finally` block.
+
+A spatial grid finds nearby meshes. The nearest meshes that fit receive
+pages first. Both views keep drawing the distant mesh until the fine
+mesh is available. The GPU then selects detail by distance. When the
+camera moves away the pages become available for reuse. Send
+`land.stats()` as `pages` in the inspection state to show the pool in
+**Builds**. The pool size covers vertex attributes and both index ranges.
+**Device allocations** also includes render targets, staging memory and
+other resources.
+
+For custom rendering, `gpu.patch(binding, first_row, values)` queues
+complete rows. `gpu.replace(section, indices, sizes, bounds)` replaces
+the indices and visibility batches in all draws with that named section.
+Use global vertex indices and supply each bounds field by shader port name.
+Replacements must fit the section. To draw a recycled page in a stable
+order, pass `source` with the section that holds its indices. Supply
+`indices=None` to reuse that page's existing index data with the same
+total count. The destination determines the draw order. Both sections
+must belong to the same visibility passes.
+Transfers run before the next frame's
+passes. `gpu.uploads()` returns bytes and GPU milliseconds for the last
+completed frame. A negative time means no measurement is available.
+
+#### Hosting a native race
+
+[Beacon Sound](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound) shows how to
+run two clients against one headless server. The example uses trusted TCP
+peers. It has no authentication or encryption.
+
+Use `engine.network.Listener()` for a loopback server on an available
+port. Read `listener.port` and call `listener.accept()` each update until
+a channel arrives. The client calls `connect(address, port)` at startup.
+After connection, `Channel.send(payload)` and `Channel.poll()` are
+nonblocking. Poll in every update to flush pending sends and read a list
+of complete byte messages. Each message carries 1 to 65,536 bytes. A
+four-byte big-endian length precedes the payload. A send queue over
+256 KiB closes the connection. Check `closed` for a clean disconnect,
+handle connection errors and close channels and listeners on exit.
+
+Record predicted controls in an `engine.play.Tape`. Create a
+`Prediction(tape)` and pass each contiguous block of server inputs to
+`commit(first, frames)`. Restore the matching authoritative state, seek
+to `prediction.confirmed` and simulate the remaining recorded inputs
+again. For remote movement, push increasing server ticks and equal-width
+numeric vectors into `Snapshots`. Sample a few ticks behind to interpolate.
+Studio shows the `network` clocks and peers in Playtest. Advertise the
+`leave` command to enable **Leave race**. On leave, close the channel
+and trim the recording to confirmed inputs before enabling Replay.
+
+#### Simulating rigid bodies
+
+Import `World` and `Shape` from `engine.dynamics` in the native simulation
+or the server that drives a WebGPU scene. Each world owns a Jolt physics
+system. Call it from one thread. Set `workers` to run solver jobs in parallel.
+Use metres, seconds, kilograms and radians. The default gravity points down
+along Y. Contact slop defaults to 0.002 metres.
+
+```jac
+import from engine.animation { Transform }
+import from engine.dynamics { Shape, World }
+
+with entry {
+    scene = World();
+    scene.add(Shape.box((4.0, 0.25, 4.0)), Transform(y=-0.25));
+    ball = scene.add(Shape.sphere(0.5), Transform(y=2.0), mass=2.0);
+    scene.impulse(ball, (2.0, 0.0, 0.0));
+    scene.tick(1.0 / 60, steps=2);
+    print(scene.state(ball).pose.y);
+    scene.close();
+}
+```
+
+A box takes half extents. A cylinder takes a radius and half height.
+A capsule takes its radius and the half height of
+the cylinder along Y. Positive mass creates a dynamic body. Set
+`continuous=True` on fast projectiles to sweep through the tick. Zero mass
+creates a fixed collider. For moving platforms use `kinematic=True` with
+zero mass and call `move(key, pose, dt)` before each tick. Set linear and
+angular velocity together with `velocity(key, linear, spin)`. Apply a force
+for one tick or an instantaneous impulse. The optional third argument to
+`force` and `impulse` is a world point. Omit it to act at the centre of mass.
+
+Run one `tick(dt)` per fixed clock step. Use `state(key)` to read the pose,
+velocity, spin and awake flag. For display between two ticks, sample
+`previous.blend(current, fraction)` with a fraction from 0 to 1. This
+interpolates rotation spherically and position, velocity and spin linearly.
+The awake flag comes from the nearer tick, choosing the later tick at
+the midpoint. Keep simulation on its fixed clock. Merge `pose.parameters(name)` into the
+frame for a rigid mesh. Attach `state(key).inspect()` as the item’s
+`motion` field to show the state in Studio. `remove(key)` retires that key for the rest of
+the world's lifetime. Size `capacity` for the peak concurrent body count.
+
+Each body has a 15-bit group and mask. A pair collides when each mask
+includes a group bit from the other body. `ray(origin, delta, mask, ignore)`
+casts the segment from origin to origin + delta. Its mask selects groups
+directly. Optionally ignore one body by key. The result is the nearest hit
+with its body key, travel fraction, world position and surface normal, or
+`None`.
+
+For a tether, call
+`joint = scene.distance(key, point, target, maximum)`. The attachment points
+start in world space. By default the second point stays fixed. Set
+`other=another_key` to attach it to a second body. Use equal `minimum` and
+`maximum` for a fixed length or supply `frequency` in Hz and a `damping`
+ratio for a spring. Remove a joint with `detach(joint)`. Removing either
+body releases its joints.
+
+Call `scene.buoyancy(key, surface, normal, dt)` before each tick to apply
+an impulse based on the submerged volume below a local water plane.
+Supply a point on the surface, an upward normal and the tick interval.
+Set `ratio` to fluid density divided by body density, `linear` and
+`angular` for drag and `fluid_velocity` for the current. The method
+returns whether the solver applied a fluid impulse.
+
+#### Moving a mesh along a route
+
+Use `engine.navigation.NavMesh(points, indices)` for a planar navigation
+surface. Give it finite (x, z) pairs and three indices per triangle.
+Adjacent triangles share vertex indices. Build the surface with clearance
+for the moving object's footprint. `route(start, goal)` searches connected
+faces and pulls a path through their shared edges. It returns an empty
+list for unreachable or off-mesh destinations. To close faces temporarily,
+pass `blocked=mesh.overlap(center, radius)`. The closure applies only to
+that query. Expand the radius by the moving object's clearance as needed.
+
+In the deferred renderer, `rigid(name, mesh, part, attributes, travel)`
+appends a local-space part to the scene and returns a modifier. Give it
+a conservative upper bound on the translation length. It accounts for
+rotation separately. Pass the completed list to
+`deferred(gpu, mesh, attributes=attributes, modifiers=modifiers)`. Each frame, merge `Transform.parameters(name)` into the frame
+values. The transform uses a translation and an (x, y, z, w) quaternion.
+`parent.compose(child)` places a child relative to its parent. Use
+`blend` to interpolate poses. Greywake uses this rigid path for the rival.
+
+#### Skeletal animation
+
+For a mesh with moving parts, create an `engine.animation.Skeleton`.
+Each joint has a name, a parent index and a local bind transform.
+Use -1 for a root. Parents come first. Give `Mesh.bind` a list in vertex
+order with one to four (joint index, weight) pairs per vertex. The weights
+are normalized when bound and travel with the mesh through cooking.
+Use a fixed mesh topology.
+
+To bring in a rigged model, pass GLB or glTF 2.0 bytes to
+`engine.assets.import_actor`. For a glTF with sidecar buffers, supply a
+second argument mapping each buffer and image URI to its bytes. Choose a zero-based
+`skin` and `scene` to select a particular rig. By default you get the first
+skin in the document and the default scene. For static scenes use
+`engine.assets.import_gltf` to get a `Mesh`.
+
+```jac
+with open("pilot.glb", "rb") as source {
+    pilot = import_actor(source.read());
+}
+part = pilot.mesh;
+rig = pilot.rig;
+pose = rig.sample(pilot.clips["Walk"], seconds);
+palette = rig.palette(pose);
+```
+
+Export opaque triangles with metallic-roughness factors, vertex colors
+and optional base color images. Both importers accept PNG and JPEG
+sidecars, base64 data URIs and typed buffer views. Use one resolution
+across the mesh, repeat wrapping, linear magnification and trilinear
+minification or leave the sampler unspecified. The importer applies
+`KHR_texture_transform` to the selected UV set. Use float32 or normalized
+unsigned 8-bit or 16-bit UVs. Leave emission off painted surfaces.
+Other material maps, Draco and morph targets are unsupported.
+
+For rigs, bake scale into the mesh, leave the joint transforms
+rigid and limit each vertex to four influences. The importer maps joint indices
+into parent order, keeps helper ancestors and applies the file’s inverse
+bind matrices. Missing inverse binds are identities. Inspect `rig.names`
+and `pilot.clips` for the assigned names. Translation and rotation tracks
+retain linear, stepped or cubic spline interpolation. The `budget` argument
+defaults to 256 MiB of decoded numeric data including UVs and RGBA8
+pixels, counted once per referenced image. It excludes the source,
+parser and container overhead. Cooking `part` preserves images, UVs and skin weights.
+Keep the rig and clips available to the game separately.
+
+For example, a hinge one unit above a base can swing a two-part mesh.
+
+```jac
+rig = Skeleton([
+    ("Base", -1, Transform()),
+    ("Hinge", 0, Transform(0.0, 1.0, 0.0)),
+]);
+turn = Track(
+    [0.0, 1.0],
+    [Transform().rotation, Transform.euler(0.0, 0.0, 0.0, 0.7).rotation],
+    "rotation",
+);
+clip = Clip(1.0, rotations={"Hinge": turn});
+pose = rig.sample(clip, seconds, repeat=False);
+palette = rig.palette(rig.blend(rig.rest, pose, strength));
+```
+
+`Clip` accepts translation and rotation tracks by joint name. A missing
+channel uses the local rest transform. Sample at the simulation time in seconds.
+Clips loop by default. Blend in local space with a strength from zero to
+one. Pass a world transform as the second argument to `rig.palette` to
+place the entire object.
+
+Call `arm = skin("Arm", mesh, part, attributes, rig.palette(rig.rest), travel)`
+from `engine.deferred` and pass `attributes=attributes` to `deferred`.
+The renderer uploads the triples and any mesh UVs together at binding 3.
+Include `arm.modifier` in the deferred modifiers. Bound the length of
+every joint translation after inverse bind and world placement with
+`travel`. The compute pass blends positions and normals before camera
+and shadow passes. It keeps the previous positions for motion vectors.
+
+On each native frame call `arm.pose(gpu, palette)`. In a WebGPU player,
+call `player.patch(3, first, data)` with the starting row `arm.first`
+from the build and a Float32Array. Write complete triples. Store each
+of the four matrix columns for every joint before starting the next
+column. Inspect **Windward** in Greywake to see the hull and two sails
+share a single dispatch.
+
+To expose a pose in Studio, set the inspected item's `rig` field to the
+result of `engine.studio.joint_state(rig, pose, name, time, duration)`.
+Use the same blended local pose and clip time as the displayed frame.
+The inspector shows the clip playhead in seconds, each joint’s parent,
+local XYZ position and axis-angle rotation in degrees. A single-axis
+rotation shows a signed angle. Other rotations show a unit axis followed
+by the angle.
+
+In a web game, send `rig` as an object with `clip`, `time`, `duration`
+and `joints`. In parent order, provide each joint’s `name`, `parent`
+(index or -1), `position` (three numbers) and `rotation` (a unit XYZW
+quaternion). Omit `rig` for objects without joints.
+
+#### Scrubbing a native sequence
+
+Create an `engine.animation.Track` with strictly increasing times and a list
+of equally sized vectors. For instance, `Track([0.0, 60.0], [[1.0], [0.0]],
+"linear").sample(15.0)` returns `[0.75]`. The default `cubic` mode uses
+neighboring keys and their timestamps to interpolate smoothly. Use `step`
+for cuts and `rotation` for shortest-arc interpolation of four-component
+quaternions. Use `rotation_step` to hold a rotation until the next key.
+For authored splines, give a cubic or rotation track `tangents`, one pair
+of incoming and outgoing derivatives per key in units per second.
+Sampling outside the interval holds the nearest endpoint.
+
+Use **Sequence** for animation and **Playtest** for input replay. Advertise
+`time` and `play` in the inspection commands. Return `length` and `time`
+in ticks, and one entry per track with `name`, item `id`, `start` and `end`.
+A `time` command seeks the animation. A `play` command with value `Sequence`
+starts it. Keep a separate clock and preserve the game camera while
+scrubbing. When comparing a take, restore both the recorded simulation
+`tick` and the animation `time`. Greywake’s native dolly shows this pattern.
+
+#### Playing spatial audio
+
+Import `Mixer` and `Sound` from `engine.audio`. Before opening the device,
+load mono samples in the range −1 to 1 with `mix.clip(samples, rate)` or use
+`mix.wave(data)` for WAV bytes. WAV channels are averaged to mono. For a
+standalone program, `embed` from `jaclang.comptime` puts the file in the build.
+
+```jac
+mix = Mixer(voices=8);
+try {
+    bell = mix.wave(embed("sound/harbor.wav"));
+    if mix.listen() {
+        source = Sound(4.0, 2.0, 6.0, radius=3.0, gain=0.4, room=0.25);
+        mix.play(0, bell, source);
+        while gpu.poll() {
+            mix.x = camera.x;
+            mix.y = camera.y;
+            mix.z = camera.z;
+            mix.yaw = camera.yaw;
+            mix.place(0, source);
+            gpu.frame(camera.parameters(gpu, sun));
+        }
+    }
+} finally {
+    mix.close();
+}
+```
+
+The default sample rate is 48 kHz. Only one mixer may open the device.
+`listen()` returns false if it cannot open it. Submit controls from one
+thread. Each voice has a zero-based slot. Use `repeat=True` for a loop.
+`place` keeps the playhead. Gain falls with inverse distance outside the
+radius. Set `occlusion` from 0 to 1 to attenuate and filter the source,
+`room` from 0 to 1 for reflections and `pitch` from 1/16 to 16 to change
+playback speed. Call `stop(slot)` for one voice or `reset()` at a timeline
+cut to clear all voices and reflections together.
+
+For offline review, leave the device closed. `mix.render(frames)` advances
+the same mixer and returns interleaved left and right f32 samples. Render
+regularly as you submit commands. The 4,096-event queue raises an error if full.
 
 ### Connecting a game
 
@@ -699,18 +1733,45 @@ its scene. The `gameview` library in `libraries/gameview` connects a game to the
 that launched it. Add the library as a [path package](packages.md#jac-packages).
 See `examples/greywake/main.jac` and its implementation for the complete connection.
 
-1. Import `GameView` from `gameview`, construct it with `browser=window`, the
-   parent's `origin` from the referrer (empty when unavailable) and `describe`
-   and `command` callbacks. Retain the instance and call `listen()` once. Call `publish()` after
-   local selection changes. The viewer also polls while visible.
+1. Import `GameView` from `gameview`. Before loading the game, construct
+   `link = GameView(window, origin)` with the parent’s origin from the
+   referrer (empty when unavailable). Once ready, call
+   `link.listen(describe, command)` with the two callbacks. Call
+   `link.publish()` after local selection changes. The viewer also polls
+   while visible.
 2. Return plain, serializable values from `describe`. Include the game and world names,
    items with stable ids, the selection, cameras, layers, supported commands, simulation
    tick and rate, sequence length and tracks, events, objectives and frame statistics.
    Keep asset paths relative to the project. Expose only data intended for inspection.
 3. Handle the advertised operations in `command`. Validate the arguments in the game.
-   Capture a JPEG and the input log only on request. For comparison, render from the
+   Capture a JPEG or PNG and the input log only on request. For comparison, render from the
    supplied take and restore the live state. The host checks the source window,
    origin, channel and message order. It matches a capture to the request that asked for it.
+
+For browser input, import `ActionMap` from `gameview`. Create a map such as
+`actions = ActionMap({"KeyW": "ahead", "ArrowUp": "ahead", "KeyS": "astern"})`.
+Pass both keydown and keyup events to `actions.key(event)` on the window.
+It returns the action name once per press, or an empty string. Keys
+released inside a text field still stop the action. Read
+`actions.axis("astern", "ahead")` at each simulation step for −1, 0 or 1.
+Call `actions.clear()` when the window loses focus.
+
+Use `buttons=[(7, "ahead")]` and `sticks=[(0, "left", "right")]` in
+the same map to bind [standard gamepads](https://www.w3.org/TR/gamepad/#remapping).
+In the focused game, call `actions.poll(window.navigator.getGamepads())`
+once per frame when available. It returns newly pressed actions, releases
+disconnected devices and keeps a held input from restarting a paused game
+after `clear()`. Stick directions engage at 0.5 and release at 0.35.
+For touch controls, capture each pointer on press and pass its down, up,
+cancel and lost-capture events to `actions.pointer(event, "ahead")`.
+Each pointer releases independently. Record the resulting axes once per
+simulation tick so a replay works across devices.
+
+If loading fails or the device is lost, call `link.fail(message)` with
+the diagnostic you want users to see. It works even before `listen`.
+Studio shows **Game error**, stops sending scene commands and includes
+the message in **Ask agent** and `studio.failure`. Restart the game with
+a new link to inspect it again.
 
 An agent can use the viewer's `discover` and `observe` operations to read the available
 controls and `studio.snapshot`. With Follow enabled, `studio.screen` changes screens,
@@ -1323,7 +2384,7 @@ other it lists each app with what it shows:
 |---|---|---|
 | serves a browser space | **Page**, one for each | The page, in a frame |
 | runs a browser space (a desktop app), or a program that opens windows with [`webwindow`](../library/webwindow.md) | **Window** | Each window the program opens, drawn in the card with its title, its menus and its page ([below](#a-programs-windows)) |
-| runs a space with an `entry` | **Terminal** | The program on a terminal: what it prints, and what you type |
+| runs a space with an `entry` | **Program** | A terminal for input and output. Programs that connect a native viewport also open the **Viewport** tab. |
 | runs a native, node or cpython space with no `entry`, or serves a wasm space | **Calls** | Every function and walker a caller may call, each with a form |
 | runs a hermes space (a phone app) | **Phone** | The app as a page, at a phone's size, where its bundler serves it to a browser too ([below](#a-phone-app)) |
 
@@ -1483,8 +2544,8 @@ host too:
 
 ```text
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
-img-src 'self' data: blob: https://avatars.githubusercontent.com;
-connect-src 'self' http://127.0.0.1:*/__neojac/desktop/switch;
+img-src 'self' data: blob: https://avatars.githubusercontent.com; media-src 'self' data:;
+connect-src 'self' http://127.0.0.1:*/__neojac/desktop/switch http://127.0.0.1:*/__jac/app/ready http://localhost:*/__jac/app/ready;
 frame-src http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'none';
 frame-ancestors 'self' http://127.0.0.1:*
 ```
@@ -1492,6 +2553,11 @@ frame-ancestors 'self' http://127.0.0.1:*
 `img-src` names where github.com keeps the pictures of its accounts, which
 [the repository](#the-repository) shows beside their names; an account of another host is shown by
 its name alone.
+
+The page checks that the browser can reach a local app before loading its preview.
+It sends a credential-free `HEAD` to `/__jac/app/ready` on the app's port, which
+answers with an empty 204. This matters when the browser and the app run on
+opposite sides of a port forward.
 
 `frame-src` is where the app the page runs is (`--app-address`'s origin, where one is given). A host
 adds its server's origin to `connect-src`, so that the page may ask it, and the app's origin to

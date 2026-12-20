@@ -1,2 +1,13 @@
 [project]
 name = "perihelion"
+
+[packages]
+webgpu = { path = "../../libraries/webgpu" }
+gameview = { path = "../../libraries/gameview" }
+
+[spaces.sky.ui]
+plugin = "dom"
+
+[spaces.sky.document]
+title = "Perihelion"
+lang = "en"

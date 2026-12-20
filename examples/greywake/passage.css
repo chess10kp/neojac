@@ -1,0 +1,10 @@
+html, body, #root {height:100%;margin:0;overflow:hidden}
+body {background:#070e13;color:#e3f1f2;font:500 14px/1.5 system-ui,sans-serif}
+#root {display:grid;place-items:center;text-align:center}
+canvas {width:100%;height:100%;object-fit:contain;min-width:0;min-height:0}
+#transport {position:fixed;bottom:5vh;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:12px 18px;width:min(650px,80vw);border:1px solid #c7fffc42;border-radius:14px;background:#06151bdb;backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005}
+#transport button {border:0;border-radius:8px;color:#02232a;background:#89edea;padding:8px 10px;font:inherit;min-width:64px;cursor:pointer}
+#transport input {flex:1;min-width:30px;accent-color:#89edea;cursor:pointer}
+#transport span {font-variant-numeric:tabular-nums;white-space:nowrap;color:#b6d3d5}
+#transport strong {white-space:nowrap;letter-spacing:.06em}
+@media(max-width:550px) {#transport strong {display:none}}

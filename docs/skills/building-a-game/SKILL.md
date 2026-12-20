@@ -16,13 +16,157 @@ For a page of forms, lists and buttons use `pages-and-components` instead, and f
 
 ## For a Game Studio project
 
+For browser games, target WebGPU. Use the **greywake** time trial to check
+adapter diagnostics, input, captures and replay in Studio. Test key release after moving focus,
+simultaneous touch inputs and gamepad disconnects. Verify on HTTPS or
+localhost. Report unsupported devices and software adapters separately. Use
+the [same portable Jac shader](../../toolchain/code.md#sharing-jac-shaders-between-vulkan-and-webgpu)
+for WGSL and SPIR-V when targeting both. Compare buffer results and captures
+at a fixed tick with the same starting data and viewport. In Perihelion,
+**observatory** runs the [WebGPU player](../../toolchain/code.md#playing-a-frame-plan-with-webgpu)
+and **perihelion** runs the same frame plan on Vulkan. Check the bindings
+in World, then verify pause, step, camera changes and capture in Playtest.
+If the adapter lacks timestamp queries, keep frame timing visible.
+
+For a WebGPU camera sequence, follow the [Beacon Sound tour](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound-tour).
+Reuse the native scene builder with a `WebGraph`. For a fixed scene,
+follow the `WebScene` service in `film.jac` and check that two clients
+receive the same file. Use `SequenceClock.position` to sample between ticks.
+Set `WebGraph.linear_channels` and `linear_slots` for continuous inputs.
+Keep visibility and page addresses discrete. For a deferred camera,
+pack the native `Temporal.pattern` and advance `webgpu.ViewHistory`
+once per submitted frame. Check a high-refresh display for repeated
+poses and compare stills at exact ticks. Update the texture
+clipmap and skeletal pose before recording each keyframe. Check the
+compressed file size and decoded size separately. Set `max_plan_bytes`
+before opening the plan when targeting a smaller device. Seek away from
+a saved frame and render it again with history reset. Check that the
+images match and that comparison preserves the current playhead.
+Compare native and browser stills at the same resolution, with matching
+camera history and subpixel sample positions. In Builds,
+record requested buffer and texture bytes, frame interval p95, completion
+p95 and GPU p95 separately. Restart the tour for a fresh timing window.
+The [Greywake example](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound-tour)
+gives the 720p reference shots and budgets.
+
 For a native GPU game, start with `examples/perihelion` and
 [Connecting a native viewport](../../toolchain/code.md#connecting-a-native-viewport).
+On macOS verify the Vulkan loader and MoltenVK are installed before testing.
 Keep simulation buffers on the device across compute and draw passes. Inspect the
 bindings and per-pass timings in Studio. Advertise only commands the game can
 execute. Verify both standalone play and the desktop viewport, including pause,
 resize, selection and stopping. Test shader output against known data before
 measuring a release build on the target GPU.
+
+For an indexed 3D scene, use the native **beacon** app in
+[`examples/greywake`](https://github.com/jaseci-labs/neojac/blob/main/examples/greywake/README.md#beacon-sound).
+Build a mesh with linear colors and normals. Decode PNG or JPEG textures
+with `engine.image.decode` and specify a decoded byte budget. Bind color
+textures as sRGB and data textures with `srgb=False`. For a painted model
+beside a streamed landscape, give the terrain `SurfaceMap` coverage on
+the landscape alone. Check the model when a tile is evicted. Use `PointLight` for local
+illumination. Inspect **Point lights** in World for the unshadowed batch.
+Use `shadow_size=256` for a light that needs shadows. Inspect the six
+**Lamp 1 shadow** passes and check their cost in Builds. Verify light reach and color transfer with bloom disabled first.
+Schedule deformation kernels in
+`deferred` before the shadow and surface passes. Include each deformation’s
+maximum displacement so culling covers the animated geometry. For a rigged
+mesh, follow the [skeletal animation guide](../../toolchain/code.md#skeletal-animation).
+Expose the local pose with `engine.studio.joint_state`. Compare the inspector
+with the rendered mesh after seeking between keys and returning to the
+original frame. Check that parent indices, clip time and weights match.
+Inspect the attachment formats in World. Check **Near shadows** against **Sun shadows**
+as a caster crosses the inner map boundary. Test small camera moves with
+a fixed light to catch shimmer. With `shadow_page` enabled, inspect
+**Shadow page 1** and the other eight layers in Builds. Move the camera
+across a grid line under a fixed sun. Check for seams and measure the
+additional passes with the actual animated scene.
+For sunlit mist use `fog=Fog(distance=105.0, density=0.0038)` in
+`deferred`. Check the air in a shadow, then hide the caster without
+moving the camera. Compare distant silhouettes and nearby objects. Read
+fog timings under **Builds**. For a local light check **Fog point lights**
+or **Fog lamp 1** in World. With the sun off, place a blocker between
+the lamp and mist, then hide it and compare the same camera. Decrease `Sun.haze` if the
+combined extinction washes out distant landmarks.
+
+For dense opaque scenes, try `occlusion=True` in `deferred`. Inspect
+`batch_counts` for **Frustum visibility** and **Camera visibility** on
+the same frame. Hide a blocker, move the camera past an edge and compare
+each capture with culling disabled. Include all depth passes when deciding
+if the saved shading work justifies the cost. For **Contact shadows**, check that a
+small raised object darkens the floor opposite the sun, that turning
+the sun moves the shadow and that hiding the object clears it. Use `Camera.bloom = 0.0` when testing
+whether a material change stays within a particular surface. Restore the
+lens settings for the final capture. To verify diffuse bounce, place an
+emissive panel beside a neutral floor. Hide the panel and check that
+the color cast disappears. To check **Screen reflections**, set
+`reflection_length` to the desired reach in world units. Use a smooth
+metallic plane, then a rougher one. Check that a hidden object leaves
+the original sky reflection and that a visible reflected edge softens
+with roughness. A source outside the viewport cannot contribute
+to this screen-space pass. To test **World bounce**, enable
+`reflective_size` and put a colored wall in sunlight just beyond the
+camera frame. Check **Reflected sunlight** in World, then hide the wall
+and verify that the floor loses its tint. Check saved views from more than one camera position and capture the
+same poses on each device with the built program's `--capture` option.
+Use `engine.play.Clock` to advance simulation independently of rendering
+and `Tape` to replay inputs. Verify the final state after rewinding through
+a checkpoint. Render comparisons offscreen with `present=False`.
+For [rigid bodies](../../toolchain/code.md#simulating-rigid-bodies), use
+`engine.dynamics.World` in the native game or simulation service. Advance
+it once per fixed tick, drive rigid mesh transforms from body poses and
+check a fast impact against thin geometry with continuous collision.
+When rendering between ticks, use `Motion.blend` for the displayed pose.
+Record the exact sample position with the camera and check that replaying
+a take between ticks reproduces its pixels without moving the playhead.
+For temporal rendering, give each camera its own `Temporal()` and advance
+it once per submission. Reset the history on both the camera and the GPU
+at a cut. Compare fixed sample counts at the same simulation tick. Move
+a foreground object away and check the exposed background for trails.
+For [cooked meshes](../../toolchain/code.md#cooking-and-loading-meshes),
+capture matching frames from generated and packed assets. Compare them on
+each target. Inspect mesh sizes and swatches in Assets, and budget for the
+largest decoded entry and any caller-held references. Partition opaque
+parts before creating detail ranges. Inspect batches per level in Assets
+and reserve two batches per index page, including the last partial page
+of each mesh. Leave order-sensitive triangles in their authored order.
+For [multiple levels of detail](../../toolchain/code.md#selecting-detail-on-the-gpu),
+check the geometry and shadow at the exact transition and from both sides.
+For adaptive static geometry, partition with a positive `max_error`
+before cooking. Inspect **Adaptive geometry** in Assets. Compare patch
+edges at different zoom levels and match the cooked and source views.
+Verify that the combined buffer cost fits the device budget. For
+[hierarchical detail](../../toolchain/code.md#combining-distant-objects),
+check both zoom and distance. Verify that parent geometry never overlaps
+active child draws in the main view or the shadows.
+For a [streamed landscape](../../toolchain/code.md#streaming-a-landscape),
+inspect the queue and both page counts in Builds while crossing cells.
+Check the proxy before a load, after eviction and when the pool fills.
+Wait for residency before offline captures and compare them to the fully
+loaded scene. Include staging memory in the device measurement.
+For a [moving mesh](../../toolchain/code.md#moving-a-mesh-along-a-route),
+verify the route against the actual terrain, include hull clearance, and
+check cinematic camera clearance throughout the shot.
+For a [network race](../../toolchain/code.md#hosting-a-native-race), run
+a headless server and two clients on loopback. Compare authoritative
+checkpoint ticks with both clients. Check the lobby, disconnect during a
+run and use **Leave race** to replay confirmed input. Hide absent actors
+in both the camera and shadow passes and check the cockpit at close range.
+For a [skinned model](../../toolchain/code.md#skeletal-animation), load the
+selected glTF skin with `engine.assets.import_actor`. Inspect the parent
+order, then check a pose between keys against the source animation.
+Compare positions, normals and the previous pose on Vulkan and WebGPU.
+For painted meshes, supply sidecar images by URI or embed them in the
+GLB. Compare the **Base color maps** previews with the layer numbers
+on the materials in **Assets**. Inspect UV seams, check a plain triangle alongside
+two different layers and verify the cooked appearance on both targets.
+Pass the pose data to `deferred` with `attributes=` to keep UVs intact.
+For [sequences](../../toolchain/code.md#scrubbing-a-native-sequence), use
+`engine.animation.Track` with an independent clock. Check that a frame
+exported offline matches its Studio take at the same tick.
+For [spatial audio](../../toolchain/code.md#playing-spatial-audio), update
+the listener from the active camera. Reset the mixer on seek and keep
+offscreen comparisons silent. Test placement with offline stereo samples.
 
 For live scene inspection in a browser space, follow
 [Connecting a game](../../toolchain/code.md#connecting-a-game) and the Greywake

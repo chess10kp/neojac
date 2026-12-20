@@ -1,4 +1,7 @@
 impl app_route(r: Request) -> Response {
+    if r.method == "HEAD" and r.path == "/__jac/app/ready" {
+        return Response(status=204, headers={"Cache-Control": "no-store"});
+    }
     p = plan();
     if r.path.removeprefix("/__jac/app/") != "arrangement" {
         return json_fail(404, "failed", "no such endpoint");
