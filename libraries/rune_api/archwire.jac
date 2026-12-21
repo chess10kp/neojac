@@ -7,13 +7,9 @@ graph layers {
         | event_handlers
         | surface
         | ui;
-
-    """JSX markup read into a tree and built into Rune elements."""
-    layer markup { markup_tree | markup; }
 }
 
 graph import {
-    edge Native: native --> markup;
     native ++> desktop_driver {
         El,
         ComponentScene,
@@ -37,8 +33,6 @@ graph import {
         FileDropSnapshot,
         El,
     }
-    native ++> markup { El, tok_accent, col, el, text, on_press }
-    markup_tree ++> markup { Node, parse_markup }
     native ++> surface {
         Badge,
         Button,
@@ -55,12 +49,19 @@ graph import {
         ComponentScene,
         EditorId,
         KitHandle,
+        Color,
+        TextStyle,
+        ScrollSpec,
+        col,
+        row,
+        text,
+        on_press,
+        text_box,
         box_text,
         scene_text_box,
-        text_box,
+        scene_code,
         scene_list,
-        rune_col,
-        on_press,
+        window_setup,
     }
     surface ++> ui { kit_button }
     desktop_driver ++> ui { run_scene_component }

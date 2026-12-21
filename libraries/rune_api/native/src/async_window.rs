@@ -79,12 +79,8 @@ pub fn run_async_window() {
     let _registration = WINDOW_REGISTRATION.with(|staged| staged.borrow_mut().take());
     let _cleanup = AsyncCleanup;
     rune::orderly_exit();
-    let mut spec = AppSpec::new(
-        "Jac/Rune async window",
-        (320.0, 240.0),
-        window_init,
-        view_app,
-    );
+    let (title, size) = window_frame();
+    let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(async_window_poll);
     let application = rune::App::new(spec).turn_scope(turn_enter, turn_leave);
     let handle = application.handle();

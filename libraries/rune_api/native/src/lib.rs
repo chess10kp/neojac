@@ -1274,6 +1274,21 @@ pub fn window_queued_close_probe() -> bool {
     std::env::var_os("RUNE_PROBE_CLOSE").is_some_and(|mode| mode == "queued")
 }
 
+thread_local! {
+    static WINDOW_FRAME: RefCell<(String, (f32, f32))> =
+        RefCell::new(("Jac/Rune".to_string(), (320.0, 240.0)));
+}
+
+/// Sets the title and size of the next window.
+pub fn window_setup(title: impl Into<String>, width: f32, height: f32) {
+    let frame = (title.into(), (width.max(1.0), height.max(1.0)));
+    WINDOW_FRAME.with(|slot| *slot.borrow_mut() = frame);
+}
+
+pub(crate) fn window_frame() -> (String, (f32, f32)) {
+    WINDOW_FRAME.with(|slot| slot.borrow().clone())
+}
+
 /// Opens a real window on the tree `stage_window` installed, runs Rune's event
 /// loop, and quits after its deadline. No arguments, so Jac can call it with
 /// `wait flow` and release the program's lock while the loop runs; a `flow`
@@ -1289,7 +1304,8 @@ pub fn run_staged_window() {
     let _cleanup = WindowCleanup;
     let registration = WINDOW_REGISTRATION.with(|staged| staged.borrow_mut().take());
     rune::orderly_exit();
-    let mut spec = AppSpec::new("Jac/Rune native window", (320.0, 240.0), window_init, view_app);
+    let (title, size) = window_frame();
+    let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(window_poll);
     rune::App::new(spec).turn_scope(turn_enter, turn_leave).run();
     drop(registration);
@@ -1499,7 +1515,7 @@ enum SceneChild {
     Static(El),
     Branch(ComponentScene),
     List(ListRows),
-    Input(EditorId, String, String, Box<Kit>, bool, Option<std::rc::Rc<dyn Fn() -> i64>>),
+    Input(BoxSpec),
 }
 
 impl ComponentScene {
@@ -1518,18 +1534,18 @@ impl ComponentScene {
     }
 
     pub fn input(mut self, id: &EditorId, key: impl Into<String>, label: impl Into<String>, kit: &Kit) -> Self {
-        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), false, None));
+        self.children.push(SceneChild::Input(BoxSpec::plain(id, key, label, kit, FieldKind::Line)));
         self
     }
 
     pub fn area(mut self, id: &EditorId, key: impl Into<String>, label: impl Into<String>, kit: &Kit) -> Self {
-        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), true, None));
+        self.children.push(SceneChild::Input(BoxSpec::plain(id, key, label, kit, FieldKind::Area)));
         self
     }
 
     fn valid(&self, editors: &Editors) -> bool {
         self.children.iter().all(|child| match child {
-            SceneChild::Input(id, ..) => editors.get(id).is_some(),
+            SceneChild::Input(field) => editors.get(&field.id).is_some(),
             SceneChild::Branch(branch) => branch.valid(editors),
             SceneChild::Static(_) | SceneChild::List(_) => true,
         })
@@ -1542,24 +1558,7 @@ impl ComponentScene {
                 SceneChild::Static(el) => el.clone(),
                 SceneChild::Branch(branch) => branch.render(editors),
                 SceneChild::List(list) => list.render(),
-                SceneChild::Input(id, key, label, kit, multi, changed) => {
-                    let changed = changed.clone();
-                    let edit = &editors.get(id).unwrap().edit;
-                    let access = id.clone();
-                    let change = id.clone();
-                    let input = if *multi {
-                        rune_kit::TextArea::new(edit).label(label.clone())
-                            .on_edit::<App>(move |app| app.editors.access(&access))
-                            .on_change::<App>(move |app, tx| app.edited(&change, changed.as_deref(), tx))
-                            .build(kit)
-                    } else {
-                        rune_kit::TextInput::new(edit).label(label.clone())
-                            .on_edit::<App>(move |app| app.editors.access(&access))
-                            .on_change::<App>(move |app, tx| app.edited(&change, changed.as_deref(), tx))
-                            .build(kit)
-                    };
-                    input.key(key.clone())
-                }
+                SceneChild::Input(field) => field.render(editors),
             });
         }
         tree

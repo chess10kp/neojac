@@ -119,6 +119,8 @@ def exercise(binary, out):
         command("xdotool", "windowfocus", window)
 
         def snap(name):
+            # Buttons highlight under the pointer, so park it clear of them before comparing pixels.
+            command("xdotool", "mousemove", "--window", window, "4", "4")
             time.sleep(.4)
             path = out / f"{name}.png"
             command("scrot", "-w", window, "-o", str(path))

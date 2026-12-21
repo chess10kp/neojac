@@ -1,5 +1,5 @@
 [project]
-name = "rune_text"
+name = "rune_chat"
 
 [packages]
 rune_api = { path = "../../libraries/rune_api" }

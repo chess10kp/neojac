@@ -74,13 +74,15 @@ MODULES_LEFT_OUT.update(
             "desktop_driver",
             "desktop_scheduler",
             "event_handlers",
-            "markup",
+            "ui",
         )
     }
 )
 BUILDS_RUNE = "it binds the native crate, which compiles Rune: minutes of a processor's time, more than this check takes"
 MODULES_LEFT_OUT["libraries/rune_api/surface.jac"] = BUILDS_RUNE
-SPACES_LEFT_OUT = {"examples/rune_todo": UNRELEASED_STDJAC}
+SPACES_LEFT_OUT = {
+    f"examples/{name}": UNRELEASED_STDJAC for name in ("rune_chat", "rune_ide", "rune_todo")
+}
 TESTS_LEFT_OUT = {
     "libraries/rune_api": BUILDS_RUNE,
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "

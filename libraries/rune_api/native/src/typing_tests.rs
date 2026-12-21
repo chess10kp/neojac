@@ -86,6 +86,7 @@ fn long_list_builds_only_visible_rows() {
         "list",
         10_000,
         20.0,
+        true,
         |i| i,
         move |i| {
             seen.borrow_mut().insert(i);
@@ -103,4 +104,51 @@ fn long_list_builds_only_visible_rows() {
     println!("rows built: {} of 10000, lowest {:?}, highest {:?}", rows.len(), rows.iter().min(), rows.iter().max());
     assert!(rows.len() < 200);
     assert!(rows.contains(&9999), "starts at the newest row");
+}
+
+// Enter runs the submit handler; Shift+Enter does not.
+#[test]
+fn enter_submits_a_text_box() {
+    let id = text_box("hi");
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let (box_id, log) = (id.clone(), sent.clone());
+    update_window_scene(scene_text_box(
+        ComponentScene::new(rune::col()),
+        &id,
+        "in",
+        "Message",
+        || 1,
+        move || {
+            log.borrow_mut().push(box_text(&box_id));
+            1
+        },
+    ));
+    let mut app = App::default();
+    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    adopt_drafts(&mut app);
+    let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+    rt.frame(0.);
+    let (x, y) = rt.find("in").expect("input laid out");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1. / 60.);
+    rt.key(rune::KeyEvent { key: rune::Key::Enter, mods: rune::Mods { shift: true, ..Default::default() } });
+    rt.frame(2. / 60.);
+    assert!(sent.borrow().is_empty(), "Shift+Enter must not submit");
+    rt.key(rune::KeyEvent { key: rune::Key::Enter, mods: rune::Mods::default() });
+    rt.frame(3. / 60.);
+    assert_eq!(*sent.borrow(), ["hi"]);
+}
+
+#[test]
+fn dropped_boxes_are_freed() {
+    let kept = text_box("kept");
+    for _ in 0..100 {
+        drop(text_box("gone"));
+    }
+    let last = text_box("last");
+    let mut app = App::default();
+    adopt_drafts(&mut app);
+    assert_eq!(app.editors.drafts.len(), 2);
+    assert!(app.editors.get(&kept).is_some() && app.editors.get(&last).is_some());
 }

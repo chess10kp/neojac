@@ -14,26 +14,62 @@ across renders.
 - `__init__.jac`: typed wrappers over `El`: `Col`, `Element`, `Text` and `Pressable`.
 - `desktop_driver`, `desktop_asyncio`, `desktop_scheduler`, `event_handlers`: run a component in a
   window, with synchronous input, standard asyncio, or explicitly scheduled jobs.
-- `markup`, `markup_tree`: read the `Markup` a native JSX element writes into Rune elements.
+- `ui`: the components you write a window with, as JSX tags.
 - The component runtime itself (state cells, effects, keyed subtrees, jobs, sockets and the
   scheduler) is `stdjac.native_*`, in this repository's `stdjac/`.
 
 ## Use
 
-Add the package by path in `jac.toml` and import the runtime from `stdjac`:
+Add the package by path in `jac.toml`:
 
 ```toml
 [packages]
 rune_api = { path = "../../libraries/rune_api" }
 ```
 
+A component is a function that returns a `View`, and a capitalised tag calls it:
+
 ```jac
-import from rune_api { Col, Text }
-import from stdjac.native_ui { component, state_cell, write_cell }
+import from stdjac.native_ui { write_cell }
+import from rune_api.ui { View, Column, Button, Text, use, run_app }
+
+def Counter(id: str = "") -> View {
+    me = use("Counter", id);
+    count = me.state("count", 0);
+    return <Column children={[
+        <Text content={str(count.read())} />,
+        <Button text="Add" on_press={lambda { write_cell(count, count.read() + 1); }} />
+    ]} />;
+}
+
+with entry {
+    run_app(lambda -> View { return <Counter />; }, title="Counter");
+}
 ```
 
-[examples/rune_todo](../../examples/rune_todo) is a complete app: a keyed list in JSX with per-row state
-and effects.
+| Tag | What it is |
+|---|---|
+| `Column`, `Row`, `Spacer` | Layout. `Column` can scroll |
+| `Text`, `Button`, `Pressable` | Text, a Kit button, and any boxed content that can be pressed |
+| `TextBox` | One line of text, with `on_change` and `on_submit` (Enter) |
+| `CodeEditor` | A code editor that fills its space |
+| `LazyList` | A long list that builds only the rows on screen |
+
+`Style` sets size, spacing, colour, corner radius and type.
+
+- **Redraw.** The screen redraws after every handler, so app data can be ordinary variables.
+- **State.** `use(kind, id)` gives a component state, effects and text boxes that live as long as it
+  is shown. State holds numbers, text and booleans. Two components of one kind need different ids.
+- **Text boxes.** A box is a handle. Make one with `me.text_box(name)`, or with `text_box` for app data,
+  and `clone()` it for each closure that reads it.
+- **List rows** are built during layout. A row can show and press, but cannot call `use` or hold a
+  `TextBox`. `row_id` must give each item the same number every time.
+
+The compiler decides some of this syntax. A tag cannot have nested children yet, so pass
+`children={[...]}`, and `key` and `onClick` are refused on a tag.
+
+[rune_chat](../../examples/rune_chat) is a chat client, [rune_ide](../../examples/rune_ide) a small IDE,
+and [rune_todo](../../examples/rune_todo) a keyed list with per-row state and effects.
 
 ## The exported API
 
@@ -112,6 +148,4 @@ static `libxkbcommon.a` to link it; else the system library is linked.
 `cargo test --lib` in `native/` runs the Rust tests. `neojac test native_ui.jac` in `stdjac/` runs the
 runtime's tests.
 
-The markup reader is interim. It reads the HTML text a native JSX element writes, because the compiler does
-not yet lower native JSX to Rune elements. It goes when the compiler does that. Registry distribution is
-separate work.
+Registry distribution is separate work.

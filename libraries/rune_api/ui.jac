@@ -12,7 +12,7 @@ import from stdjac.native_ui {
 }
 
 obj Stamp {
-    has root_ui: NativeRoot | None = None,
+    has live: NativeRoot | None = None,
         token: int = 0;
 }
 
@@ -20,20 +20,44 @@ glob kit: KitHandle = KitHandle.neutral(True),
      stamp: Stamp = Stamp(),
      boxes: dict[str, EditorId] = {};
 
+obj Style {
+    has width: f32 = 0.0,
+        height: f32 = 0.0,
+        grow: f32 = 0.0,
+        padding: f32 = 0.0,
+        pad_x: f32 = 0.0,
+        pad_y: f32 = 0.0,
+        gap: f32 = 0.0,
+        radius: f32 = 0.0,
+        size: f32 = 0.0,
+        weight: f32 = 400.0,
+        center: bool = False,
+        middle: bool = False,
+        fill: Color | None = None,
+        color: Color | None = None,
+        hover: Color | None = None;
+
+    def apply(element: El) -> El;
+}
+
+def styled(element: El, style: Style | None, id: str) -> El;
+
+def nothing;
+
 obj Hooks {
-    has root_ui: NativeRoot,
+    has live: NativeRoot,
         frame: Frame;
 
     def state[T](name: str, initial: T) -> Cell[T];
 
-    def on_change(name: str, deps: list[str], enter: Callable[[], Callable[[], None]]);
+    def effect_on(name: str, deps: list[str], enter: Callable[[], Callable[[], None]]);
 
     def text_box(name: str, initial: str = "") -> EditorId;
 }
 
 def use(kind: str, id: str = "") -> Hooks;
 
-def guard(handler: Callable[[], int]) -> Callable[[], int];
+def guard(handler: Callable[[], None]) -> Callable[[], int];
 
 obj View {
     def el -> El;
@@ -41,10 +65,12 @@ obj View {
     def place(scene: ComponentScene) -> ComponentScene;
 }
 
-obj ColumnView(View) {
+obj BoxView(View) {
     has children: list[View],
-        gap: f32,
-        padding: f32;
+        across: bool,
+        scrolls: bool,
+        style: Style | None,
+        id: str;
 
     def base -> El;
 
@@ -53,45 +79,113 @@ obj ColumnView(View) {
     override def place(scene: ComponentScene) -> ComponentScene;
 }
 
+obj TextView(View) {
+    has content: str,
+        style: Style | None;
+
+    override def el -> El;
+}
+
 obj ButtonView(View) {
-    has text: str,
+    has label: str,
         id: str,
+        style: Style | None,
         press: Callable[[], int];
 
     override def el -> El;
 }
 
+obj PressableView(BoxView) {
+    has press: Callable[[], int];
+
+    override def el -> El;
+
+    override def place(scene: ComponentScene) -> ComponentScene;
+}
+
 obj TextBoxView(View) {
     has box: EditorId,
         label: str,
+        id: str,
+        changed: Callable[[], int],
+        submit: Callable[[], int];
+
+    override def place(scene: ComponentScene) -> ComponentScene;
+}
+
+obj CodeView(View) {
+    has box: EditorId,
+        label: str,
+        id: str,
         changed: Callable[[], int];
 
     override def place(scene: ComponentScene) -> ComponentScene;
 }
 
 obj LazyListView(View) {
-    has count: int,
+    has id: str,
+        count: int,
         row_height: f32,
+        follow_end: bool,
         row_id: Callable[[int], int],
-        row: Callable[[int], View],
-        root_ui: NativeRoot | None,
+        item: Callable[[int], View],
+        live: NativeRoot | None,
         token: int;
 
     override def place(scene: ComponentScene) -> ComponentScene;
 }
 
-def Column(children: list[View], gap: f32 = 0.0, padding: f32 = 0.0) -> View;
+def Column(
+    children: list[View], style: Style | None = None, id: str = "", scroll: bool = False
+) -> View;
 
-def Button(text: str, on_press: Callable[[], int], id: str = "") -> View;
+def Row(children: list[View], style: Style | None = None, id: str = "") -> View;
 
-def TextBox(box: EditorId, label: str, on_change: Callable[[], int]) -> View;
+def Spacer -> View;
+
+def Text(content: str, style: Style | None = None) -> View;
+
+def Button(
+    text: str, on_press: Callable[[], None], id: str = "", style: Style | None = None
+) -> View;
+
+def Pressable(
+    children: list[View],
+    on_press: Callable[[], None],
+    id: str,
+    style: Style | None = None,
+    across: bool = True,
+) -> View;
+
+def TextBox(
+    box: EditorId,
+    label: str,
+    id: str = "",
+    on_change: Callable[[], None] = nothing,
+    on_submit: Callable[[], None] = nothing,
+) -> View;
+
+def CodeEditor(box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing) -> View;
 
 def LazyList(
-    count: int, row_height: f32, row_id: Callable[[int], int], row: Callable[[int], View]
+    count: int,
+    row_height: f32,
+    row_id: Callable[[int], int],
+    item: Callable[[int], View],
+    id: str = "list",
+    follow_end: bool = False,
 ) -> View;
 
 def text_of(box: EditorId) -> str;
 
 def mount(view: View) -> ComponentScene;
 
-def run_app(app: Callable[[], View]);
+def never -> bool;
+
+def run_app(
+    app: Callable[[], View],
+    title: str = "Jac/Rune",
+    width: f32 = 320.0,
+    height: f32 = 240.0,
+    until: Callable[[], bool] = never,
+);

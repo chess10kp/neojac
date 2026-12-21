@@ -1,33 +1,24 @@
 """A keyed todo list written in JSX and driven by real window input."""
 
 import sys;
-import from rune_api.native { El }
-import from stdjac.native_ui {
-    NativeRoot,
-    Frame,
-    component,
-    state_cell,
-    write_cell,
-    effect,
-    subtree_key,
-}
-import from rune_api.desktop_driver { run_component }
-import from rune_api.markup { render_markup }
+
+import from stdjac.native_ui { write_cell }
+import from rune_api.ui { View, Style, Column, Button, use, run_app }
 
 glob history: list[str] = [],
-     errors: list[str] = [],
-     testing = len(sys.argv) > 1 and sys.argv[1] == "--window";
+     testing = len(sys.argv) > 1 and sys.argv[1] == "--window",
+     page = Style(grow=1.0, gap=12.0, center=True, middle=True),
+     wide = Style(width=160.0, height=40.0);
 
-def item(ui: NativeRoot, top: Frame, name: str, table: dict[str, Callable[[], int]]) -> Markup;
-def todo(ui: NativeRoot, token: int) -> El;
+def Item(name: str) -> View;
+
+def Todo -> View;
 
 with entry {
-    run_component(
-        todo, lambda -> bool { return len(errors) > 0 or (testing and len(history) >= 6); }
+    run_app(
+        lambda -> View { return <Todo />; },
+        until=lambda -> bool { return testing and len(history) >= 6; },
     );
-    if len(errors) > 0 {
-        raise RuntimeError(errors[0]);
-    }
     if testing {
         print(history);
     }
