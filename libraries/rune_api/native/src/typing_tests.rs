@@ -1,0 +1,106 @@
+use super::*;
+use std::rc::Rc;
+
+// Raw Rune: is on_change immediate, and can it rewrite the text safely?
+struct Form { edit: rune::TextEdit, seen: Vec<String>, caret: bool }
+
+fn form_view(s: &Form, _: &mut Cx<Form>) -> El {
+    let kit = rune_kit::Kit::neutral(true);
+    rune::col().w_full().h_full().child(
+        rune_kit::TextInput::new(&s.edit)
+            .label("name")
+            .on_edit::<Form>(|s| &mut s.edit)
+            .on_change::<Form>(|s, _| {
+                s.seen.push(s.edit.text.clone());
+                if s.edit.text == "h" {
+                    s.edit.replace_text("H");
+                    if s.caret { s.edit.set_caret(1); }
+                }
+            })
+            .build(&kit)
+            .key("in"),
+    )
+}
+
+fn typed(caret: bool) -> (Vec<String>, String) {
+    let form = Form { edit: rune::TextEdit::new(""), seen: Vec::new(), caret };
+    let mut rt = Runtime::new(form, form_view, (320., 240.), Env::new(true, 1.));
+    rt.frame(0.);
+    let (x, y) = rt.find("in").expect("input laid out");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(0.);
+    // No frame between the two keys: the worst case for a slow reply.
+    rt.ime(rune::Ime::Commit("h".into()));
+    rt.ime(rune::Ime::Commit("i".into()));
+    rt.frame(1. / 60.);
+    (rt.state.seen.clone(), rt.state.edit.text.clone())
+}
+
+#[test]
+fn handler_runs_before_the_next_key_and_may_rewrite_the_text() {
+    let (seen, text) = typed(true);
+    println!("seen={seen:?} text={text:?}");
+    assert_eq!(seen, ["h", "Hi"]);
+    assert_eq!(text, "Hi");
+}
+
+#[test]
+fn rewriting_keeps_the_cursor_without_extra_code() {
+    let (seen, text) = typed(false);
+    println!("seen={seen:?} text={text:?}");
+    assert_eq!(text, "Hi");
+}
+
+// The window path: a handler reads and changes the box while Rune is dispatching.
+#[test]
+fn window_handler_can_use_the_box() {
+    let id = text_box("hello");
+    let got = Rc::new(RefCell::new(None));
+    let (i, g) = (id.clone(), got.clone());
+    let button = on_press(rune::el().key("b").size(100., 40.), move || {
+        *g.borrow_mut() = Some((box_text(&i), box_set(&i, "new")));
+        1
+    });
+    update_window_scene(ComponentScene::new(rune::col()).child(button));
+    let mut app = App::default();
+    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    adopt_drafts(&mut app);
+    let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+    rt.frame(0.);
+    let (x, y) = rt.find("b").expect("button laid out");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    rt.frame(1. / 60.);
+    println!("inside handler: {:?}", got.borrow());
+    assert_eq!(*got.borrow(), Some(("hello".to_string(), true)));
+    assert_eq!(rt.state.editors.lookup(&id).unwrap().edit.text, "new");
+}
+
+#[test]
+fn long_list_builds_only_visible_rows() {
+    let built = Rc::new(RefCell::new(std::collections::HashSet::new()));
+    let seen = built.clone();
+    update_window_scene(scene_list(
+        ComponentScene::new(rune::col().w_full().h_full()),
+        "list",
+        10_000,
+        20.0,
+        |i| i,
+        move |i| {
+            seen.borrow_mut().insert(i);
+            rune::el().h(20.)
+        },
+    ));
+    let mut app = App::default();
+    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    adopt_drafts(&mut app);
+    let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+    for n in 0..10 {
+        rt.frame(n as f64 / 60.);
+    }
+    let rows = built.borrow();
+    println!("rows built: {} of 10000, lowest {:?}, highest {:?}", rows.len(), rows.iter().min(), rows.iter().max());
+    assert!(rows.len() < 200);
+    assert!(rows.contains(&9999), "starts at the newest row");
+}

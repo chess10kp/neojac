@@ -1,4 +1,13 @@
 impl run_component(view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]) {
+    render = lambda (ui: NativeRoot, token: int) -> ComponentScene {
+        return ComponentScene.new(view(ui, token));
+    };
+    drive_component(render, should_close, None, None);
+}
+
+impl run_scene_component(
+    view: Callable[[NativeRoot, int], ComponentScene], should_close: Callable[[], bool]
+) {
     drive_component(view, should_close, None, None);
 }
 
@@ -6,7 +15,9 @@ impl run_scheduled_component(
     view: Callable[[NativeRoot, int, UiScheduler], El], should_close: Callable[[], bool]
 ) {
     jobs = desktop_scheduler();
-    render = lambda (ui: NativeRoot, token: int) -> El { return view(ui, token, jobs); };
+    render = lambda (ui: NativeRoot, token: int) -> ComponentScene {
+        return ComponentScene.new(view(ui, token, jobs));
+    };
     drive_component(render, should_close, jobs, None);
 }
 
@@ -14,12 +25,14 @@ impl run_async_component(
     view: Callable[[NativeRoot, int, UiLoop], El], should_close: Callable[[], bool]
 ) {
     host = desktop_asyncio();
-    render = lambda (ui: NativeRoot, token: int) -> El { return view(ui, token, host); };
+    render = lambda (ui: NativeRoot, token: int) -> ComponentScene {
+        return ComponentScene.new(view(ui, token, host));
+    };
     drive_component(render, should_close, None, host);
 }
 
 impl drive_component(
-    view: Callable[[NativeRoot, int], El],
+    view: Callable[[NativeRoot, int], ComponentScene],
     should_close: Callable[[], bool],
     jobs: UiScheduler | None,
     host: UiLoop | None,

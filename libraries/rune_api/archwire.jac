@@ -5,7 +5,8 @@ graph layers {
         | desktop_asyncio
         | desktop_scheduler
         | event_handlers
-        | surface;
+        | surface
+        | ui;
 
     """JSX markup read into a tree and built into Rune elements."""
     layer markup { markup_tree | markup; }
@@ -15,6 +16,7 @@ graph import {
     edge Native: native --> markup;
     native ++> desktop_driver {
         El,
+        ComponentScene,
         stage_component_window,
         update_window_revision,
         run_staged_window,
@@ -48,5 +50,19 @@ graph import {
         oklch,
         slider_on_change_tx,
     }
+    native ++> ui {
+        El,
+        ComponentScene,
+        EditorId,
+        KitHandle,
+        box_text,
+        scene_text_box,
+        text_box,
+        scene_list,
+        rune_col,
+        on_press,
+    }
+    surface ++> ui { kit_button }
+    desktop_driver ++> ui { run_scene_component }
     native ++> __init__ { El, col, el, text, on_press }
 }

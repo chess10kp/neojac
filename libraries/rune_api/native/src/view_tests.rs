@@ -5,7 +5,7 @@ fn pending(token: i64, log: &Rc<RefCell<Vec<i64>>>, tree: El) -> App {
     let log = log.clone();
     let mut app = App::default();
     WindowTree {
-        tree,
+        tree: Content::Tree(tree),
         installed: Some((token, Box::new(move |t| { log.borrow_mut().push(t); t }))),
     }
     .install(&mut app);
@@ -55,7 +55,7 @@ fn a_newer_pending_revision_replaces_an_older_one_that_never_showed() {
     let mut app = pending(1, &calls, rune::el());
     let log = calls.clone();
     WindowTree {
-        tree: rune::el(),
+        tree: Content::Tree(rune::el()),
         installed: Some((2, Box::new(move |t| { log.borrow_mut().push(t); t }))),
     }
     .install(&mut app);
@@ -71,7 +71,7 @@ fn view_acknowledges_only_selected_candidate_once() {
     for token in [1, 2] {
         let log = calls.clone();
         WindowTree {
-            tree: rune::el(),
+            tree: Content::Tree(rune::el()),
             installed: Some((
                 token,
                 Box::new(move |t| {
@@ -218,14 +218,14 @@ fn component_poll_drives_updates_after_each_marker() {
     let next = calls.clone();
     let polls = Rc::new(std::cell::Cell::new(0));
     let count = polls.clone();
-    stage_component_window(rune::el(), 1, move |t| {
+    stage_component_window(ComponentScene::new(rune::el()), 1, move |t| {
         initial.borrow_mut().push(t);
         t
     }, move || {
         count.set(count.get() + 1);
         if count.get() != 1 { return 0; }
         let log = next.clone();
-        update_window_revision(rune::el().key("second"), 2, move |t| {
+        update_window_revision(ComponentScene::new(rune::el().key("second")), 2, move |t| {
             log.borrow_mut().push(t);
             t
         });
@@ -244,12 +244,12 @@ fn component_poll_drives_updates_after_each_marker() {
 
 #[test]
 fn component_window_rejects_replayed_revision_and_bad_ack() {
-    assert!(!stage_component_window(rune::el(), 0, |t| t, || 0));
+    assert!(!stage_component_window(ComponentScene::new(rune::el()), 0, |t| t, || 0));
     for valid in [false, true] {
         assert!(stage_component_window(
-            rune::el().key("initial"), 2, move |t| if valid { t } else { -1 },
+            ComponentScene::new(rune::el().key("initial")), 2, move |t| if valid { t } else { -1 },
             || {
-                update_window_revision(rune::el().key("stale"), 2, |_| panic!("replayed"));
+                update_window_revision(ComponentScene::new(rune::el().key("stale")), 2, |_| panic!("replayed"));
                 2
             }
         ));

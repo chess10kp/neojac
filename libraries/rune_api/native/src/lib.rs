@@ -101,6 +101,7 @@ mod chord_adapter;
 mod context_adapter;
 mod counters;
 mod editor_adapter;
+mod text_box;
 mod event_adapter;
 mod exports;
 mod foreign;
@@ -120,6 +121,7 @@ pub use async_window::*;
 pub use chord_adapter::*;
 pub use context_adapter::*;
 pub use editor_adapter::*;
+pub use text_box::*;
 pub use event_adapter::*;
 pub use exports::*;
 pub use kit_handle::KitHandle;
@@ -799,7 +801,7 @@ fn revision_marker(state: &App) -> Option<El> {
 }
 
 /// Takes the pending installation when it is the one the marker names, then tells Jac.
-fn acknowledge(app: &App, token: i64, revision: Option<&std::rc::Rc<std::cell::Cell<i64>>>) {
+fn acknowledge(app: &mut App, token: i64, revision: Option<&std::rc::Rc<std::cell::Cell<i64>>>) {
     let ready = {
         let mut slot = app.installation.borrow_mut();
         match slot.as_ref() {
@@ -811,12 +813,12 @@ fn acknowledge(app: &App, token: i64, revision: Option<&std::rc::Rc<std::cell::C
     match revision {
         Some(revision) => {
             let previous = revision.replace(-1);
-            if previous >= 0 && token > previous && notify(token) == token {
+            if previous >= 0 && token > previous && lend(&mut app.editors, || notify(token)) == token {
                 revision.set(token);
             }
         }
         None => {
-            notify(token);
+            lend(&mut app.editors, || notify(token));
         }
     }
 }
@@ -835,7 +837,7 @@ pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() ->
     if app.component_poll.is_some() && app.component_revision.get() <= 0 {
         return false;
     }
-    app.received = call();
+    app.received = lend(&mut app.editors, call);
     if let Some(tx) = tx.filter(|_| app.component_poll.is_some()) {
         tx.wake_after(std::time::Duration::ZERO);
     }
@@ -1046,15 +1048,27 @@ pub fn themed_jac_json(tree: El) -> String {
 // and quits itself after a deadline, so a batch job can prove an interactive
 // window without a human closing it.
 
+/// What a window update shows: one element, or a scene with text boxes and lists.
+enum Content {
+    Tree(El),
+    Scene(ComponentScene),
+}
+
 struct WindowTree {
-    tree: El,
+    tree: Content,
     installed: Option<Installation>,
 }
 
 impl WindowTree {
     // Each candidate owns a distinct slot so an older pass cannot publish a newer token.
     fn install(self, app: &mut App) {
-        app.tree = Some(self.tree);
+        match self.tree {
+            Content::Tree(tree) => {
+                app.scene = None;
+                app.tree = Some(tree);
+            }
+            Content::Scene(scene) => app.scene = Some(scene),
+        }
         app.installation = std::rc::Rc::new(RefCell::new(self.installed));
     }
 }
@@ -1134,11 +1148,11 @@ pub fn window_repaint_marker(e: El, ready: bool) -> El {
 /// Queue a replacement Jac-built tree from a UI callback. The next poll
 /// installs it after Rune has finished dispatching against the old tree.
 pub fn update_window(tree: El) {
-    queue_window_update(WindowTree { tree, installed: None });
+    queue_window_update(WindowTree { tree: Content::Tree(tree), installed: None });
 }
 
-pub fn update_window_revision(tree: El, revision: i64, shown: impl Fn(i64) -> i64 + 'static) {
-    queue_window_update(WindowTree { tree, installed: Some((revision, Box::new(shown))) });
+pub fn update_window_revision(scene: ComponentScene, revision: i64, shown: impl Fn(i64) -> i64 + 'static) {
+    queue_window_update(WindowTree { tree: Content::Scene(scene), installed: Some((revision, Box::new(shown))) });
 }
 
 fn queue_window_update(tree: WindowTree) {
@@ -1153,10 +1167,18 @@ fn window_init() -> App {
         .with(|pending| pending.borrow_mut().take())
         .expect("run_window installs a tree before the event loop starts");
     if let Some(callback) = WINDOW_HANDLER.with(|slot| slot.borrow_mut().take()) {
-        tree.tree = tree.tree.on_press(move |app: &mut App| { app.received = callback.fire(); });
+        let press = move |app: &mut App| { app.received = callback.fire(); };
+        tree.tree = match tree.tree {
+            Content::Tree(el) => Content::Tree(el.on_press(press)),
+            Content::Scene(mut scene) => {
+                scene.base = scene.base.on_press(press);
+                Content::Scene(scene)
+            }
+        };
     }
     let mut app = App { quit_after, component_poll, ..App::default() };
     tree.install(&mut app);
+    adopt_drafts(&mut app);
     app
 }
 
@@ -1177,7 +1199,7 @@ fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
             tx.wake_after(std::time::Duration::ZERO);
             return false;
         }
-        let status = poll();
+        let status = lend(&mut app.editors, || poll());
         let update = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take());
         if status == 0 && update.is_none() {
             return false;
@@ -1211,29 +1233,29 @@ fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
     }
     // Keep the loop ticking so the deadline is checked while the app is idle.
     tx.wake_after(std::time::Duration::from_millis(100));
-    let update = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take());
-    if let Some(tree) = update {
+    let mut replaced = false;
+    if let Some(tree) = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take()) {
         tree.install(app);
-        return true;
+        replaced = true;
     }
-    false
+    replaced
 }
 
 /// Installs the tree and deadline for the next `run_staged_window`. A plain
 /// call: `El` is not sendable, so it cannot be an argument of a foreign task.
 pub fn stage_window(tree: El, seconds: f64) {
-    stage_window_tree(WindowTree { tree, installed: None }, seconds);
+    stage_window_tree(WindowTree { tree: Content::Tree(tree), installed: None }, seconds);
 }
 
 pub fn stage_window_revision(tree: El, seconds: f64, revision: i64, installed: impl Fn(i64) -> i64 + 'static) {
-    stage_window_tree(WindowTree { tree, installed: Some((revision, Box::new(installed))) }, seconds);
+    stage_window_tree(WindowTree { tree: Content::Tree(tree), installed: Some((revision, Box::new(installed))) }, seconds);
 }
 
 /// Poll returns zero when idle, the submitted revision on update, or
 /// a negative value to quit. Wake on input and once after each installation.
-pub fn stage_component_window(tree: El, revision: i64, shown: impl Fn(i64) -> i64 + 'static, poll: impl Fn() -> i64 + 'static) -> bool {
+pub fn stage_component_window(scene: ComponentScene, revision: i64, shown: impl Fn(i64) -> i64 + 'static, poll: impl Fn() -> i64 + 'static) -> bool {
     if revision <= 0 { return false; }
-    let candidate = WindowTree { tree, installed: Some((revision, Box::new(shown))) };
+    let candidate = WindowTree { tree: Content::Scene(scene), installed: Some((revision, Box::new(shown))) };
     let previous = PENDING_WINDOW.with(|pending| pending.borrow_mut().replace((candidate, 0., Some(Box::new(poll)))));
     drop(previous);
     true
@@ -1323,6 +1345,16 @@ impl Editors {
 
     fn sweep(&mut self) {
         self.drafts.retain(|d| d.id.strong_count() > 0);
+    }
+}
+
+impl App {
+    /// A user edit: record it, then run the box's Jac handler.
+    fn edited(&mut self, id: &EditorId, changed: Option<&dyn Fn() -> i64>, tx: &mut Tx) {
+        self.editors.changed(id);
+        if let Some(changed) = changed {
+            deliver(self, Some(tx), changed);
+        }
     }
 }
 
@@ -1466,7 +1498,8 @@ pub struct ComponentScene {
 enum SceneChild {
     Static(El),
     Branch(ComponentScene),
-    Input(EditorId, String, String, Box<Kit>, bool),
+    List(ListRows),
+    Input(EditorId, String, String, Box<Kit>, bool, Option<std::rc::Rc<dyn Fn() -> i64>>),
 }
 
 impl ComponentScene {
@@ -1485,12 +1518,12 @@ impl ComponentScene {
     }
 
     pub fn input(mut self, id: &EditorId, key: impl Into<String>, label: impl Into<String>, kit: &Kit) -> Self {
-        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), false));
+        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), false, None));
         self
     }
 
     pub fn area(mut self, id: &EditorId, key: impl Into<String>, label: impl Into<String>, kit: &Kit) -> Self {
-        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), true));
+        self.children.push(SceneChild::Input(id.clone(), key.into(), label.into(), Box::new(kit.clone()), true, None));
         self
     }
 
@@ -1498,7 +1531,7 @@ impl ComponentScene {
         self.children.iter().all(|child| match child {
             SceneChild::Input(id, ..) => editors.get(id).is_some(),
             SceneChild::Branch(branch) => branch.valid(editors),
-            SceneChild::Static(_) => true,
+            SceneChild::Static(_) | SceneChild::List(_) => true,
         })
     }
 
@@ -1508,19 +1541,21 @@ impl ComponentScene {
             tree = tree.child(match child {
                 SceneChild::Static(el) => el.clone(),
                 SceneChild::Branch(branch) => branch.render(editors),
-                SceneChild::Input(id, key, label, kit, multi) => {
+                SceneChild::List(list) => list.render(),
+                SceneChild::Input(id, key, label, kit, multi, changed) => {
+                    let changed = changed.clone();
                     let edit = &editors.get(id).unwrap().edit;
                     let access = id.clone();
                     let change = id.clone();
                     let input = if *multi {
                         rune_kit::TextArea::new(edit).label(label.clone())
                             .on_edit::<App>(move |app| app.editors.access(&access))
-                            .on_change::<App>(move |app, _| app.editors.changed(&change))
+                            .on_change::<App>(move |app, tx| app.edited(&change, changed.as_deref(), tx))
                             .build(kit)
                     } else {
                         rune_kit::TextInput::new(edit).label(label.clone())
                             .on_edit::<App>(move |app| app.editors.access(&access))
-                            .on_change::<App>(move |app, _| app.editors.changed(&change))
+                            .on_change::<App>(move |app, tx| app.edited(&change, changed.as_deref(), tx))
                             .build(kit)
                     };
                     input.key(key.clone())
@@ -1530,3 +1565,6 @@ impl ComponentScene {
         tree
     }
 }
+
+#[cfg(test)]
+mod typing_tests;

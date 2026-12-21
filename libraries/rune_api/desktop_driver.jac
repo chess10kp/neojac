@@ -16,6 +16,10 @@ import from stdjac.native_ui {
 
 def run_component(view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]);
 
+def run_scene_component(
+    view: Callable[[NativeRoot, int], ComponentScene], should_close: Callable[[], bool]
+);
+
 def run_scheduled_component(
     view: Callable[[NativeRoot, int, UiScheduler], El], should_close: Callable[[], bool]
 );
@@ -25,7 +29,7 @@ def run_async_component(
 );
 
 def:priv drive_component(
-    view: Callable[[NativeRoot, int], El],
+    view: Callable[[NativeRoot, int], ComponentScene],
     should_close: Callable[[], bool],
     jobs: UiScheduler | None,
     host: UiLoop | None,
