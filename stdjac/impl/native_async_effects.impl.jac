@@ -48,7 +48,10 @@ impl async_effect[T](
     enter = lambda -> Callable[[], None] {
         handle = AsyncCell[T](owner=owner, cell=cell, host=host);
         job = spawn_async(
-            host, lambda -> Coroutine[any, any, None] { return run_async_effect(handle, start); }
+            host,
+            lambda -> Coroutine[any, any, None] {
+                return run_async_effect(handle, start);
+            },
         );
         return lambda {
             handle.active = False;

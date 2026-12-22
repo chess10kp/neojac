@@ -2,7 +2,9 @@ impl TurnSelector.init {
     super.init();
 }
 
-impl TurnSelector.select(timeout: float | None = None) -> list[tuple[selectors.SelectorKey, int]] {
+impl TurnSelector.select(
+    timeout: float | None = None
+) -> list[tuple[selectors.SelectorKey, int]] {
     if not self.enabled {
         return super.select(timeout);
     }
@@ -57,7 +59,9 @@ impl reap_async(host: UiLoop) {
     }
 }
 
-impl spawn_async(host: UiLoop, start: Callable[[], Coroutine[any, any, None]]) -> asyncio.Task {
+impl spawn_async(
+    host: UiLoop, start: Callable[[], Coroutine[any, any, None]]
+) -> asyncio.Task {
     check_ui_loop(host);
     wake = host.wake;
     if host.generation > 0 and not host.running and not wake(0) {
@@ -151,7 +155,9 @@ impl close_async(host: UiLoop, detached: bool = False) {
             task.cancel();
         }
         if len(pending) > 0 {
-            host.loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True));
+            host.loop.run_until_complete(
+                asyncio.gather(*pending, return_exceptions=True)
+            );
         }
         for task in pending {
             if not task.cancelled() and task.exception() is not None {

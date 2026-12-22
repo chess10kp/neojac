@@ -66,7 +66,9 @@ def begin_view(ui: NativeRoot) -> int;
 
 def segment(value: str) -> str;
 
-def component(ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1) -> Frame;
+def component(
+    ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1
+) -> Frame;
 
 def check_frame(ui: NativeRoot, frame: Frame);
 
@@ -74,7 +76,9 @@ def subtree_key(ui: NativeRoot, frame: Frame, key: str) -> str;
 
 def claim_slot(ui: NativeRoot, frame: Frame, name: str);
 
-def hook_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool) -> Cell[T];
+def hook_cell[T](
+    ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool
+) -> Cell[T];
 
 def state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
 

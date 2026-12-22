@@ -43,7 +43,9 @@ def:priv scheduler_owner(s: UiScheduler);
 
 def notify_scheduler(s: UiScheduler);
 
-def start_job(s: UiScheduler, start: Callable[[], Coroutine[any, any, None]]) -> asyncio.Task;
+def start_job(
+    s: UiScheduler, start: Callable[[], Coroutine[any, any, None]]
+) -> asyncio.Task;
 
 def cancel_job(s: UiScheduler, job: asyncio.Task) -> bool;
 

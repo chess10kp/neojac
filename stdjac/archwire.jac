@@ -74,8 +74,20 @@ graph import {
         effect,
         write_cell,
     }
-    native_asyncio ++> native_async_effects { UiLoop, async_active, spawn_async, cancel_async }
-    native_ui ++> native_collections { NativeRoot, Frame, Cell, hook_cell, write_cell, ensure_ui }
+    native_asyncio ++> native_async_effects {
+        UiLoop,
+        async_active,
+        spawn_async,
+        cancel_async,
+    }
+    native_ui ++> native_collections {
+        NativeRoot,
+        Frame,
+        Cell,
+        hook_cell,
+        write_cell,
+        ensure_ui,
+    }
     native_ui ++> native_driver {
         NativeRoot,
         Schedule,
@@ -98,7 +110,12 @@ graph import {
         effect,
         write_cell,
     }
-    native_scheduler ++> native_jobs { UiScheduler, scheduler_active, start_job, cancel_job }
+    native_scheduler ++> native_jobs {
+        UiScheduler,
+        scheduler_active,
+        start_job,
+        cancel_job,
+    }
     native_ui ++> native_records {
         NativeRoot,
         Frame,

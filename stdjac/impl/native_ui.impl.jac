@@ -28,11 +28,14 @@ impl segment(value: str) -> str {
     return str(len(value)) + ":" + value;
 }
 
-impl component(ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1) -> Frame {
+impl component(
+    ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1
+) -> Frame {
     ensure_ui(ui.schedule.rendering, "outside view");
     ensure_ui(parent == "" or parent in ui.staged, "unknown parent");
     ensure_ui(position >= -1 and (position == -1 or key == ""), "ambiguous key");
-    address = parent + ("K" + segment(key) if position == -1 else "S" + str(position) + ":");
+    address = parent
+        + ("K" + segment(key) if position == -1 else "S" + str(position) + ":");
     ensure_ui(address not in ui.addresses, "duplicate sibling");
     ui.addresses.add(address);
     name = address + "T" + segment(kind);
@@ -52,7 +55,9 @@ impl component(ui: NativeRoot, kind: str, key: str, parent: str = "", position: 
 
 impl check_frame(ui: NativeRoot, frame: Frame) {
     ensure_ui(
-        ui.schedule.rendering and frame.token == ui.pending and frame.owner.schedule is ui.schedule,
+        ui.schedule.rendering
+            and frame.token == ui.pending
+            and frame.owner.schedule is ui.schedule,
         "inactive frame",
     );
 }
@@ -70,14 +75,17 @@ impl claim_slot(ui: NativeRoot, frame: Frame, name: str) {
     frame.slots.add(name);
 }
 
-impl hook_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool) -> Cell[T] {
+impl hook_cell[T](
+    ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool
+) -> Cell[T] {
     claim_slot(ui, frame, name);
     if frame.identity in ui.live {
         old = ui.live[frame.identity];
         ensure_ui(name in old.cells, "changed hook");
         prior: Cell[T] = old.cells[name];
         ensure_ui(
-            prior.reactive == reactive and type(prior.read()) == type(initial), "changed cell type"
+            prior.reactive == reactive and type(prior.read()) == type(initial),
+            "changed cell type",
         );
         frame.cells[name] = prior;
         return prior;
@@ -89,7 +97,9 @@ impl hook_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T, reactive:
 }
 
 impl state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T] {
-    ensure_ui(isinstance(initial, (int, float, str, bool)), "state requires immutable scalar");
+    ensure_ui(
+        isinstance(initial, (int, float, str, bool)), "state requires immutable scalar"
+    );
     return hook_cell(ui, frame, name, initial, True);
 }
 
@@ -152,7 +162,9 @@ impl submit_view(ui: NativeRoot, token: int) {
     ensure_ui(ui.schedule.rendering and token == ui.pending, "invalid submission");
     for name in ui.staged {
         frame = ui.staged[name];
-        ensure_ui(len(frame.slots) == len(frame.cells) + len(frame.effects), "incomplete hook");
+        ensure_ui(
+            len(frame.slots) == len(frame.cells) + len(frame.effects), "incomplete hook"
+        );
         if name in ui.live {
             ensure_ui(ui.staged[name].slots == ui.live[name].slots, "missing hook");
         }
@@ -193,7 +205,9 @@ impl install_frames(ui: NativeRoot, token: int) {
         old = previous[name];
         for slot in old.effects {
             item = old.effects[slot];
-            if item.active and (name not in ui.live or ui.live[name].effects[slot] is not item) {
+            if item.active
+                and (name not in ui.live or ui.live[name].effects[slot] is not item)
+            {
                 item.active = False;
                 cleanup = item.cleanup;
                 try {
@@ -213,7 +227,9 @@ impl install_frames(ui: NativeRoot, token: int) {
                 continue;
             }
             if item.layout {
-                ui.waiting.append(Waiting(frame=name, slot=slot, item=item, token=token));
+                ui.waiting.append(
+                    Waiting(frame=name, slot=slot, item=item, token=token)
+                );
                 continue;
             }
             enter = item.enter;
@@ -289,7 +305,10 @@ impl mark_shown(ui: NativeRoot, token: int) {
 impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
     s = ui.schedule;
     ensure_ui(
-        not s.closed and not s.busy and token > 0 and (token == ui.installed or token == ui.shown),
+        not s.closed
+            and not s.busy
+            and token > 0
+            and (token == ui.installed or token == ui.shown),
         "inactive handler",
     );
     s.busy = True;
@@ -343,7 +362,8 @@ impl poll_view(ui: NativeRoot, publish: Callable[[int], None]) -> int {
     try {
         publish(token);
         ensure_ui(
-            not s.rendering and (ui.pending == token or ui.installed == token), "missing submission"
+            not s.rendering and (ui.pending == token or ui.installed == token),
+            "missing submission",
         );
         accepted = True;
     } finally {

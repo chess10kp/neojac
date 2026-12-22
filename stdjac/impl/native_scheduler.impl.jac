@@ -30,7 +30,9 @@ impl notify_scheduler(s: UiScheduler) {
     }
 }
 
-impl start_job(s: UiScheduler, start: Callable[[], Coroutine[any, any, None]]) -> asyncio.Task {
+impl start_job(
+    s: UiScheduler, start: Callable[[], Coroutine[any, any, None]]
+) -> asyncio.Task {
     notify_scheduler(s);
     job = s.loop.create_task(start());
     s.jobs.append(job);
@@ -175,7 +177,9 @@ impl poll_scheduler(s: UiScheduler, generation: int = 0) -> bool {
         wake = s.wake;
         timers = [item.deadline for item in s.waiting if item.fd < 0];
         if s.again or len(timers) > 0 {
-            delay = 0 if s.again else max(0, math.ceil((min(timers) - s.loop.time()) * 1000000.0));
+            delay = 0
+                if s.again
+                else max(0, math.ceil((min(timers) - s.loop.time()) * 1000000.0));
             if not wake(delay) {
                 raise RuntimeError("scheduler wake rejected");
             }

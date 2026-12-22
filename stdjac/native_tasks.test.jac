@@ -78,7 +78,7 @@ impl _scenario {
     }
 }
 
-test "a task effect runs with the commit, publishes only to its own cells, and is cancelled on "
-    "removal" {
+test "a task effect runs with the commit, publishes only to its own cells, and is "
+    "cancelled on removal" {
     asyncio.run(_scenario());
 }

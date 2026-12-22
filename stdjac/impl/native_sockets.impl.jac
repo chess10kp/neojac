@@ -23,7 +23,9 @@ impl transfer(
     }
     loop = asyncio.get_running_loop();
     until = loop.time() + timeout;
-    timer = start_job(s, lambda -> Coroutine[any, any, None] { return deadline_wake(s, until); });
+    timer = start_job(
+        s, lambda -> Coroutine[any, any, None] { return deadline_wake(s, until); }
+    );
     writing = limit == 0;
     offset = 0;
     try {
@@ -58,7 +60,9 @@ impl transfer(
     }
 }
 
-impl recv_socket(s: UiScheduler, stream: socket.socket, limit: int, timeout: float) -> bytes {
+impl recv_socket(
+    s: UiScheduler, stream: socket.socket, limit: int, timeout: float
+) -> bytes {
     if limit <= 0 or limit > 65536 {
         raise ValueError("invalid receive size");
     }

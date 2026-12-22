@@ -1,5 +1,8 @@
 impl ScheduledCell.publish(value: T) -> bool {
-    if not self.active or not scheduler_active(self.scheduler) or not self.owner.mounted {
+    if not self.active
+        or not scheduler_active(self.scheduler)
+        or not self.owner.mounted
+    {
         return False;
     }
     schedule = self.owner.schedule;
@@ -11,7 +14,8 @@ impl ScheduledCell.publish(value: T) -> bool {
 }
 
 impl run_job[T](
-    handle: ScheduledCell[T], start: Callable[[ScheduledCell[T]], Coroutine[any, any, None]]
+    handle: ScheduledCell[T],
+    start: Callable[[ScheduledCell[T]], Coroutine[any, any, None]],
 ) {
     try {
         await start(handle);
@@ -42,7 +46,8 @@ impl scheduled_effect[T](
     enter = lambda -> Callable[[], None] {
         handle = ScheduledCell[T](scheduler=scheduler, owner=owner, cell=cell);
         job = start_job(
-            scheduler, lambda -> Coroutine[any, any, None] { return run_job(handle, start); }
+            scheduler,
+            lambda -> Coroutine[any, any, None] { return run_job(handle, start); },
         );
         return lambda {
             handle.active = False;

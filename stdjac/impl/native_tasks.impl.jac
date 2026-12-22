@@ -15,7 +15,9 @@ impl publish_task[T](lease: TaskLease, cell: Cell[T], value: T) -> bool {
     return False;
 }
 
-impl run_effect_task(lease: TaskLease, start: Callable[[TaskLease], Coroutine[any, any, None]]) {
+impl run_effect_task(
+    lease: TaskLease, start: Callable[[TaskLease], Coroutine[any, any, None]]
+) {
     try {
         await start(lease);
     } finally {

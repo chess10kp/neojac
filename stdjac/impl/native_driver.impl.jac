@@ -4,7 +4,11 @@ impl view_driver -> ViewDriver {
 
 impl notify_view(driver: ViewDriver) {
     ui = driver.ui;
-    if not driver.stopping and not ui.schedule.closed and ui.schedule.dirty and ui.pending == 0 {
+    if not driver.stopping
+        and not ui.schedule.closed
+        and ui.schedule.dirty
+        and ui.pending == 0
+    {
         driver.ready.set();
     }
 }
@@ -14,7 +18,9 @@ impl stop_views(driver: ViewDriver) {
     driver.ready.set();
 }
 
-impl publish_update[T](driver: ViewDriver, lease: TaskLease, cell: Cell[T], value: T) -> bool {
+impl publish_update[T](
+    driver: ViewDriver, lease: TaskLease, cell: Cell[T], value: T
+) -> bool {
     if driver.stopping
         or not lease_matches(lease, driver.ui)
         or not publish_task(lease, cell, value)
@@ -62,7 +68,9 @@ impl resolve_view(driver: ViewDriver, token: int, installed: bool) {
     }
 }
 
-impl drive_views(driver: ViewDriver, publish: Callable[[int, asyncio.TaskGroup], None]) {
+impl drive_views(
+    driver: ViewDriver, publish: Callable[[int, asyncio.TaskGroup], None]
+) {
     if driver.started {
         raise RuntimeError("driver already started");
     }

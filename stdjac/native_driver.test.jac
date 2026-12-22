@@ -48,7 +48,9 @@ test "a started driver cannot start twice" {
     driver = view_driver();
     stop_views(driver);
     asyncio.run(
-        drive_views(driver, lambda (token: int, group: asyncio.TaskGroup) { log.append("x"); })
+        drive_views(
+            driver, lambda (token: int, group: asyncio.TaskGroup) { log.append("x"); }
+        ),
     );
     assert driver.started;
     assert driver.ui.schedule.closed;
@@ -56,7 +58,8 @@ test "a started driver cannot start twice" {
         lambda {
             asyncio.run(
                 drive_views(
-                    driver, lambda (token: int, group: asyncio.TaskGroup) { log.append("y"); }
+                    driver,
+                    lambda (token: int, group: asyncio.TaskGroup) { log.append("y"); },
                 ),
             );
         },

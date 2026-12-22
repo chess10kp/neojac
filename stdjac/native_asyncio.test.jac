@@ -47,7 +47,9 @@ test "a spawned task runs on the next poll" {
 
 test "a cancelled task stops, and a second cancel does nothing" {
     host = _host();
-    task = spawn_async(host, lambda -> Coroutine[any, any, None] { return _forever(); });
+    task = spawn_async(
+        host, lambda -> Coroutine[any, any, None] { return _forever(); }
+    );
     poll_async(host);
     assert cancel_async(host, task);
     poll_async(host);
@@ -58,14 +60,20 @@ test "a cancelled task stops, and a second cancel does nothing" {
 
 test "closing the loop cancels what runs and refuses new work" {
     host = _host();
-    task = spawn_async(host, lambda -> Coroutine[any, any, None] { return _forever(); });
+    task = spawn_async(
+        host, lambda -> Coroutine[any, any, None] { return _forever(); }
+    );
     poll_async(host);
     close_async(host);
     assert task.done();
     assert async_active(host) == False;
     close_async(host);
     assert _fails(
-        lambda { spawn_async(host, lambda -> Coroutine[any, any, None] { return _note("late"); }); }
+        lambda {
+            spawn_async(
+                host, lambda -> Coroutine[any, any, None] { return _note("late"); }
+            );
+        },
     );
 }
 

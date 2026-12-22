@@ -12,7 +12,9 @@ class:priv TurnSelector(selectors.EpollSelector) {
         selected: bool = False,
         delay: float | None = None;
     def init;
-    override def select(timeout: float | None = None) -> list[tuple[selectors.SelectorKey, int]];
+    override def select(
+        timeout: float | None = None
+    ) -> list[tuple[selectors.SelectorKey, int]];
 }
 
 obj UiLoop {
@@ -31,7 +33,9 @@ def ui_loop(watch: Callable[[int, int], bool], wake: Callable[[int], bool]) -> U
 def async_active(host: UiLoop) -> bool;
 def:priv check_ui_loop(host: UiLoop);
 def:priv reap_async(host: UiLoop);
-def spawn_async(host: UiLoop, start: Callable[[], Coroutine[any, any, None]]) -> asyncio.Task;
+def spawn_async(
+    host: UiLoop, start: Callable[[], Coroutine[any, any, None]]
+) -> asyncio.Task;
 def cancel_async(host: UiLoop, task: asyncio.Task) -> bool;
 def poll_async(host: UiLoop, generation: int = 0) -> bool;
 def close_async(host: UiLoop, detached: bool = False);

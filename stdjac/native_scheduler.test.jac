@@ -89,7 +89,9 @@ test "closing the scheduler cancels a running job" {
     assert other.done();
     assert scheduler_active(s) == False;
     assert _fails(
-        lambda { start_job(s, lambda -> Coroutine[any, any, None] { return _note("late"); }); }
+        lambda {
+            start_job(s, lambda -> Coroutine[any, any, None] { return _note("late"); });
+        },
     );
 }
 

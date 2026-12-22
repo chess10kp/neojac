@@ -10,7 +10,8 @@ obj ScheduledCell[T] {
 }
 
 async def:priv run_job[T](
-    handle: ScheduledCell[T], start: Callable[[ScheduledCell[T]], Coroutine[any, any, None]]
+    handle: ScheduledCell[T],
+    start: Callable[[ScheduledCell[T]], Coroutine[any, any, None]],
 );
 
 def scheduled_effect[T](

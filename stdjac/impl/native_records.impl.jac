@@ -35,7 +35,8 @@ impl RecordState.read -> T {
 impl RecordState.check_write {
     schedule = self.owner.schedule;
     ensure_ui(
-        self.owner.mounted and not schedule.closed and not schedule.rendering, "inactive write"
+        self.owner.mounted and not schedule.closed and not schedule.rendering,
+        "inactive write",
     );
 }
 

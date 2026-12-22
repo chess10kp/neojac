@@ -20,7 +20,9 @@ import from rune_api.ui {
 
 glob saved: dict[str, str] = {
          "src/main.jac": "with entry {\n    print(greet(\"rune\"));\n}\n",
-         "src/util.jac": "def greet(name: str) -> str {\n    return f\"hello {name}\";\n}\n",
+         "src/util.jac": "def greet(name: str) -> str {\n"
+             "    return f\"hello {name}\";\n"
+             "}\n",
          "README.md": "# Demo\n\nA tiny project.\n",
      },
      buffers: dict[str, EditorId] = {},
@@ -43,7 +45,9 @@ glob saved: dict[str, str] = {
          color=oklch(0.82, 0.0, 0.0),
          hover=oklch(0.27, 0.01, 270.0),
      ),
-     strip = Style(pad_x=6.0, pad_y=4.0, gap=4.0, center=True, fill=oklch(0.2, 0.01, 270.0)),
+     strip = Style(
+         pad_x=6.0, pad_y=4.0, gap=4.0, center=True, fill=oklch(0.2, 0.01, 270.0)
+     ),
      tab = Style(
          pad_x=10.0,
          pad_y=5.0,
@@ -59,7 +63,11 @@ glob saved: dict[str, str] = {
          fill=oklch(0.32, 0.03, 270.0),
      ),
      closer = Style(
-         pad_x=6.0, pad_y=5.0, radius=4.0, color=oklch(0.6, 0.0, 0.0), hover=oklch(0.3, 0.01, 270.0)
+         pad_x=6.0,
+         pad_y=5.0,
+         radius=4.0,
+         color=oklch(0.6, 0.0, 0.0),
+         hover=oklch(0.3, 0.01, 270.0),
      ),
      editor_area = Style(grow=1.0, padding=8.0),
      find_bar = Style(pad_x=8.0, pad_y=6.0, gap=8.0, center=True),
@@ -78,7 +86,9 @@ def buffer(path: str) -> EditorId;
 
 def changed(path: str) -> bool;
 
-def FileItem(path: str, label: str, look: Style, on_open: Callable[[str], None]) -> View;
+def FileItem(
+    path: str, label: str, look: Style, on_open: Callable[[str], None]
+) -> View;
 
 def Folder(name: str, on_open: Callable[[str], None]) -> View;
 
@@ -89,5 +99,7 @@ def App -> View;
 def chooser(action: Callable[[str], None], name: str) -> Callable[[], None];
 
 with entry {
-    run_app(lambda -> View { return <App />; }, title="Rune IDE", width=900.0, height=600.0);
+    run_app(
+        lambda -> View { return <App />; }, title="Rune IDE", width=900.0, height=600.0
+    );
 }

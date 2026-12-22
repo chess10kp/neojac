@@ -93,7 +93,11 @@ test "an async effect needs a cell the component owns and a live loop" {
     frame = component(ui, "box", "a");
     other = component(ui, "box", "b");
     foreign = state_cell(ui, other, "n", 0);
-    assert _fails(lambda { async_effect(ui, frame, "job", [], host, foreign, _publish); });
+    assert _fails(
+        lambda { async_effect(ui, frame, "job", [], host, foreign, _publish); }
+    );
     close_async(host);
-    assert _fails(lambda { async_effect(ui, frame, "job", [], host, foreign, _publish); });
+    assert _fails(
+        lambda { async_effect(ui, frame, "job", [], host, foreign, _publish); }
+    );
 }

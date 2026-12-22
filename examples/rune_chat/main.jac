@@ -30,7 +30,9 @@ glob channels: list[str] = ["general", "random", "help"],
      sidebar = Style(width=200.0, padding=8.0, gap=4.0, fill=oklch(0.19, 0.01, 270.0)),
      main_pane = Style(grow=1.0, fill=oklch(0.23, 0.01, 270.0)),
      window = Style(grow=1.0),
-     header = Style(padding=12.0, gap=8.0, color=oklch(0.95, 0.0, 0.0), size=16.0, weight=700.0),
+     header = Style(
+         padding=12.0, gap=8.0, color=oklch(0.95, 0.0, 0.0), size=16.0, weight=700.0
+     ),
      title = Style(size=15.0, weight=700.0, color=oklch(0.95, 0.0, 0.0), padding=8.0),
      idle = Style(
          pad_x=8.0,
@@ -78,5 +80,7 @@ def Entry(message: Message) -> View;
 def App -> View;
 
 with entry {
-    run_app(lambda -> View { return <App />; }, title="Runecord", width=900.0, height=600.0);
+    run_app(
+        lambda -> View { return <App />; }, title="Runecord", width=900.0, height=600.0
+    );
 }

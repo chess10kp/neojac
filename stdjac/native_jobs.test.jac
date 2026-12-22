@@ -9,7 +9,12 @@ import from native_ui {
     close_root,
     write_cell,
 }
-import from native_scheduler { ui_scheduler, poll_scheduler, close_scheduler, SelectorInterest }
+import from native_scheduler {
+    ui_scheduler,
+    poll_scheduler,
+    close_scheduler,
+    SelectorInterest,
+}
 
 glob started: list[str] = [];
 
@@ -48,7 +53,8 @@ impl _park(handle: ScheduledCell[int]) {
     }
 }
 
-test "a scheduled effect publishes into its cell once the view is committed, with nothing shown" {
+test "a scheduled effect publishes into its cell once the view is committed, with "
+    "nothing shown" {
     ui = native_root();
     s = _sched();
     token = begin_view(ui);
@@ -93,7 +99,11 @@ test "a scheduled effect needs a cell the component owns" {
     frame = component(ui, "box", "a");
     other = component(ui, "box", "b");
     foreign = state_cell(ui, other, "n", 0);
-    assert _fails(lambda { scheduled_effect(ui, frame, "job", [], s, foreign, _publish); });
+    assert _fails(
+        lambda { scheduled_effect(ui, frame, "job", [], s, foreign, _publish); }
+    );
     close_scheduler(s);
-    assert _fails(lambda { scheduled_effect(ui, frame, "job", [], s, foreign, _publish); });
+    assert _fails(
+        lambda { scheduled_effect(ui, frame, "job", [], s, foreign, _publish); }
+    );
 }
