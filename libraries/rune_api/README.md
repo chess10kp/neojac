@@ -69,7 +69,8 @@ The compiler decides some of this syntax. A tag cannot have nested children yet,
 `children={[...]}`, and `key` and `onClick` are refused on a tag.
 
 [rune_chat](../../examples/rune_chat) is a chat client, [rune_ide](../../examples/rune_ide) a small IDE,
-and [rune_todo](../../examples/rune_todo) a keyed list with per-row state and effects.
+[rune_todo](../../examples/rune_todo) a keyed list with per-row state and effects, and
+[rune_inbox](../../examples/rune_inbox) a graph of channels and posts that an effect walks.
 
 ## The exported API
 
@@ -132,6 +133,24 @@ and a hidden window's effects run.
   revision lands. A write to a cell of a removed component does nothing.
 - A visible window shows a revision before Jac renders the next, so it renders at most once per frame.
   A hidden window keeps polling, because its effects live in components that render.
+
+### Graphs and walks
+
+App data can be a graph, and a walker can be an effect's work. A walk is one synchronous turn: an
+`async walker` is E5090. [rune_inbox](../../examples/rune_inbox) keeps its channels and posts as nodes.
+
+- **A handler redraws, an effect does not.** The screen redraws after every handler, so a handler can
+  walk the graph and write no cell. An effect runs after its revision commits, so a walk it starts
+  changes the graph and redraws nothing. When the walk changed something, write a state cell
+  (`write_cell(revision, revision.read() + 1)`): the next revision shows it. Write it only on a change.
+  An effect that writes a cell on every commit stops with `effect update limit` after 50 revisions.
+- **Cleanup can be a walk.** The cleanup of an old effect runs before the new effect enters, so a walk
+  that closes what `enter` opened never closes the new effect's work.
+- **A walk cannot publish while a view renders.** `write_cell` then raises `inactive write`. Start
+  walks in handlers and effects. A component's body can read the graph with a walk that changes nothing.
+- **Effects are synchronous here.** `run_app` starts no scheduler and no asyncio host, so `Hooks` starts
+  synchronous effects only. `can with [deps] entry`, how a browser component writes an effect, is E5090
+  in a native function.
 
 ## Build
 

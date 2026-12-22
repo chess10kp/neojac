@@ -81,7 +81,8 @@ MODULES_LEFT_OUT.update(
 BUILDS_RUNE = "it binds the native crate, which compiles Rune: minutes of a processor's time, more than this check takes"
 MODULES_LEFT_OUT["libraries/rune_api/surface.jac"] = BUILDS_RUNE
 SPACES_LEFT_OUT = {
-    f"examples/{name}": UNRELEASED_STDJAC for name in ("rune_chat", "rune_ide", "rune_todo")
+    f"examples/{name}": UNRELEASED_STDJAC
+    for name in ("rune_chat", "rune_ide", "rune_inbox", "rune_todo")
 }
 TESTS_LEFT_OUT = {
     "libraries/rune_api": BUILDS_RUNE,

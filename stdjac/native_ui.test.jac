@@ -3,6 +3,61 @@ glob log: list[str] = [];
 def _publish(ui: NativeRoot, label: str, layout: bool) -> int;
 def _fails(attempt: Callable[[], None]) -> bool;
 
+node Room {
+    has name: str;
+}
+
+node Note {
+    has text: str,
+        seen: bool = False;
+}
+
+walker Tally {
+    has unseen: int = 0;
+
+    can enter_room with Room entry {
+        visit [-->];
+    }
+
+    can count_note with Note entry {
+        if not here.seen {
+            here.seen = True;
+            self.unseen += 1;
+        }
+    }
+}
+
+walker Publish {
+    has cell: Cell[int];
+
+    can post with Note entry {
+        write_cell(self.cell, 7);
+    }
+}
+
+node Dock {}
+
+node Pipe {
+    has name: str,
+        open: bool = True;
+}
+
+walker Shut {
+    can enter_dock with Dock entry {
+        visit [-->];
+    }
+
+    can close_pipe with Pipe entry {
+        if here.open {
+            here.open = False;
+            log.append("shut " + here.name);
+        }
+    }
+}
+
+def _room_view(ui: NativeRoot, room: Room, token: int) -> int;
+def _dock_view(ui: NativeRoot, dock: Dock, label: str, token: int);
+
 impl _publish(ui: NativeRoot, label: str, layout: bool) -> int {
     token = begin_view(ui);
     frame = component(ui, "box", "a");
@@ -140,4 +195,100 @@ test "a revision that is not installed cannot be marked shown" {
     commit_view(ui, token);
     mark_shown(ui, token);
     assert ui.shown == token;
+}
+
+impl _room_view(ui: NativeRoot, room: Room, token: int) -> int {
+    frame = component(ui, "box", "a");
+    unseen = state_cell(ui, frame, "unseen", -1);
+    effect(
+        ui,
+        frame,
+        "tally",
+        [],
+        lambda -> Callable[[], None] {
+            log.append("walk");
+            walk = room spawn Tally();
+            write_cell(unseen, walk.unseen);
+            return noop_cleanup;
+        },
+    );
+    submit_view(ui, token);
+    return unseen.read();
+}
+
+impl _dock_view(ui: NativeRoot, dock: Dock, label: str, token: int) {
+    frame = component(ui, "box", "a");
+    effect(
+        ui,
+        frame,
+        "pipe",
+        [label],
+        lambda -> Callable[[], None] {
+            log.append("open " + label);
+            dock ++> Pipe(name=label);
+            return lambda { dock spawn Shut(); };
+        },
+    );
+    submit_view(ui, token);
+}
+
+test "a walk an effect starts changes the graph, and its count shows in the next revision" {
+    room = Room(name="a");
+    first_note = Note(text="x");
+    second_note = Note(text="y");
+    root ++> room;
+    room ++> first_note;
+    room ++> second_note;
+    ui = native_root();
+    first = begin_view(ui);
+    assert _room_view(ui, room, first) == -1;
+    commit_view(ui, first);
+    assert log == ["walk"];
+    assert ui.schedule.dirty;
+    shown: list[int] = [];
+    next = poll_view(
+        ui,
+        lambda (token: int) {
+            shown.append(_room_view(ui, room, token));
+            commit_view(ui, token);
+        },
+    );
+    assert next > first;
+    assert shown == [2];
+    assert log == ["walk"];
+    assert first_note.seen and second_note.seen;
+}
+
+test "a walk that publishes while a view renders is refused, and the cell keeps its value" {
+    note = Note(text="x");
+    root ++> note;
+    ui = native_root();
+    first = begin_view(ui);
+    shown = state_cell(ui, component(ui, "box", "a"), "n", 0);
+    submit_view(ui, first);
+    commit_view(ui, first);
+    second = begin_view(ui);
+    state_cell(ui, component(ui, "box", "a"), "n", 0);
+    assert _fails(lambda { note spawn Publish(cell=shown); });
+    assert shown.read() == 0;
+    submit_view(ui, second);
+    commit_view(ui, second);
+    note spawn Publish(cell=shown);
+    assert shown.read() == 7;
+}
+
+test "an effect's cleanup can be a walk, and it runs before the next effect opens" {
+    dock = Dock();
+    root ++> dock;
+    ui = native_root();
+    for label in ["x", "y"] {
+        token = begin_view(ui);
+        _dock_view(ui, dock, label, token);
+        commit_view(ui, token);
+    }
+    assert log == ["open x", "shut x", "open y"];
+    gone = begin_view(ui);
+    submit_view(ui, gone);
+    commit_view(ui, gone);
+    assert log == ["open x", "shut x", "open y", "shut y"];
 }
