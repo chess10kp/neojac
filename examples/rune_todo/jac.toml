@@ -3,3 +3,7 @@ name = "rune_todo"
 
 [packages]
 rune_api = { path = "../../libraries/rune_api" }
+rune_jsx = { path = "../../libraries/rune_jsx" }
+
+[spaces.todo.ui]
+plugin = "rune_jsx"

@@ -65,7 +65,9 @@ impl Hooks.state[T](name: str, initial: T) -> Cell[T] {
     return state_cell(self.live, self.frame, name, initial);
 }
 
-impl Hooks.effect_on(name: str, deps: list[str], enter: Callable[[], Callable[[], None]]) {
+impl Hooks.effect_on(
+    name: str, deps: list[str], enter: Callable[[], Callable[[], None]]
+) {
     effect(self.live, self.frame, name, deps, enter);
 }
 
@@ -117,7 +119,8 @@ impl guard(handler: Callable[[], None]) -> Callable[[], int] {
 
 impl View.el -> El {
     raise RuntimeError(
-        "this view needs a window scene, so it cannot be inside a pressable or a list row"
+        "this view needs a window scene, so it cannot be inside a pressable or a list "
+        "row",
     );
 }
 
@@ -157,7 +160,9 @@ impl TextView.el -> El {
 }
 
 impl ButtonView.el -> El {
-    return on_press(styled(kit_button(self.label, kit), self.style, self.id), self.press);
+    return on_press(
+        styled(kit_button(self.label, kit), self.style, self.id), self.press
+    );
 }
 
 impl PressableView.el -> El {
@@ -169,7 +174,9 @@ impl PressableView.place(scene: ComponentScene) -> ComponentScene {
 }
 
 impl TextBoxView.place(scene: ComponentScene) -> ComponentScene {
-    return scene_text_box(scene, self.box, self.id, self.label, self.changed, self.submit);
+    return scene_text_box(
+        scene, self.box, self.id, self.label, self.changed, self.submit
+    );
 }
 
 impl CodeView.place(scene: ComponentScene) -> ComponentScene {
@@ -195,18 +202,31 @@ impl LazyListView.place(scene: ComponentScene) -> ComponentScene {
     );
 }
 
-impl Column(
-    children: list[View], style: Style | None = None, id: str = "", scroll: bool = False
-) -> View {
-    return BoxView(children=children, across=False, scrolls=scroll, style=style, id=id);
+impl as_list(children: Children) -> list[View] {
+    if isinstance(children, list) {
+        return children;
+    }
+    return [children];
 }
 
-impl Row(children: list[View], style: Style | None = None, id: str = "") -> View {
-    return BoxView(children=children, across=True, scrolls=False, style=style, id=id);
+impl Column(
+    children: Children, style: Style | None = None, id: str = "", scroll: bool = False
+) -> View {
+    return BoxView(
+        children=as_list(children), across=False, scrolls=scroll, style=style, id=id
+    );
+}
+
+impl Row(children: Children, style: Style | None = None, id: str = "") -> View {
+    return BoxView(
+        children=as_list(children), across=True, scrolls=False, style=style, id=id
+    );
 }
 
 impl Spacer -> View {
-    return BoxView(children=[], across=False, scrolls=False, style=Style(grow=1.0), id="");
+    return BoxView(
+        children=[], across=False, scrolls=False, style=Style(grow=1.0), id=""
+    );
 }
 
 impl Text(content: str, style: Style | None = None) -> View {
@@ -220,14 +240,19 @@ impl Button(
 }
 
 impl Pressable(
-    children: list[View],
+    children: Children,
     on_press: Callable[[], None],
     id: str,
     style: Style | None = None,
     across: bool = True,
 ) -> View {
     return PressableView(
-        children=children, across=across, scrolls=False, style=style, id=id, press=guard(on_press)
+        children=as_list(children),
+        across=across,
+        scrolls=False,
+        style=style,
+        id=id,
+        press=guard(on_press),
     );
 }
 
@@ -239,7 +264,11 @@ impl TextBox(
     on_submit: Callable[[], None] = nothing,
 ) -> View {
     return TextBoxView(
-        box=box, label=label, id=id or label, changed=guard(on_change), submit=guard(on_submit)
+        box=box,
+        label=label,
+        id=id or label,
+        changed=guard(on_change),
+        submit=guard(on_submit),
     );
 }
 

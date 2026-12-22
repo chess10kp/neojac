@@ -50,5 +50,5 @@ impl Todo -> View {
             items.append(<Item name={name} />);
         }
     }
-    return <Column style={page} children={items} />;
+    return <Column style={page}>{items}</Column>;
 }

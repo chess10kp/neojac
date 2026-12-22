@@ -9,13 +9,14 @@ impl changed(path: str) -> bool {
     return path in buffers and text_of(buffers[path]) != saved[path];
 }
 
-impl FileItem(path: str, label: str, look: Style, on_open: Callable[[str], None]) -> View {
+impl FileItem(
+    path: str, label: str, look: Style, on_open: Callable[[str], None]
+) -> View {
     return <Pressable
         id={"file:" + path}
         style={look}
         on_press={lambda { on_open(path); }}
-        children={[<Text content={label} />]}
-    />;
+    ><Text content={label} /></Pressable>;
 }
 
 impl Folder(name: str, on_open: Callable[[str], None]) -> View {
@@ -30,8 +31,7 @@ impl Folder(name: str, on_open: Callable[[str], None]) -> View {
             id={"folder:" + name}
             style={leaf}
             on_press={lambda { write_cell(open, not open.read()); }}
-            children={[<Text content={mark + name} />]}
-        />,
+        ><Text content={mark + name} /></Pressable>,
     ];
     if open.read() {
         for path in saved {
@@ -47,7 +47,7 @@ impl Folder(name: str, on_open: Callable[[str], None]) -> View {
             }
         }
     }
-    return <Column children={items} />;
+    return <Column>{items}</Column>;
 }
 
 impl FindBar(path: str) -> View {
@@ -58,10 +58,12 @@ impl FindBar(path: str) -> View {
     if typed != "" {
         hits = f"{len(text_of(buffer(path)).split(typed)) - 1} matches";
     }
-    return <Row
-        style={find_bar}
-        children={[<Column style={find_field} children={[<TextBox box={needle} label="Find" id="find" />]} />, <Text content={hits} />]}
-    />;
+    return <Row style={find_bar}>
+        <Column style={find_field}>
+            <TextBox box={needle} label="Find" id="find" />
+        </Column>
+        <Text content={hits} />
+    </Row>;
 }
 
 impl App -> View {
@@ -109,16 +111,14 @@ impl App -> View {
                 id={"tab:" + name}
                 style={look}
                 on_press={chooser(open_file, name)}
-                children={[<Text content={title} />]}
-            />,
+            ><Text content={title} /></Pressable>,
         );
         bar.append(
             <Pressable
                 id={"close:" + name}
                 style={closer}
                 on_press={chooser(close_tab, name)}
-                children={[<Text content="x" />]}
-            />,
+            ><Text content="x" /></Pressable>,
         );
     }
     bar.append(<Spacer />);
@@ -131,37 +131,49 @@ impl App -> View {
     );
     bar.append(<Button text="Save" id="save" on_press={save} />);
 
-    main_part: list[View] = [<Row style={strip} children={bar} />];
+    main_part: list[View] = [<Row style={strip}>{bar}</Row>];
     note = "no file open";
     if path == "" {
         main_part.append(
-            <Column
-                style={editor_area}
-                children={[<Text content="Choose a file on the left." />]}
-            />,
+            <Column style={editor_area}>
+                <Text content="Choose a file on the left." />
+            </Column>,
         );
     } else {
         if finding.read() {
             main_part.append(<FindBar path={path} />);
         }
         main_part.append(
-            <Column
-                style={editor_area}
-                children={[<CodeEditor box={buffer(path)} label="Empty file" id={"editor:" + path} />]}
-            />,
+            <Column style={editor_area}>
+                <CodeEditor
+                    box={buffer(path)}
+                    label="Empty file"
+                    id={"editor:" + path}
+                />
+            </Column>,
         );
         state = "saved";
         if changed(path) {
             state = "modified";
         }
-        note = f"{path}  |  {len(text_of(buffer(path)).split(chr(10)))} lines  |  {state}";
+        note = f"{path}  |  {len(text_of(buffer(path)).split(chr(10)))} lines  |  "
+            f"{state}";
     }
-    main_part.append(<Row style={status} children={[<Text content={note} />]} />);
+    main_part.append(<Row style={status}><Text content={note} /></Row>);
 
-    return <Row
-        style={window}
-        children={[<Column style={tree} children={[<Text content="EXPLORER" style={heading} />, <Folder name="src" on_open={open_file} />, <FileItem path="README.md" label="README.md" look={leaf} on_open={open_file} />]} />, <Column style={work} children={main_part} />]}
-    />;
+    return <Row style={window}>
+        <Column style={tree}>
+            <Text content="EXPLORER" style={heading} />
+            <Folder name="src" on_open={open_file} />
+            <FileItem
+                path="README.md"
+                label="README.md"
+                look={leaf}
+                on_open={open_file}
+            />
+        </Column>
+        <Column style={work}>{main_part}</Column>
+    </Row>;
 }
 
 impl chooser(action: Callable[[str], None], name: str) -> Callable[[], None] {

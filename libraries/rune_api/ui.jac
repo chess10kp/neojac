@@ -135,11 +135,15 @@ obj LazyListView(View) {
     override def place(scene: ComponentScene) -> ComponentScene;
 }
 
+type Children = View | list[View];
+
+def as_list(children: Children) -> list[View];
+
 def Column(
-    children: list[View], style: Style | None = None, id: str = "", scroll: bool = False
+    children: Children, style: Style | None = None, id: str = "", scroll: bool = False
 ) -> View;
 
-def Row(children: list[View], style: Style | None = None, id: str = "") -> View;
+def Row(children: Children, style: Style | None = None, id: str = "") -> View;
 
 def Spacer -> View;
 
@@ -150,7 +154,7 @@ def Button(
 ) -> View;
 
 def Pressable(
-    children: list[View],
+    children: Children,
     on_press: Callable[[], None],
     id: str,
     style: Style | None = None,
@@ -165,7 +169,9 @@ def TextBox(
     on_submit: Callable[[], None] = nothing,
 ) -> View;
 
-def CodeEditor(box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing) -> View;
+def CodeEditor(
+    box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing
+) -> View;
 
 def LazyList(
     count: int,

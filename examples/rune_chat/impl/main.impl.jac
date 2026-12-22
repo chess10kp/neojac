@@ -32,12 +32,9 @@ impl ChannelItem(name: str, active: bool, on_pick: Callable[[], None]) -> View {
     if active {
         look = chosen;
     }
-    return <Pressable
-        id={"channel:" + name}
-        style={look}
-        on_press={on_pick}
-        children={[<Text content={"# " + name} />]}
-    />;
+    return <Pressable id={"channel:" + name} style={look} on_press={on_pick}>
+        <Text content={"# " + name} />
+    </Pressable>;
 }
 
 impl UserBar -> View {
@@ -49,10 +46,15 @@ impl UserBar -> View {
         label = "Unmute";
         status = "you: muted";
     }
-    return <Row
-        style={user_bar}
-        children={[<Text content={status} style={words} />, <Spacer />, <Button text={label} id="mute" on_press={lambda { write_cell(muted, not muted.read()); }} />]}
-    />;
+    return <Row style={user_bar}>
+        <Text content={status} style={words} />
+        <Spacer />
+        <Button
+            text={label}
+            id="mute"
+            on_press={lambda { write_cell(muted, not muted.read()); }}
+        />
+    </Row>;
 }
 
 impl Entry(message: Message) -> View {
@@ -60,10 +62,17 @@ impl Entry(message: Message) -> View {
     if message.likes > 0 {
         mark = f"+1  {message.likes}";
     }
-    return <Column
-        style={entry_style}
-        children={[<Row style={byline} children={[<Text content={message.author} style={author} />, <Pressable id="like" style={like} on_press={lambda { like_message(message); }} children={[<Text content={mark} />]} />]} />, <Text content={message.body} style={words} />]}
-    />;
+    return <Column style={entry_style}>
+        <Row style={byline}>
+            <Text content={message.author} style={author} />
+            <Pressable
+                id="like"
+                style={like}
+                on_press={lambda { like_message(message); }}
+            ><Text content={mark} /></Pressable>
+        </Row>
+        <Text content={message.body} style={words} />
+    </Column>;
 }
 
 impl like_message(message: Message) {
@@ -83,13 +92,36 @@ impl App -> View {
 
     items: list[View] = [<Text content="Runecord" style={title} />];
     for name in channels {
-        items.append(<ChannelItem name={name} active={name == now} on_pick={picker(name)} />);
+        items.append(
+            <ChannelItem name={name} active={name == now} on_pick={picker(name)} />
+        );
     }
     items.append(<Spacer />);
     items.append(<UserBar />);
 
-    return <Row
-        style={window}
-        children={[<Column style={sidebar} children={items} />, <Column style={main_pane} children={[<Text content={"# " + now} style={header} />, <LazyList id={"log:" + now} count={len(log)} row_height={46.0} follow_end={True} row_id={lambda (at: int) -> int { return at; }} item={lambda (at: int) -> View { return <Entry message={log[at]} />; }} />, <Row style={composer} children={[<Column style={field} children={[<TextBox box={draft_for(now)} label={"Message #" + now} id="composer" on_submit={lambda { send(now); }} />]} />, <Button text="Send" id="send" on_press={lambda { send(now); }} />]} />]} />]}
-    />;
+    return <Row style={window}>
+        <Column style={sidebar}>{items}</Column>
+        <Column style={main_pane}>
+            <Text content={"# " + now} style={header} />
+            <LazyList
+                id={"log:" + now}
+                count={len(log)}
+                row_height={46.0}
+                follow_end={True}
+                row_id={lambda (at: int) -> int { return at; }}
+                item={lambda (at: int) -> View { return <Entry message={log[at]} />; }}
+            />
+            <Row style={composer}>
+                <Column style={field}>
+                    <TextBox
+                        box={draft_for(now)}
+                        label={"Message #" + now}
+                        id="composer"
+                        on_submit={lambda { send(now); }}
+                    />
+                </Column>
+                <Button text="Send" id="send" on_press={lambda { send(now); }} />
+            </Row>
+        </Column>
+    </Row>;
 }

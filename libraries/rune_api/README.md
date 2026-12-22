@@ -20,14 +20,20 @@ across renders.
 
 ## Use
 
-Add the package by path in `jac.toml`:
+Add the package and its JSX binding by path in `jac.toml`, and select the binding for each space that
+shows a window:
 
 ```toml
 [packages]
 rune_api = { path = "../../libraries/rune_api" }
+rune_jsx = { path = "../../libraries/rune_jsx" }
+
+[spaces.counter.ui]
+plugin = "rune_jsx"
 ```
 
-A component is a function that returns a `View`, and a capitalised tag calls it:
+A component is a function that returns a `View`, and a capitalised tag calls it. The tags written
+inside a tag are its `children`:
 
 ```jac
 import from stdjac.native_ui { write_cell }
@@ -36,10 +42,10 @@ import from rune_api.ui { View, Column, Button, Text, use, run_app }
 def Counter(id: str = "") -> View {
     me = use("Counter", id);
     count = me.state("count", 0);
-    return <Column children={[
-        <Text content={str(count.read())} />,
+    return <Column>
+        <Text content={str(count.read())} />
         <Button text="Add" on_press={lambda { write_cell(count, count.read() + 1); }} />
-    ]} />;
+    </Column>;
 }
 
 with entry {
@@ -65,8 +71,15 @@ with entry {
 - **List rows** are built during layout. A row can show and press, but cannot call `use` or hold a
   `TextBox`. `row_id` must give each item the same number every time.
 
-The compiler decides some of this syntax. A tag cannot have nested children yet, so pass
-`children={[...]}`, and `key` and `onClick` are refused on a tag.
+**The binding.** A native space with no `ui` binding reads JSX as HTML markup: a nested child is
+`Markup` (E1053), and `key` and `ref` are refused on a tag (E1644). `rune_jsx` makes the
+space check each tag against the signature of the component it calls. One nested tag is a `View`,
+several are a list, and `Column`, `Row` and `Pressable` take either. A list built in a loop is the
+only child: `<Column>{items}</Column>`. A neojac before 0.8.0 does not read the selection, so nested
+tags are E1053 there.
+
+The binding supplies no lowercase tags. A binding cannot import stdjac (E2233), and every component
+reads the runtime in `stdjac.native_*`, so the components stay functions that a capitalised tag calls.
 
 [rune_chat](../../examples/rune_chat) is a chat client, [rune_ide](../../examples/rune_ide) a small IDE,
 [rune_todo](../../examples/rune_todo) a keyed list with per-row state and effects, and

@@ -1,0 +1,14 @@
+[project]
+name = "rune_jsx"
+kind = "plugin"
+
+[plugin]
+fills = "ui"
+interface_ver = 1
+
+[ui]
+hosts = ["native"]
+
+[ui.jsx]
+form = "factory"
+source = "rune_jsx.tags"
