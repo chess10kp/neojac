@@ -1,4 +1,4 @@
-"""The native component runtime: roots, frames, state cells, effects and keyed subtrees."""
+"""The native component runtime: roots, frames, state, effects and keyed subtrees."""
 
 obj Schedule {
     has dirty: bool = True,

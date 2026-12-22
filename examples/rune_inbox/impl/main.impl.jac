@@ -23,19 +23,16 @@ impl Tab(channel: Channel, active: bool, on_pick: Callable[[], None]) -> View {
     if waiting > 0 {
         label = f"{label}  ({waiting})";
     }
-    return <Pressable
-        id={"channel:" + channel.name}
-        style={look}
-        on_press={on_pick}
-        children={[<Text content={label} />]}
-    />;
+    return <Pressable id={"channel:" + channel.name} style={look} on_press={on_pick}>
+        <Text content={label} />
+    </Pressable>;
 }
 
 impl Entry(post: Post) -> View {
-    return <Column
-        style={entry_style}
-        children={[<Text content={post.author} style={author} />, <Text content={post.body} style={words} />]}
-    />;
+    return <Column style={entry_style}>
+        <Text content={post.author} style={author} />
+        <Text content={post.body} style={words} />
+    </Column>;
 }
 
 impl App -> View {
@@ -62,18 +59,22 @@ impl App -> View {
 
     tabs: list[View] = [<Text content="Inbox" style={title} />];
     for each in channels(inbox) {
-        tabs.append(<Tab channel={each} active={each.name == now} on_pick={picker(each.name)} />);
+        tabs.append(
+            <Tab channel={each} active={each.name == now} on_pick={picker(each.name)} />
+        );
     }
     tabs.append(<Spacer />);
-    tabs.append(<Button text="Receive" id="receive" on_press={lambda { receive(); }} />);
+    tabs.append(
+        <Button text="Receive" id="receive" on_press={lambda { receive(); }} />
+    );
 
     rows: list[View] = [<Text content={"# " + now} style={title} />];
     for post in log {
         rows.append(<Entry post={post} />);
     }
 
-    return <Row
-        style={window}
-        children={[<Column style={sidebar} children={tabs} />, <Column style={pane} children={rows} scroll={True} />]}
-    />;
+    return <Row style={window}>
+        <Column style={sidebar}>{tabs}</Column>
+        <Column style={pane} scroll={True}>{rows}</Column>
+    </Row>;
 }

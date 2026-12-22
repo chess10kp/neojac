@@ -10,7 +10,8 @@ test "a delivered post lands in its own channel, unseen, in arrival order" {
     assert unseen_in(b) == 0;
 }
 
-test "marking seen changes each post once, so an effect that publishes on a change settles" {
+test "marking seen changes each post once, so an effect that publishes on a change "
+    "settles" {
     box = open_inbox(["a"]);
     a = channel_named(box, "a");
     deliver(a, "ada", "one");

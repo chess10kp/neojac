@@ -1,8 +1,19 @@
-"""An inbox: channels hold posts as a graph, and opening a channel marks its posts seen."""
+"""An inbox: channels hold posts as a graph; opening a channel marks its posts seen."""
 
 import from stdjac.native_ui { write_cell, noop_cleanup }
 import from rune_api.native { oklch }
-import from rune_api.ui { View, Style, Column, Row, Text, Button, Pressable, Spacer, use, run_app }
+import from rune_api.ui {
+    View,
+    Style,
+    Column,
+    Row,
+    Text,
+    Button,
+    Pressable,
+    Spacer,
+    use,
+    run_app,
+}
 
 glob inbox: Inbox = seeded(),
      arrivals: list[int] = [0],
@@ -39,5 +50,7 @@ def Entry(post: Post) -> View;
 def App -> View;
 
 with entry {
-    run_app(lambda -> View { return <App />; }, title="Inbox", width=720.0, height=420.0);
+    run_app(
+        lambda -> View { return <App />; }, title="Inbox", width=720.0, height=420.0
+    );
 }

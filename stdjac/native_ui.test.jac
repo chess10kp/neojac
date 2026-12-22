@@ -232,7 +232,8 @@ impl _dock_view(ui: NativeRoot, dock: Dock, label: str, token: int) {
     submit_view(ui, token);
 }
 
-test "a walk an effect starts changes the graph, and its count shows in the next revision" {
+test "a walk an effect starts changes the graph, and its count shows in the next "
+    "revision" {
     room = Room(name="a");
     first_note = Note(text="x");
     second_note = Note(text="y");
@@ -259,7 +260,8 @@ test "a walk an effect starts changes the graph, and its count shows in the next
     assert first_note.seen and second_note.seen;
 }
 
-test "a walk that publishes while a view renders is refused, and the cell keeps its value" {
+test "a walk that publishes while a view renders is refused, and the cell keeps its "
+    "value" {
     note = Note(text="x");
     root ++> note;
     ui = native_root();
