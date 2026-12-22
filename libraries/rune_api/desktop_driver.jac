@@ -14,7 +14,9 @@ import from stdjac.native_ui {
     close_root,
 }
 
-def run_component(view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]);
+def run_component(
+    view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]
+);
 
 def run_scene_component(
     view: Callable[[NativeRoot, int], ComponentScene], should_close: Callable[[], bool]

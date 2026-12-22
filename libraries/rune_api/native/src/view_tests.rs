@@ -5,8 +5,8 @@ fn pending(token: i64, log: &Rc<RefCell<Vec<i64>>>, tree: El) -> App {
     let log = log.clone();
     let mut app = App::default();
     WindowTree {
-        tree: Content::Tree(tree),
-        installed: Some((token, Box::new(move |t| { log.borrow_mut().push(t); t }))),
+        scene: ComponentScene::new(tree),
+        installed: (token, Box::new(move |t| { log.borrow_mut().push(t); t })),
     }
     .install(&mut app);
     app
@@ -55,8 +55,8 @@ fn a_newer_pending_revision_replaces_an_older_one_that_never_showed() {
     let mut app = pending(1, &calls, rune::el());
     let log = calls.clone();
     WindowTree {
-        tree: Content::Tree(rune::el()),
-        installed: Some((2, Box::new(move |t| { log.borrow_mut().push(t); t }))),
+        scene: ComponentScene::new(rune::el()),
+        installed: (2, Box::new(move |t| { log.borrow_mut().push(t); t })),
     }
     .install(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
@@ -71,14 +71,14 @@ fn view_acknowledges_only_selected_candidate_once() {
     for token in [1, 2] {
         let log = calls.clone();
         WindowTree {
-            tree: Content::Tree(rune::el()),
-            installed: Some((
+            scene: ComponentScene::new(rune::el()),
+            installed: (
                 token,
                 Box::new(move |t| {
                     log.borrow_mut().push(t);
                     t
                 }),
-            )),
+            ),
         }
         .install(&mut app);
     }

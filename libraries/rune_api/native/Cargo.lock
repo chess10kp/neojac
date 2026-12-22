@@ -752,7 +752,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rune_native_proof"
+name = "rune_native"
 version = "0.1.0"
 dependencies = [
  "cc",

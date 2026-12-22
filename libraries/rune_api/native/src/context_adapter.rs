@@ -350,7 +350,7 @@ mod context_tests {
                     if success { 1 } else { 0 }
                 });
                 let target = el().size(100., 40.).focusable(true).key("target");
-                assert!(source.view().publish(col().child(button).child(target)));
+                assert!(source.view().publish(rune::col().child(button).child(target)));
                 1
             });
             assert!(host.configure(true, false, false));

@@ -223,17 +223,7 @@ impl ListRows {
     }
 }
 
-/// Replaces what the window shows. The next poll installs it.
-pub fn update_window_scene(scene: ComponentScene) {
-    queue_window_update(WindowTree { tree: Content::Scene(scene), installed: None });
-}
-
 /// Gives the app the boxes made before the window opened.
 pub(crate) fn adopt_drafts(app: &mut App) {
     STORE.with(|store| hand_over(&mut store.borrow_mut(), &mut app.editors));
-}
-
-pub fn run_window_scene(scene: ComponentScene, seconds: f64) {
-    stage_window_tree(WindowTree { tree: Content::Scene(scene), installed: None }, seconds);
-    run_staged_window();
 }

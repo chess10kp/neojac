@@ -9,7 +9,9 @@ impl replace_descriptors(generation: int, interests: list[SelectorInterest]) -> 
 }
 
 impl desktop_scheduler -> UiScheduler {
-    return ui_scheduler(replace_descriptors, lambda (us: int) -> bool { return request_turn(us); });
+    return ui_scheduler(
+        replace_descriptors, lambda (us: int) -> bool { return request_turn(us); }
+    );
 }
 
 impl desktop_turn(s: UiScheduler) -> bool {

@@ -76,13 +76,12 @@ pub fn run_async_window() {
         }
     }
     assert!(ASYNC_REACTOR.with(|slot| slot.borrow().is_none()));
-    let _registration = WINDOW_REGISTRATION.with(|staged| staged.borrow_mut().take());
     let _cleanup = AsyncCleanup;
     rune::orderly_exit();
     let (title, size) = window_frame();
     let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(async_window_poll);
-    let application = rune::App::new(spec).turn_scope(turn_enter, turn_leave);
+    let application = rune::App::new(spec);
     let handle = application.handle();
     let worker = reactor::ReadinessReactor::new(move || handle.wake()).expect("start Rune reactor");
     ASYNC_REACTOR.with(|slot| *slot.borrow_mut() = Some(worker));

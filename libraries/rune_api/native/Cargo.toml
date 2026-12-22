@@ -1,5 +1,5 @@
 [package]
-name = "rune_native_proof"
+name = "rune_native"
 version = "0.1.0"
 edition = "2024"
 
@@ -7,12 +7,6 @@ edition = "2024"
 
 [lib]
 crate-type = ["rlib"]
-
-[features]
-# The lifecycle and foreign-wait counters the proof asserts on. They exist
-# only for tests: a consumer of this crate builds with default-features off.
-default = ["proof-counters"]
-proof-counters = []
 
 [dependencies.rune]
 git = "https://github.com/anomalyco/rune"

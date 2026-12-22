@@ -62,9 +62,7 @@ fn window_handler_can_use_the_box() {
         *g.borrow_mut() = Some((box_text(&i), box_set(&i, "new")));
         1
     });
-    update_window_scene(ComponentScene::new(rune::col()).child(button));
-    let mut app = App::default();
-    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    let mut app = App { scene: Some(ComponentScene::new(rune::col()).child(button)), ..App::default() };
     adopt_drafts(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     rt.frame(0.);
@@ -81,7 +79,7 @@ fn window_handler_can_use_the_box() {
 fn long_list_builds_only_visible_rows() {
     let built = Rc::new(RefCell::new(std::collections::HashSet::new()));
     let seen = built.clone();
-    update_window_scene(scene_list(
+    let scene = scene_list(
         ComponentScene::new(rune::col().w_full().h_full()),
         "list",
         10_000,
@@ -92,9 +90,8 @@ fn long_list_builds_only_visible_rows() {
             seen.borrow_mut().insert(i);
             rune::el().h(20.)
         },
-    ));
-    let mut app = App::default();
-    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    );
+    let mut app = App { scene: Some(scene), ..App::default() };
     adopt_drafts(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     for n in 0..10 {
@@ -112,7 +109,7 @@ fn enter_submits_a_text_box() {
     let id = text_box("hi");
     let sent = Rc::new(RefCell::new(Vec::new()));
     let (box_id, log) = (id.clone(), sent.clone());
-    update_window_scene(scene_text_box(
+    let scene = scene_text_box(
         ComponentScene::new(rune::col()),
         &id,
         "in",
@@ -122,9 +119,8 @@ fn enter_submits_a_text_box() {
             log.borrow_mut().push(box_text(&box_id));
             1
         },
-    ));
-    let mut app = App::default();
-    WINDOW_UPDATE.with(|w| w.borrow_mut().take()).expect("queued scene").install(&mut app);
+    );
+    let mut app = App { scene: Some(scene), ..App::default() };
     adopt_drafts(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     rt.frame(0.);

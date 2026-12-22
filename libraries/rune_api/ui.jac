@@ -16,7 +16,7 @@ obj Stamp {
         token: int = 0;
 }
 
-glob kit: KitHandle = KitHandle.neutral(True),
+glob kit: Kit = Kit.neutral(True),
      stamp: Stamp = Stamp(),
      boxes: dict[str, EditorId] = {};
 

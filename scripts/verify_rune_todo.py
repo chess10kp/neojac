@@ -100,7 +100,7 @@ def band(path, index, count):
 
 def exercise(binary, out):
     env = dict(os.environ, XDG_SESSION_TYPE="x11", RUNE_PERF_WARN="0")
-    for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "RUNE_PROBE_CLOSE"):
+    for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
         env.pop(name, None)
     app = subprocess.Popen([binary, "--window"], env=env, stdout=subprocess.PIPE,
                            stderr=subprocess.PIPE, text=True)

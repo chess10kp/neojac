@@ -9,7 +9,7 @@ across renders.
 - `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports every public item of
   Rune (`rune` and `rune_kit`): structs, enums, traits, functions, constants and type aliases. Neojac binds
   them, with their methods, so Jac calls Rune's own API and needs no wrapper per item. Owned adapters
-  for windows, events, context, shortcuts, services and a readiness reactor sit beside it.
+  for windows, events, context, services and a readiness reactor sit beside it.
 - `surface`: Jac helpers over the exported API, such as `accent`, which makes a colour.
 - `__init__.jac`: typed wrappers over `El`: `Col`, `Element`, `Text` and `Pressable`.
 - `desktop_driver`, `desktop_asyncio`, `desktop_scheduler`, `event_handlers`: run a component in a
@@ -89,8 +89,10 @@ reads the runtime in `stdjac.native_*`, so the components stay functions that a 
 
 `exports.rs` is generated, never edited. It comes from Rune's rustdoc JSON, so it lists what Rune
 publishes, under the features in `native/Cargo.toml`. A name that two items share gets a prefix, `Rune`
-or `RuneKit`, then the module path: `rune_kit::Cell` is `RuneKitCell`, and `rune::col` is `rune_col` because
-the crate has its own `col`. To refresh it after a Rune bump, from `native/`:
+or `RuneKit`, then the module path: `rune_kit::Cell` is `RuneKitCell`, and `rune::el` is `rune_el` because
+the crate has its own `el`. The crate's `el` and `text` stand in for Rune's: neojac cannot import those,
+since each names a module too (jaseci-labs/neojac#272). Kit widgets take a `Kit` for their theme, as in
+`Button.new("Save").build(Kit.neutral(False))`. To refresh the exports after a Rune bump, from `native/`:
 
 ```sh
 RUSTC_BOOTSTRAP=1 RUSTDOCFLAGS="-Z unstable-options --output-format json" neojac cargo doc --lib --keep-going
@@ -108,7 +110,7 @@ module to `DEBUG_ONLY` in the generator (`rewind` is there today).
 
 Rune's builders take handlers generic over the application state, such as
 `Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx))`, and Jac cannot bind a method with a type
-parameter of its own. The generator also writes `native/src/callbacks.rs`: one adapter per such method, with
+parameter of its own (E5138). The generator also writes `native/src/callbacks.rs`: one adapter per such method, with
 the state fixed to this crate's `App`, named `<type>_<method>`:
 
 ```jac
@@ -119,17 +121,6 @@ The Jac function gets the handler's arguments without the state and the transact
 `on_press` handlers do: it is recorded as the answer, and 1 means "handled" where Rune asks for a bool. Only
 arguments Jac can take are passed (numbers, bool, strings, Options of those and exported Rune types), so a
 handler with any other argument has no adapter.
-
-Known limit: the compiler fails on a struct with 64 or more public fields (jaseci-labs/neojac#348),
-and Rune's `Kit` holds one (its `Palette` has 68), so Jac cannot name `Kit` or `Palette`. `KitHandle` holds
-a `Kit` in a private field and hands out `&Kit` to the builders, so widgets work without naming it:
-
-```jac
-handle = KitHandle.neutral(False);
-el = Button.new("Save").build(handle.kit());
-```
-
-Remove `KitHandle` when the compiler can bind `Kit`.
 
 ## Effects and input
 
@@ -177,7 +168,8 @@ NEOJAC_CARRIED=$CARRIED neojac build --release todo -o todo
 Until a neojac release carries the `native_*` modules of `stdjac`, `$CARRIED` is a directory whose
 `rt/stdjac` links to this repository's `stdjac/`. Set `RUNE_PROBE_XKB_LIB_DIR` to the directory of a
 static `libxkbcommon.a` to link it; else the system library is linked.
-`cargo test --lib` in `native/` runs the Rust tests. `neojac test native_ui.jac` in `stdjac/` runs the
-runtime's tests.
+`CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=cc neojac cargo test --lib` in `native/` runs the Rust
+tests, linked by the system compiler because neojac's linker does not search the system library
+directories. `neojac test native_ui.jac` in `stdjac/` runs the runtime's tests.
 
 Registry distribution is separate work.

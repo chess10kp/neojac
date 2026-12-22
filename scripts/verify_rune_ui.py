@@ -16,7 +16,7 @@ def command(*args):
 class App:
     def __init__(self, binary, out):
         env = dict(os.environ, XDG_SESSION_TYPE="x11", RUNE_PERF_WARN="0")
-        for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "RUNE_PROBE_CLOSE"):
+        for name in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET"):
             env.pop(name, None)
         self.out = out
         self.log = out / "stdout"

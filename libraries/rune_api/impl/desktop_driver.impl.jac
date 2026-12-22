@@ -1,4 +1,6 @@
-impl run_component(view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]) {
+impl run_component(
+    view: Callable[[NativeRoot, int], El], should_close: Callable[[], bool]
+) {
     render = lambda (ui: NativeRoot, token: int) -> ComponentScene {
         return ComponentScene.new(view(ui, token));
     };
