@@ -109,9 +109,11 @@ module to `DEBUG_ONLY` in the generator (`rewind` is there today).
 ### Handlers
 
 Rune's builders take handlers generic over the application state, such as
-`Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx))`, and Jac cannot bind a method with a type
-parameter of its own (E5138). The generator also writes `native/src/callbacks.rs`: one adapter per such method, with
-the state fixed to this crate's `App`, named `<type>_<method>`:
+`Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx))`. Jac can attach one itself, naming the type
+(`on_change_tx[App](...)`; neojac does not infer it, jaseci-labs/neojac#271), but such a handler skips the
+runtime's input rule: the window's text boxes read as empty in it, and it does not wake the next redraw. So the
+generator writes `native/src/callbacks.rs`: one adapter per such method, with the state fixed to this crate's
+`App`, named `<type>_<method>`:
 
 ```jac
 slider = slider_on_change_tx(Slider.new("vol", 0.2), lambda (value: f32, done: bool) -> int { return 1; });

@@ -16,10 +16,11 @@ rustdoc's JSON cannot expand, so the generator follows each glob into that crate
 built alone with -p would take its own default features.
 
 Rune's builders take handlers generic over the application state, as in
-Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)), and Jac cannot bind a method that has a type
-parameter of its own. callbacks.rs fixes S to the crate's App: slider_on_change_tx(b, f) takes a Jac
-f(value, done) -> int and runs it through deliver(), as on_press does. Only arguments Jac can take are
-passed: numbers, bool, strings, Options of those and exported Rune types (cloned when Rune lends them).
+Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)). Attached directly from Jac, such a handler would
+skip the runtime's input rule (deliver() in lib.rs), so callbacks.rs fixes S to the crate's App and runs each
+handler through it: slider_on_change_tx(b, f) takes a Jac f(value, done) -> int, as on_press does. Only
+arguments Jac can take are passed: numbers, bool, strings, Options of those and exported Rune types (cloned
+when Rune lends them).
 A handler with any other argument, or one that returns something other than () or bool, gets no adapter.
 """
 import argparse
