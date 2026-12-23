@@ -76,6 +76,10 @@ def subtree_key(ui: NativeRoot, frame: Frame, key: str) -> str;
 
 def claim_slot(ui: NativeRoot, frame: Frame, name: str);
 
+def:priv kept_cell(ui: NativeRoot, frame: Frame, name: str) -> any;
+
+def:priv new_cell[T](frame: Frame, name: str, value: T, reactive: bool) -> Cell[T];
+
 def hook_cell[T](
     ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool
 ) -> Cell[T];
@@ -83,6 +87,10 @@ def hook_cell[T](
 def state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
 
 def ref_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
+
+def lazy_cell[T](
+    ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
+) -> Cell[T];
 
 def write_cell[T](cell: Cell[T], value: T);
 

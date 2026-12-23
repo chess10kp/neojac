@@ -2,6 +2,8 @@
 # against. Source says a component: `has` in a function, `can with entry`,
 # JSX. Its plugin is picked as the space is built, the standard one by the
 # space's host.
+# A native space may name a plugin too, for typed JSX factories
+# (`form = "factory"`), which add no state or effects.
 [project]
 name = "ui"
 kind = "abstraction"

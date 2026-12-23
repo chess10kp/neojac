@@ -1,6 +1,6 @@
 """Descriptor interests and turn requests that drive a Rune window's scheduler."""
 
-import from stdjac.native_scheduler {
+import from native_runtime.native_scheduler {
     UiScheduler,
     SelectorInterest,
     ui_scheduler,

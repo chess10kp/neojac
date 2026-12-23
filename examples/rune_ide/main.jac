@@ -1,6 +1,6 @@
 """A small IDE: a file tree, tabs, a code editor, a find bar and a status line."""
 
-import from stdjac.native_ui { write_cell }
+import from native_runtime.native_ui { write_cell }
 import from rune_api.native { EditorId, text_box, oklch }
 import from rune_api.ui {
     View,

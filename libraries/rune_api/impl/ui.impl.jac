@@ -71,23 +71,22 @@ impl Hooks.effect_on(
     effect(self.live, self.frame, name, deps, enter);
 }
 
+impl Hooks.list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T] {
+    return list_state(self.live, self.frame, name, sample, initial);
+}
+
+impl Hooks.map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T] {
+    return map_state(self.live, self.frame, name, sample, initial);
+}
+
 impl Hooks.text_box(name: str, initial: str = "") -> EditorId {
-    key = self.frame.identity + name;
-    if key not in boxes {
-        boxes[key] = text_box(initial);
-    }
-    effect(
+    box = lazy_cell(
         self.live,
         self.frame,
         "box:" + name,
-        [],
-        lambda -> Callable[[], None] {
-            return lambda {
-                del boxes[key];
-            };
-        },
+        lambda -> EditorId { return text_box(initial); },
     );
-    return boxes[key].clone();
+    return box.read().clone();
 }
 
 impl use(kind: str, id: str = "") -> Hooks {

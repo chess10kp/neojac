@@ -93,6 +93,16 @@ class AliasTests(unittest.TestCase):
         self.assertEqual(gen.camel(["image_zoom", "math"]), "ImageZoomMath")
 
 
+class OwnNameTests(unittest.TestCase):
+    def test_a_function_re_exported_from_inside_a_rune_module_is_the_crates_own(self):
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "src").mkdir()
+            (Path(root) / "src" / "lib.rs").write_text("pub use rune::el::{el, text};\npub use rune_kit::menu::item;\n")
+            self.addCleanup(setattr, gen, "CRATE", gen.CRATE)
+            gen.CRATE = Path(root)
+            self.assertEqual(gen.own_names(), {"el", "text", "item"})
+
+
 class BuildTests(unittest.TestCase):
     def test_a_clash_between_the_two_crates_is_aliased_and_the_output_is_sorted(self):
         rune = doc({1: ("struct", "Cell", {}), 2: ("function", "oklch", {})}, [1, 2])

@@ -63,8 +63,7 @@ impl spawn_async(
     host: UiLoop, start: Callable[[], Coroutine[any, any, None]]
 ) -> asyncio.Task {
     check_ui_loop(host);
-    wake = host.wake;
-    if host.generation > 0 and not host.running and not wake(0) {
+    if host.generation > 0 and not host.running and not host.wake(0) {
         raise RuntimeError("UI wake rejected");
     }
     task = host.loop.create_task(start());
@@ -77,8 +76,7 @@ impl cancel_async(host: UiLoop, task: asyncio.Task) -> bool {
     if task not in host.jobs or task.done() {
         return False;
     }
-    wake = host.wake;
-    if host.generation > 0 and not host.running and not wake(0) {
+    if host.generation > 0 and not host.running and not host.wake(0) {
         raise RuntimeError("UI wake rejected");
     }
     return task.cancel();
@@ -104,16 +102,14 @@ impl poll_async(host: UiLoop, generation: int = 0) -> bool {
             selector.enabled = False;
         }
         if host.generation == 0 or generation == host.generation {
-            watch = host.watch;
-            if not watch(host.generation + 1, selector.fileno()) {
+            if not host.watch(host.generation + 1, selector.fileno()) {
                 raise RuntimeError("UI selector rejected");
             }
             host.generation += 1;
         }
         delay = selector.delay;
         if delay is not None {
-            wake = host.wake;
-            if not wake(math.ceil(delay * 1000000.0)) {
+            if not host.wake(math.ceil(delay * 1000000.0)) {
                 raise RuntimeError("UI deadline rejected");
             }
         }
@@ -136,9 +132,8 @@ impl close_async(host: UiLoop, detached: bool = False) {
     errors: list[str] = [];
     try {
         if host.generation > 0 and not detached {
-            watch = host.watch;
             try {
-                if not watch(host.generation + 1, -1) {
+                if not host.watch(host.generation + 1, -1) {
                     errors.append("UI retirement rejected");
                 }
             } except Exception as err {

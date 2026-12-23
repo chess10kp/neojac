@@ -1,8 +1,8 @@
 """Run a native component in a Rune window: submission, acknowledgement and shutdown."""
 
-import from stdjac.native_asyncio { UiLoop, close_async }
-import from stdjac.native_scheduler { UiScheduler, close_scheduler }
-import from stdjac.native_ui {
+import from native_runtime.native_asyncio { UiLoop, close_async }
+import from native_runtime.native_scheduler { UiScheduler, close_scheduler }
+import from native_runtime.native_ui {
     NativeRoot,
     native_root,
     begin_view,

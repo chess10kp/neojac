@@ -21,8 +21,7 @@ impl notify_scheduler(s: UiScheduler) {
     if not s.again {
         s.again = True;
         if s.started and not s.running {
-            wake = s.wake;
-            if not wake(0) {
+            if not s.wake(0) {
                 s.again = False;
                 raise RuntimeError("scheduler wake rejected");
             }
@@ -114,8 +113,7 @@ impl scheduler_interests(s: UiScheduler) {
         }
     }
     if len(pending) > 0 or s.armed {
-        replace = s.replace;
-        if not replace(s.generation + 1, [pending[fd] for fd in pending]) {
+        if not s.replace(s.generation + 1, [pending[fd] for fd in pending]) {
             raise RuntimeError("scheduler interests rejected");
         }
         s.generation += 1;
@@ -174,13 +172,12 @@ impl poll_scheduler(s: UiScheduler, generation: int = 0) -> bool {
                 job.result();
             }
         }
-        wake = s.wake;
         timers = [item.deadline for item in s.waiting if item.fd < 0];
         if s.again or len(timers) > 0 {
             delay = 0
                 if s.again
                 else max(0, math.ceil((min(timers) - s.loop.time()) * 1000000.0));
-            if not wake(delay) {
+            if not s.wake(delay) {
                 raise RuntimeError("scheduler wake rejected");
             }
         }
@@ -202,9 +199,8 @@ impl close_scheduler(s: UiScheduler, detached: bool = False) {
     errors: list[str] = [];
     try {
         if s.armed and not detached {
-            replace = s.replace;
             try {
-                if not replace(s.generation + 1, []) {
+                if not s.replace(s.generation + 1, []) {
                     errors.append("scheduler retirement rejected");
                 }
             } except Exception as error {

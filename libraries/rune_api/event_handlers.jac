@@ -1,6 +1,6 @@
 """Root-scoped, typed handlers for the staged Rune host."""
 
-import from stdjac.native_ui { NativeRoot, dispatch }
+import from native_runtime.native_ui { NativeRoot, dispatch }
 
 obj EventHandlers {
     has ui: NativeRoot,

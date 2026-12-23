@@ -75,25 +75,36 @@ impl claim_slot(ui: NativeRoot, frame: Frame, name: str) {
     frame.slots.add(name);
 }
 
+impl kept_cell(ui: NativeRoot, frame: Frame, name: str) -> any {
+    claim_slot(ui, frame, name);
+    if frame.identity not in ui.live {
+        return None;
+    }
+    old = ui.live[frame.identity];
+    ensure_ui(name in old.cells, "changed hook");
+    return old.cells[name];
+}
+
+impl new_cell[T](frame: Frame, name: str, value: T, reactive: bool) -> Cell[T] {
+    cell = Cell[T](access=make_access(frame.owner, value, reactive), reactive=reactive);
+    frame.cells[name] = cell;
+    return cell;
+}
+
 impl hook_cell[T](
     ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool
 ) -> Cell[T] {
-    claim_slot(ui, frame, name);
-    if frame.identity in ui.live {
-        old = ui.live[frame.identity];
-        ensure_ui(name in old.cells, "changed hook");
-        prior: Cell[T] = old.cells[name];
-        ensure_ui(
-            prior.reactive == reactive and type(prior.read()) == type(initial),
-            "changed cell type",
-        );
-        frame.cells[name] = prior;
-        return prior;
+    kept = kept_cell(ui, frame, name);
+    if kept is None {
+        return new_cell(frame, name, initial, reactive);
     }
-    owner = frame.owner;
-    cell = Cell[T](access=make_access(owner, initial, reactive), reactive=reactive);
-    frame.cells[name] = cell;
-    return cell;
+    prior: Cell[T] = kept;
+    ensure_ui(
+        prior.reactive == reactive and type(prior.read()) == type(initial),
+        "changed cell type",
+    );
+    frame.cells[name] = prior;
+    return prior;
 }
 
 impl state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T] {
@@ -107,9 +118,21 @@ impl ref_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T]
     return hook_cell(ui, frame, name, initial, False);
 }
 
+impl lazy_cell[T](
+    ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
+) -> Cell[T] {
+    kept = kept_cell(ui, frame, name);
+    if kept is None {
+        return new_cell(frame, name, make(), False);
+    }
+    prior: Cell[T] = kept;
+    ensure_ui(not prior.reactive, "changed cell type");
+    frame.cells[name] = prior;
+    return prior;
+}
+
 impl write_cell[T](cell: Cell[T], value: T) {
-    assign_value = cell.access.store_value;
-    assign_value(value);
+    cell.access.store_value(value);
 }
 
 impl noop_cleanup {}
@@ -209,9 +232,8 @@ impl install_frames(ui: NativeRoot, token: int) {
                 and (name not in ui.live or ui.live[name].effects[slot] is not item)
             {
                 item.active = False;
-                cleanup = item.cleanup;
                 try {
-                    cleanup();
+                    item.cleanup();
                 } except Exception {
                     failed = True;
                 }
@@ -232,9 +254,8 @@ impl install_frames(ui: NativeRoot, token: int) {
                 );
                 continue;
             }
-            enter = item.enter;
             try {
-                item.cleanup = enter();
+                item.cleanup = item.enter();
                 item.active = True;
             } except Exception {
                 failed = True;
@@ -287,9 +308,8 @@ impl mark_shown(ui: NativeRoot, token: int) {
             if item is not w.item or item.active {
                 continue;
             }
-            enter = item.enter;
             try {
-                item.cleanup = enter();
+                item.cleanup = item.enter();
                 item.active = True;
             } except Exception {
                 failed = True;

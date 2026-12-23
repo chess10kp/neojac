@@ -1,14 +1,21 @@
 """Components for a Rune window, written as JSX tags that return views."""
 
-import from stdjac.native_ui {
+import from native_runtime.native_ui {
     NativeRoot,
     Frame,
     Cell,
     component,
     state_cell,
+    lazy_cell,
     write_cell,
     effect,
     dispatch,
+}
+import from native_runtime.native_collections {
+    ListState,
+    MapState,
+    list_state,
+    map_state,
 }
 
 obj Stamp {
@@ -17,8 +24,7 @@ obj Stamp {
 }
 
 glob kit: Kit = Kit.neutral(True),
-     stamp: Stamp = Stamp(),
-     boxes: dict[str, EditorId] = {};
+     stamp: Stamp = Stamp();
 
 obj Style {
     has width: f32 = 0.0,
@@ -49,6 +55,10 @@ obj Hooks {
         frame: Frame;
 
     def state[T](name: str, initial: T) -> Cell[T];
+
+    def list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T];
+
+    def map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T];
 
     def effect_on(name: str, deps: list[str], enter: Callable[[], Callable[[], None]]);
 

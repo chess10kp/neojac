@@ -2,7 +2,8 @@
 
 import sys;
 
-import from stdjac.native_ui { write_cell }
+import from native_runtime.native_ui { write_cell }
+import from native_runtime.native_collections { read_list, assign_list }
 import from rune_api.ui { View, Style, Column, Button, use, run_app }
 
 glob history: list[str] = [],

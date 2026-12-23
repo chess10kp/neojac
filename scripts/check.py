@@ -61,27 +61,23 @@ MODULES_LEFT_OUT = {
     "stdjac/node_space.jac": NODE_CRATES,
     "stdjac/page_files.jac": NODE_CRATES,
 }
-UNRELEASED_STDJAC = (
-    "it imports stdjac's native_* modules, which the latest release does not carry yet; "
-    "with them carried (NEOJAC_CARRIED naming a runtime whose rt/stdjac is this checkout's) it passes"
-)
+BUILDS_RUNE = "it binds the native crate, which compiles Rune: minutes of a processor's time, more than this check takes"
 MODULES_LEFT_OUT.update(
     {
-        f"libraries/rune_api/{name}.jac": UNRELEASED_STDJAC
+        f"libraries/rune_api/{name}.jac": BUILDS_RUNE
         for name in (
             "__init__",
             "desktop_asyncio",
             "desktop_driver",
             "desktop_scheduler",
             "event_handlers",
+            "surface",
             "ui",
         )
     }
 )
-BUILDS_RUNE = "it binds the native crate, which compiles Rune: minutes of a processor's time, more than this check takes"
-MODULES_LEFT_OUT["libraries/rune_api/surface.jac"] = BUILDS_RUNE
 SPACES_LEFT_OUT = {
-    f"examples/{name}": UNRELEASED_STDJAC
+    f"examples/{name}": BUILDS_RUNE
     for name in ("rune_chat", "rune_ide", "rune_inbox", "rune_todo")
 }
 TESTS_LEFT_OUT = {

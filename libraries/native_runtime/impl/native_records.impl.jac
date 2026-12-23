@@ -26,8 +26,7 @@ impl record_state[T](
 
 impl RecordState.read -> T {
     snapshot = self.cell.read();
-    decode = self.decode;
-    value = decode(snapshot.data);
+    value = self.decode(snapshot.data);
     ensure_ui(type(value) == snapshot.kind, "invalid record decode");
     return value;
 }
@@ -44,10 +43,8 @@ impl RecordState.assign(value: T) {
     self.check_write();
     prior = self.cell.read();
     ensure_ui(type(value) == prior.kind, "invalid record type");
-    encode = self.encode;
-    data = encode(value);
-    decode = self.decode;
-    ensure_ui(type(decode(data)) == prior.kind, "invalid record encoding");
+    data = self.encode(value);
+    ensure_ui(type(self.decode(data)) == prior.kind, "invalid record encoding");
     write_cell(self.cell, RecordValue(schema=prior.schema, kind=prior.kind, data=data));
 }
 

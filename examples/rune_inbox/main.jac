@@ -1,6 +1,6 @@
 """An inbox: channels hold posts as a graph; opening a channel marks its posts seen."""
 
-import from stdjac.native_ui { write_cell, noop_cleanup }
+import from native_runtime.native_ui { write_cell, noop_cleanup }
 import from rune_api.native { oklch }
 import from rune_api.ui {
     View,

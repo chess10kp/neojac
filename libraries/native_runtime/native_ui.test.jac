@@ -188,6 +188,30 @@ test "a write to a removed frame does nothing, and to one never mounted fails" {
     assert cell.read() == 2;
 }
 
+test "a lazy cell is made once for each mount and kept across renders" {
+    ui = native_root();
+    made: list[str] = [];
+    make = lambda -> list[int] {
+        made.append("x");
+        return [len(made)];
+    };
+    for _ in range(2) {
+        token = begin_view(ui);
+        cell = lazy_cell(ui, component(ui, "box", "a"), "v", make);
+        submit_view(ui, token);
+        commit_view(ui, token);
+        assert cell.read() == [1];
+    }
+    gone = begin_view(ui);
+    submit_view(ui, gone);
+    commit_view(ui, gone);
+    token = begin_view(ui);
+    cell = lazy_cell(ui, component(ui, "box", "a"), "v", make);
+    submit_view(ui, token);
+    commit_view(ui, token);
+    assert cell.read() == [2];
+}
+
 test "a revision that is not installed cannot be marked shown" {
     ui = native_root();
     token = _publish(ui, "a", False);

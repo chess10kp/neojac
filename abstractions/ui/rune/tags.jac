@@ -8,6 +8,5 @@ function's signature: `<Column><Text content="a" /></Column>` is
 
 The binding supplies no lowercase tags. The elements of a Rune window are the
 components of `rune_api.ui`, capitalised tags that call functions in the application's
-scope. They read the component runtime of stdjac, which a binding and the libraries it
-declares cannot import (E2233).
+scope.
 """

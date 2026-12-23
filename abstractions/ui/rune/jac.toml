@@ -1,5 +1,5 @@
 [project]
-name = "rune_jsx"
+name = "rune"
 kind = "plugin"
 
 [plugin]
@@ -11,4 +11,4 @@ hosts = ["native"]
 
 [ui.jsx]
 form = "factory"
-source = "rune_jsx.tags"
+source = "rune.tags"

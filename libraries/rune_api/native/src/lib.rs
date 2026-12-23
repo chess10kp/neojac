@@ -29,15 +29,8 @@ pub use window_services::*;
 use std::cell::RefCell;
 
 // `rune::el` and `rune::text` each name a module as well as a function, and neojac cannot import
-// such a name (jaseci-labs/neojac#272), so Jac calls these.
-
-pub fn el() -> El {
-    rune::el::el()
-}
-
-pub fn text(content: impl Into<String>) -> El {
-    rune::el::text(content.into())
-}
+// such a name (jaseci-labs/neojac#272), so these name the functions by their own paths.
+pub use rune::el::{el, text};
 
 // --- the app Rune runs, and the Jac handlers it keeps --------------------
 //

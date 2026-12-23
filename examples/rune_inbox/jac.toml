@@ -2,8 +2,9 @@
 name = "rune_inbox"
 
 [packages]
+native_runtime = { path = "../../libraries/native_runtime" }
 rune_api = { path = "../../libraries/rune_api" }
-rune_jsx = { path = "../../libraries/rune_jsx" }
+rune = { path = "../../abstractions/ui/rune" }
 
 [spaces.inbox.ui]
-plugin = "rune_jsx"
+plugin = "rune"

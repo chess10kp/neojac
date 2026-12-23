@@ -1,6 +1,6 @@
 """Runecord: channels, a long message log and a composer, written in JSX."""
 
-import from stdjac.native_ui { write_cell }
+import from native_runtime.native_ui { write_cell }
 import from rune_api.native { EditorId, text_box, box_set, oklch }
 import from rune_api.ui {
     View,

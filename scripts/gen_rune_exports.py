@@ -47,9 +47,9 @@ def own_names():
         text = path.read_text()
         for match in re.finditer(r"^pub (?:unsafe )?(?:fn|struct|enum|const|type|static|trait|mod) ([A-Za-z0-9_]+)", text, re.M):
             names.add(match.group(1))
-        for match in re.finditer(r"^pub use rune(?:_kit)?::\{([^}]*)\};", text, re.M):
+        for match in re.finditer(r"^pub use rune(?:_kit)?(?:::\w+)*::\{([^}]*)\};", text, re.M):
             names.update(part.strip().split(" as ")[-1] for part in match.group(1).split(",") if part.strip())
-        for match in re.finditer(r"^pub use rune(?:_kit)?::([A-Za-z0-9_]+);", text, re.M):
+        for match in re.finditer(r"^pub use rune(?:_kit)?(?:::\w+)*::([A-Za-z0-9_]+);", text, re.M):
             names.add(match.group(1))
     return names
 
