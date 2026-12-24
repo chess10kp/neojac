@@ -36,45 +36,49 @@ impl Entry(post: Post) -> View {
 }
 
 impl App -> View {
-    me = use("App");
-    current = me.state("channel", "general");
-    revision = me.state("revision", 0);
-    now = current.read();
-    channel = channel_named(inbox, now);
-    log = posts(channel);
-    me.effect_on(
-        "mark",
-        [now, str(len(log))],
-        lambda -> Callable[[], None] {
-            if mark_seen(channel) > 0 {
-                write_cell(revision, revision.read() + 1);
-            }
-            return noop_cleanup;
-        },
-    );
-
-    picker = lambda (name: str) -> Callable[[], None] {
-        return lambda { write_cell(current, name); };
-    };
-
-    tabs: list[View] = [<Text content="Inbox" style={title} />];
-    for each in channels(inbox) {
-        tabs.append(
-            <Tab channel={each} active={each.name == now} on_pick={picker(each.name)} />
+    with use("App") as me {
+        current = me.state("channel", "general");
+        revision = me.state("revision", 0);
+        now = current.read();
+        channel = channel_named(inbox, now);
+        log = posts(channel);
+        me.effect(
+            "mark",
+            [now, len(log)],
+            lambda {
+                if mark_seen(channel) > 0 {
+                    revision.write(revision.read() + 1);
+                }
+            },
         );
-    }
-    tabs.append(<Spacer />);
-    tabs.append(
-        <Button text="Receive" id="receive" on_press={lambda { receive(); }} />
-    );
 
-    rows: list[View] = [<Text content={"# " + now} style={title} />];
-    for post in log {
-        rows.append(<Entry post={post} />);
-    }
+        picker = lambda (name: str) -> Callable[[], None] {
+            return lambda { current.write(name); };
+        };
 
-    return <Row style={window}>
-        <Column style={sidebar}>{tabs}</Column>
-        <Column style={pane} scroll={True}>{rows}</Column>
-    </Row>;
+        tabs: list[View] = [<Text content="Inbox" style={title} />];
+        for each in channels(inbox) {
+            tabs.append(
+                <Tab
+                    channel={each}
+                    active={each.name == now}
+                    on_pick={picker(each.name)}
+                />,
+            );
+        }
+        tabs.append(<Spacer />);
+        tabs.append(
+            <Button text="Receive" id="receive" on_press={lambda { receive(); }} />
+        );
+
+        rows: list[View] = [<Text content={"# " + now} style={title} />];
+        for post in log {
+            rows.append(<Entry post={post} />);
+        }
+
+        return <Row style={window}>
+            <Column style={sidebar}>{tabs}</Column>
+            <Column style={pane} scroll={True}>{rows}</Column>
+        </Row>;
+    }
 }

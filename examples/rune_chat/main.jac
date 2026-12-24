@@ -1,7 +1,6 @@
 """Runecord: channels, a long message log and a composer, written in JSX."""
 
-import from native_runtime.native_ui { write_cell }
-import from rune_api.native { EditorId, text_box, box_set, oklch }
+import from rune_api.native { oklch }
 import from rune_api.ui {
     View,
     Style,
@@ -13,8 +12,10 @@ import from rune_api.ui {
     Spacer,
     TextBox,
     LazyList,
+    EditorId,
     use,
     text_of,
+    set_text,
     run_app,
 }
 
@@ -26,7 +27,6 @@ obj Message {
 
 glob channels: list[str] = ["general", "random", "help"],
      history: dict[str, list[Message]] = seed(),
-     drafts: dict[str, EditorId] = {},
      sidebar = Style(width=200.0, padding=8.0, gap=4.0, fill=oklch(0.19, 0.01, 270.0)),
      main_pane = Style(grow=1.0, fill=oklch(0.23, 0.01, 270.0)),
      window = Style(grow=1.0),
@@ -65,9 +65,7 @@ glob channels: list[str] = ["general", "random", "help"],
 
 def seed -> dict[str, list[Message]];
 
-def draft_for(channel: str) -> EditorId;
-
-def send(channel: str);
+def send(channel: str, box: EditorId);
 
 def like_message(message: Message);
 

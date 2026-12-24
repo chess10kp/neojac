@@ -48,7 +48,6 @@ pub fn box_set(id: &EditorId, text: impl Into<String>) -> bool {
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum FieldKind {
     Line,
-    Area,
     Code,
 }
 
@@ -106,13 +105,6 @@ impl BoxSpec {
                 }
                 input.build(&self.kit)
             }
-            FieldKind::Area => rune_kit::TextArea::new(edit)
-                .label(self.label.clone())
-                .placeholder(self.label.clone())
-                .width(None)
-                .on_edit::<App>(lend_edit)
-                .on_change::<App>(edited)
-                .build(&self.kit),
             // The editor is as tall as its text, so a scrolling box fills the space around it.
             FieldKind::Code => {
                 let editor = rune_kit::CodeEditor::new(edit)

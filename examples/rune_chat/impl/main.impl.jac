@@ -10,19 +10,11 @@ impl seed -> dict[str, list[Message]] {
     return out;
 }
 
-impl draft_for(channel: str) -> EditorId {
-    if channel not in drafts {
-        drafts[channel] = text_box("");
-    }
-    return drafts[channel].clone();
-}
-
-impl send(channel: str) {
-    box = draft_for(channel);
+impl send(channel: str, box: EditorId) {
     typed = text_of(box);
     if typed != "" {
         history[channel].append(Message(author="you", body=typed));
-        box_set(box, "");
+        set_text(box, "");
         print(f"sent to {channel}: {typed}");
     }
 }
@@ -38,23 +30,24 @@ impl ChannelItem(name: str, active: bool, on_pick: Callable[[], None]) -> View {
 }
 
 impl UserBar -> View {
-    me = use("UserBar");
-    muted = me.state("muted", False);
-    label = "Mute";
-    status = "you: online";
-    if muted.read() {
-        label = "Unmute";
-        status = "you: muted";
+    with use("UserBar") as me {
+        muted = me.state("muted", False);
+        label = "Mute";
+        status = "you: online";
+        if muted.read() {
+            label = "Unmute";
+            status = "you: muted";
+        }
+        return <Row style={user_bar}>
+            <Text content={status} style={words} />
+            <Spacer />
+            <Button
+                text={label}
+                id="mute"
+                on_press={lambda { muted.write(not muted.read()); }}
+            />
+        </Row>;
     }
-    return <Row style={user_bar}>
-        <Text content={status} style={words} />
-        <Spacer />
-        <Button
-            text={label}
-            id="mute"
-            on_press={lambda { write_cell(muted, not muted.read()); }}
-        />
-    </Row>;
 }
 
 impl Entry(message: Message) -> View {
@@ -81,47 +74,54 @@ impl like_message(message: Message) {
 }
 
 impl App -> View {
-    me = use("App");
-    current = me.state("channel", "general");
-    now = current.read();
-    log = history[now];
+    with use("App") as me {
+        current = me.state("channel", "general");
+        now = current.read();
+        log = history[now];
+        boxes = {name: me.text_box("draft:" + name) for name in channels};
+        box = boxes[now];
 
-    picker = lambda (name: str) -> Callable[[], None] {
-        return lambda { write_cell(current, name); };
-    };
+        picker = lambda (name: str) -> Callable[[], None] {
+            return lambda { current.write(name); };
+        };
 
-    items: list[View] = [<Text content="Runecord" style={title} />];
-    for name in channels {
-        items.append(
-            <ChannelItem name={name} active={name == now} on_pick={picker(name)} />
-        );
-    }
-    items.append(<Spacer />);
-    items.append(<UserBar />);
+        items: list[View] = [<Text content="Runecord" style={title} />];
+        for name in channels {
+            items.append(
+                <ChannelItem name={name} active={name == now} on_pick={picker(name)} />
+            );
+        }
+        items.append(<Spacer />);
+        items.append(<UserBar />);
 
-    return <Row style={window}>
-        <Column style={sidebar}>{items}</Column>
-        <Column style={main_pane}>
-            <Text content={"# " + now} style={header} />
-            <LazyList
-                id={"log:" + now}
-                count={len(log)}
-                row_height={46.0}
-                follow_end={True}
-                row_id={lambda (at: int) -> int { return at; }}
-                item={lambda (at: int) -> View { return <Entry message={log[at]} />; }}
-            />
-            <Row style={composer}>
-                <Column style={field}>
-                    <TextBox
-                        box={draft_for(now)}
-                        label={"Message #" + now}
-                        id="composer"
-                        on_submit={lambda { send(now); }}
+        return <Row style={window}>
+            <Column style={sidebar}>{items}</Column>
+            <Column style={main_pane}>
+                <Text content={"# " + now} style={header} />
+                <LazyList
+                    id={"log:" + now}
+                    count={len(log)}
+                    row_height={46.0}
+                    follow_end={True}
+                    row_id={lambda (at: int) -> int { return at; }}
+                    item={lambda (at: int) -> View { return <Entry message={log[at]} />; }}
+                />
+                <Row style={composer}>
+                    <Column style={field}>
+                        <TextBox
+                            box={box}
+                            label={"Message #" + now}
+                            id="composer"
+                            on_submit={lambda { send(now, box); }}
+                        />
+                    </Column>
+                    <Button
+                        text="Send"
+                        id="send"
+                        on_press={lambda { send(now, box); }}
                     />
-                </Column>
-                <Button text="Send" id="send" on_press={lambda { send(now); }} />
-            </Row>
-        </Column>
-    </Row>;
+                </Row>
+            </Column>
+        </Row>;
+    }
 }

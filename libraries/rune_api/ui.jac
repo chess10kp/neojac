@@ -7,7 +7,6 @@ import from native_runtime.native_ui {
     component,
     state_cell,
     lazy_cell,
-    write_cell,
     effect,
     dispatch,
 }
@@ -20,7 +19,8 @@ import from native_runtime.native_collections {
 
 obj Stamp {
     has live: NativeRoot | None = None,
-        token: int = 0;
+        token: int = 0,
+        parents: list[str] = [];
 }
 
 glob kit: Kit = Kit.neutral(True),
@@ -60,12 +60,23 @@ obj Hooks {
 
     def map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T];
 
-    def effect_on(name: str, deps: list[str], enter: Callable[[], Callable[[], None]]);
+    def effect(
+        name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
+    );
 
     def text_box(name: str, initial: str = "") -> EditorId;
 }
 
-def use(kind: str, id: str = "") -> Hooks;
+obj Scope {
+    has kind: str,
+        id: str;
+
+    def __enter__ -> Hooks;
+
+    def __exit__(exc_type: any, exc: any, trace: any) -> bool;
+}
+
+def use(kind: str, id: str = "") -> Scope;
 
 def guard(handler: Callable[[], None]) -> Callable[[], int];
 
@@ -193,6 +204,8 @@ def LazyList(
 ) -> View;
 
 def text_of(box: EditorId) -> str;
+
+def set_text(box: EditorId, content: str);
 
 def mount(view: View) -> ComponentScene;
 

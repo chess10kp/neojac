@@ -1,7 +1,6 @@
 """A small IDE: a file tree, tabs, a code editor, a find bar and a status line."""
 
-import from native_runtime.native_ui { write_cell }
-import from rune_api.native { EditorId, text_box, oklch }
+import from rune_api.native { oklch }
 import from rune_api.ui {
     View,
     Style,
@@ -13,6 +12,7 @@ import from rune_api.ui {
     Spacer,
     TextBox,
     CodeEditor,
+    EditorId,
     use,
     text_of,
     run_app,
@@ -25,7 +25,6 @@ glob saved: dict[str, str] = {
              "}\n",
          "README.md": "# Demo\n\nA tiny project.\n",
      },
-     buffers: dict[str, EditorId] = {},
      tabs: list[str] = ["README.md"],
      window = Style(grow=1.0),
      tree = Style(width=200.0, padding=8.0, gap=2.0, fill=oklch(0.19, 0.01, 270.0)),
@@ -82,9 +81,7 @@ glob saved: dict[str, str] = {
          fill=oklch(0.19, 0.01, 270.0),
      );
 
-def buffer(path: str) -> EditorId;
-
-def changed(path: str) -> bool;
+def changed(path: str, box: EditorId) -> bool;
 
 def FileItem(
     path: str, label: str, look: Style, on_open: Callable[[str], None]
@@ -92,7 +89,7 @@ def FileItem(
 
 def Folder(name: str, on_open: Callable[[str], None]) -> View;
 
-def FindBar(path: str) -> View;
+def FindBar(source: EditorId) -> View;
 
 def App -> View;
 

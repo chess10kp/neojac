@@ -2,7 +2,6 @@
 name = "rune_ide"
 
 [packages]
-native_runtime = { path = "../../libraries/native_runtime" }
 rune_api = { path = "../../libraries/rune_api" }
 rune = { path = "../../abstractions/ui/rune" }
 

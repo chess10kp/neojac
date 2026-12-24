@@ -8,7 +8,7 @@ use std::rc::Rc;
 /// Lays `tree` out, presses the element keyed `key` twice, and returns what its handler answered
 /// each time.
 fn press(tree: El, key: &str) -> (i64, i64) {
-    let app = App { tree: Some(tree), ..App::default() };
+    let app = App { scene: Some(ComponentScene::new(tree)), ..App::default() };
     let mut rt = Runtime::new(app, view_app, (320.0, 240.0), Env::new(true, 1.0));
     rt.frame(0.0);
     let (x, y) = rt.find(key).expect("the keyed element is laid out");

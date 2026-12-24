@@ -2,8 +2,12 @@ impl Cell.read -> T {
     return self.access.fetch();
 }
 
+impl Cell.write(value: T) {
+    self.access.store_value(value);
+}
+
 impl native_root -> NativeRoot {
-    return NativeRoot(schedule=Schedule(), live={}, staged={}, addresses=set());
+    return NativeRoot(schedule=Schedule(), live={}, staged={}, ordinals={});
 }
 
 impl ensure_ui(ok: bool, why: str) {
@@ -28,26 +32,21 @@ impl segment(value: str) -> str {
     return str(len(value)) + ":" + value;
 }
 
-impl component(
-    ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1
-) -> Frame {
+impl component(ui: NativeRoot, kind: str, key: str = "", parent: str = "") -> Frame {
     ensure_ui(ui.schedule.rendering, "outside view");
     ensure_ui(parent == "" or parent in ui.staged, "unknown parent");
-    ensure_ui(position >= -1 and (position == -1 or key == ""), "ambiguous key");
-    address = parent
-        + ("K" + segment(key) if position == -1 else "S" + str(position) + ":");
-    ensure_ui(address not in ui.addresses, "duplicate sibling");
-    ui.addresses.add(address);
-    name = address + "T" + segment(kind);
+    name = parent + "T" + segment(kind);
+    if key == "" {
+        order = ui.ordinals.get(name, 0);
+        ui.ordinals[name] = order + 1;
+        name += "S" + str(order) + ":";
+    } else {
+        name += "K" + segment(key);
+    }
+    ensure_ui(name not in ui.staged, "duplicate sibling");
     owner = ui.live[name].owner if name in ui.live else Lifetime(schedule=ui.schedule);
     frame = Frame(
-        identity=name,
-        token=ui.pending,
-        owner=owner,
-        cells={},
-        effects={},
-        slots=set(),
-        raw_keys=set(),
+        identity=name, token=ui.pending, owner=owner, cells={}, effects={}, slots=set()
     );
     ui.staged[name] = frame;
     return frame;
@@ -62,13 +61,6 @@ impl check_frame(ui: NativeRoot, frame: Frame) {
     );
 }
 
-impl subtree_key(ui: NativeRoot, frame: Frame, key: str) -> str {
-    check_frame(ui, frame);
-    ensure_ui(key not in frame.raw_keys, "duplicate subtree key");
-    frame.raw_keys.add(key);
-    return frame.identity + "R" + segment(key);
-}
-
 impl claim_slot(ui: NativeRoot, frame: Frame, name: str) {
     check_frame(ui, frame);
     ensure_ui(name not in frame.slots, "duplicate hook");
@@ -81,8 +73,8 @@ impl kept_cell(ui: NativeRoot, frame: Frame, name: str) -> any {
         return None;
     }
     old = ui.live[frame.identity];
-    ensure_ui(name in old.cells, "changed hook");
-    return old.cells[name];
+    ensure_ui(name not in old.effects, "changed hook");
+    return old.cells.get(name);
 }
 
 impl new_cell[T](frame: Frame, name: str, value: T, reactive: bool) -> Cell[T] {
@@ -114,10 +106,6 @@ impl state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[
     return hook_cell(ui, frame, name, initial, True);
 }
 
-impl ref_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T] {
-    return hook_cell(ui, frame, name, initial, False);
-}
-
 impl lazy_cell[T](
     ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
 ) -> Cell[T] {
@@ -131,18 +119,12 @@ impl lazy_cell[T](
     return prior;
 }
 
-impl write_cell[T](cell: Cell[T], value: T) {
-    cell.access.store_value(value);
-}
-
-impl noop_cleanup {}
-
 impl effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
 ) {
     place_effect(ui, frame, name, deps, enter, False);
 }
@@ -151,8 +133,8 @@ impl layout_effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
 ) {
     place_effect(ui, frame, name, deps, enter, True);
 }
@@ -161,24 +143,24 @@ impl place_effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
     layout: bool,
 ) {
     claim_slot(ui, frame, name);
     if frame.identity in ui.live {
         old = ui.live[frame.identity];
-        ensure_ui(name in old.effects, "changed hook");
-        prior = old.effects[name];
-        ensure_ui(prior.layout == layout, "changed hook");
-        if prior.active and prior.deps == deps {
-            frame.effects[name] = prior;
-            return;
+        ensure_ui(name not in old.cells, "changed hook");
+        prior = old.effects.get(name);
+        if prior is not None {
+            ensure_ui(prior.layout == layout, "changed hook");
+            if prior.active and prior.deps == deps {
+                frame.effects[name] = prior;
+                return;
+            }
         }
     }
-    frame.effects[name] = Effect(
-        deps=[d for d in deps], enter=enter, cleanup=noop_cleanup, layout=layout
-    );
+    frame.effects[name] = Effect(deps=[d for d in deps], enter=enter, layout=layout);
 }
 
 impl submit_view(ui: NativeRoot, token: int) {
@@ -188,9 +170,6 @@ impl submit_view(ui: NativeRoot, token: int) {
         ensure_ui(
             len(frame.slots) == len(frame.cells) + len(frame.effects), "incomplete hook"
         );
-        if name in ui.live {
-            ensure_ui(ui.staged[name].slots == ui.live[name].slots, "missing hook");
-        }
     }
     ui.schedule.rendering = False;
     ui.schedule.busy = False;
@@ -200,21 +179,29 @@ impl abort_view(ui: NativeRoot, token: int) {
     ensure_ui(not ui.schedule.busy or ui.schedule.rendering, "root busy");
     ensure_ui(token > 0 and token == ui.pending, "invalid discard");
     ui.staged = {};
-    ui.addresses = set();
+    ui.ordinals = {};
     ui.pending = 0;
     ui.schedule.rendering = False;
     ui.schedule.busy = False;
     ui.schedule.dirty = True;
 }
 
+impl start_effect(item: Effect, errors: list[Exception]) {
+    try {
+        item.cleanup = item.enter();
+        item.active = True;
+    } except Exception as error {
+        errors.append(error);
+    }
+}
+
 impl install_frames(ui: NativeRoot, token: int) {
     previous = ui.live;
     ui.live = ui.staged;
     ui.staged = {};
-    ui.addresses = set();
+    ui.ordinals = {};
     ui.pending = 0;
     ui.installed = token;
-    failed = False;
     for name in previous {
         if name not in ui.live {
             previous[name].owner.mounted = False;
@@ -224,18 +211,22 @@ impl install_frames(ui: NativeRoot, token: int) {
     for name in ui.live {
         ui.live[name].owner.mounted = True;
     }
+    errors: list[Exception] = [];
     for name in previous {
         old = previous[name];
         for slot in old.effects {
             item = old.effects[slot];
             if item.active
-                and (name not in ui.live or ui.live[name].effects[slot] is not item)
+                and (name not in ui.live or ui.live[name].effects.get(slot) is not item)
             {
                 item.active = False;
-                try {
-                    item.cleanup();
-                } except Exception {
-                    failed = True;
+                cleanup = item.cleanup;
+                if cleanup is not None {
+                    try {
+                        cleanup();
+                    } except Exception as error {
+                        errors.append(error);
+                    }
                 }
             }
         }
@@ -254,15 +245,12 @@ impl install_frames(ui: NativeRoot, token: int) {
                 );
                 continue;
             }
-            try {
-                item.cleanup = item.enter();
-                item.active = True;
-            } except Exception {
-                failed = True;
-            }
+            start_effect(item, errors);
         }
     }
-    ensure_ui(not failed, "component effect failed");
+    if len(errors) > 0 {
+        raise errors[0];
+    }
 }
 
 impl commit_view(ui: NativeRoot, token: int) {
@@ -289,7 +277,7 @@ impl mark_shown(ui: NativeRoot, token: int) {
     ensure_ui(not s.busy, "root busy");
     ui.shown = token;
     s.busy = True;
-    failed = False;
+    errors: list[Exception] = [];
     try {
         keep: list[Waiting] = [];
         for w in ui.waiting {
@@ -308,18 +296,15 @@ impl mark_shown(ui: NativeRoot, token: int) {
             if item is not w.item or item.active {
                 continue;
             }
-            try {
-                item.cleanup = item.enter();
-                item.active = True;
-            } except Exception {
-                failed = True;
-            }
+            start_effect(item, errors);
         }
         ui.waiting = keep;
     } finally {
         s.busy = False;
     }
-    ensure_ui(not failed, "component effect failed");
+    if len(errors) > 0 {
+        raise errors[0];
+    }
 }
 
 impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {

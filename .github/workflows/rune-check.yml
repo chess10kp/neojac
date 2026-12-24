@@ -1,0 +1,40 @@
+name: Rune check
+
+# What the Release check leaves out for its cost, what compiles Rune: checked the
+# same way, with scripts/check.py --rune, by the latest release of neojac, on a
+# pull request that touches it. Like that check, it runs on `pull_request` with a
+# read-only token, and keeps nothing from one run for another.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "libraries/rune_api/**"
+      - "libraries/native_runtime/**"
+      - "abstractions/ui/rune/**"
+      - "examples/rune_*/**"
+      - "scripts/check.py"
+      - "scripts/gen_rune_exports.py"
+      - ".github/actions/neojac-check/**"
+      - ".github/workflows/rune-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rune-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEOJAC_TELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/neojac-check
+        with:
+          args: --rune

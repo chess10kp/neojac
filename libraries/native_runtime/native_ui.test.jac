@@ -1,7 +1,7 @@
 glob log: list[str] = [];
 
 def _publish(ui: NativeRoot, label: str, layout: bool) -> int;
-def _fails(attempt: Callable[[], None]) -> bool;
+def _refusal(attempt: Callable[[], None]) -> str;
 
 node Room {
     has name: str;
@@ -31,7 +31,7 @@ walker Publish {
     has cell: Cell[int];
 
     can post with Note entry {
-        write_cell(self.cell, 7);
+        self.cell.write(7);
     }
 }
 
@@ -74,13 +74,13 @@ impl _publish(ui: NativeRoot, label: str, layout: bool) -> int {
     return token;
 }
 
-impl _fails(attempt: Callable[[], None]) -> bool {
+impl _refusal(attempt: Callable[[], None]) -> str {
     try {
         attempt();
-    } except Exception {
-        return True;
+    } except Exception as error {
+        return str(error);
     }
-    return False;
+    return "";
 }
 
 test "an effect starts at its commit, before anything is shown" {
@@ -153,7 +153,8 @@ test "a handler of the shown revision and of the installed one both run" {
     handler = lambda -> int { return 7; };
     assert dispatch(ui, first, handler) == 7;
     assert dispatch(ui, second, handler) == 7;
-    assert _fails(lambda { dispatch(ui, second + 1, handler); });
+    assert _refusal(lambda { dispatch(ui, second + 1, handler); })
+        == "inactive handler";
 }
 
 test "a handler of a revision that never showed and was replaced does not run" {
@@ -165,8 +166,8 @@ test "a handler of a revision that never showed and was replaced does not run" {
     third = _publish(ui, "c", False);
     commit_view(ui, third);
     handler = lambda -> int { return 7; };
-    assert _fails(lambda { dispatch(ui, first, handler); });
-    assert _fails(lambda { dispatch(ui, second, handler); });
+    assert _refusal(lambda { dispatch(ui, first, handler); }) == "inactive handler";
+    assert _refusal(lambda { dispatch(ui, second, handler); }) == "inactive handler";
     assert dispatch(ui, third, handler) == 7;
 }
 
@@ -176,15 +177,15 @@ test "a write to a removed frame does nothing, and to one never mounted fails" {
     frame = component(ui, "box", "a");
     cell = state_cell(ui, frame, "n", 0);
     submit_view(ui, token);
-    assert _fails(lambda { write_cell(cell, 1); });
+    assert _refusal(lambda { cell.write(1); }) == "inactive write";
     commit_view(ui, token);
-    write_cell(cell, 2);
+    cell.write(2);
     assert cell.read() == 2;
     gone = begin_view(ui);
     other = component(ui, "box", "b");
     submit_view(ui, gone);
     commit_view(ui, gone);
-    write_cell(cell, 3);
+    cell.write(3);
     assert cell.read() == 2;
 }
 
@@ -215,10 +216,85 @@ test "a lazy cell is made once for each mount and kept across renders" {
 test "a revision that is not installed cannot be marked shown" {
     ui = native_root();
     token = _publish(ui, "a", False);
-    assert _fails(lambda { mark_shown(ui, token); });
+    assert _refusal(lambda { mark_shown(ui, token); }) == "unknown revision";
     commit_view(ui, token);
     mark_shown(ui, token);
     assert ui.shown == token;
+}
+
+test "an effect's failure is raised as it was, after the other effects ran" {
+    ui = native_root();
+    token = begin_view(ui);
+    broken = component(ui, "box", "a");
+    effect(
+        ui,
+        broken,
+        "fx",
+        [],
+        lambda -> Callable[[], None] { raise ValueError("enter"); },
+    );
+    layout_effect(
+        ui,
+        broken,
+        "layout",
+        [],
+        lambda -> Callable[[], None] { raise ValueError("layout"); },
+    );
+    effect(
+        ui,
+        component(ui, "box", "b"),
+        "fx",
+        [],
+        lambda -> Callable[[], None] {
+            log.append("+b");
+            return lambda { raise ValueError("cleanup"); };
+        },
+    );
+    submit_view(ui, token);
+    assert _refusal(lambda { commit_view(ui, token); }) == "enter";
+    assert log == ["+b"];
+    assert _refusal(lambda { mark_shown(ui, token); }) == "layout";
+    assert _refusal(lambda { close_root(ui); }) == "cleanup";
+}
+
+test "a component is known by its parent and its key or order, and keeps a hook while "
+    "renders ask for it" {
+    ui = native_root();
+    token = begin_view(ui);
+    left = component(ui, "panel", "left");
+    right = component(ui, "panel", "right");
+    keyed = [
+        component(ui, "item", "x", left.identity),
+        component(ui, "item", "x", right.identity),
+    ];
+    item = component(ui, "item", "", left.identity);
+    other = component(ui, "item", "", left.identity);
+    assert len({f.identity for f in keyed + [item, other]}) == 4;
+    assert _refusal(lambda { component(ui, "item", "x", left.identity); })
+        == "duplicate sibling";
+    kept = state_cell(ui, item, "kept", "");
+    gone = state_cell(ui, item, "gone", "");
+    submit_view(ui, token);
+    commit_view(ui, token);
+    kept.write("k");
+    gone.write("g");
+    token = begin_view(ui);
+    item = component(ui, "item", "", component(ui, "panel", "left").identity);
+    assert state_cell(ui, item, "kept", "").read() == "k";
+    state_cell(ui, item, "new", "");
+    submit_view(ui, token);
+    commit_view(ui, token);
+    token = begin_view(ui);
+    item = component(ui, "item", "", component(ui, "panel", "left").identity);
+    assert state_cell(ui, item, "gone", "").read() == "";
+    assert _refusal(
+        lambda { effect(ui, item, "new", [], lambda { log.append("never"); }); }
+    )
+        == "changed hook";
+    assert _refusal(
+        lambda { effect(ui, item, "gone", [], lambda { log.append("never"); }); }
+    )
+        == "duplicate hook";
 }
 
 impl _room_view(ui: NativeRoot, room: Room, token: int) -> int {
@@ -229,11 +305,10 @@ impl _room_view(ui: NativeRoot, room: Room, token: int) -> int {
         frame,
         "tally",
         [],
-        lambda -> Callable[[], None] {
+        lambda {
             log.append("walk");
             walk = room spawn Tally();
-            write_cell(unseen, walk.unseen);
-            return noop_cleanup;
+            unseen.write(walk.unseen);
         },
     );
     submit_view(ui, token);
@@ -295,7 +370,7 @@ test "a walk that publishes while a view renders is refused, and the cell keeps 
     commit_view(ui, first);
     second = begin_view(ui);
     state_cell(ui, component(ui, "box", "a"), "n", 0);
-    assert _fails(lambda { note spawn Publish(cell=shown); });
+    assert _refusal(lambda { note spawn Publish(cell=shown); }) == "inactive write";
     assert shown.read() == 0;
     submit_view(ui, second);
     commit_view(ui, second);

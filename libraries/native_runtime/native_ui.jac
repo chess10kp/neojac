@@ -17,14 +17,15 @@ obj Lifetime {
 obj Cell[T] {
     has:priv access: Access;
     def read -> T;
+    def write(value: T);
 
     has reactive: bool;
 }
 
 obj Effect {
-    has deps: list[str],
-        enter: Callable[[], Callable[[], None]],
-        cleanup: Callable[[], None],
+    has deps: list[any],
+        enter: Callable[[], Callable[[], None] | None],
+        cleanup: Callable[[], None] | None = None,
         active: bool = False,
         layout: bool = False;
 }
@@ -42,15 +43,14 @@ obj Frame {
         owner: Lifetime,
         cells: dict[str, any],
         effects: dict[str, Effect],
-        slots: set[str],
-        raw_keys: set[str];
+        slots: set[str];
 }
 
 obj NativeRoot {
     has schedule: Schedule,
         live: dict[str, Frame],
         staged: dict[str, Frame],
-        addresses: set[str],
+        ordinals: dict[str, int],
         serial: int = 0,
         installed: int = 0,
         shown: int = 0,
@@ -66,13 +66,9 @@ def begin_view(ui: NativeRoot) -> int;
 
 def segment(value: str) -> str;
 
-def component(
-    ui: NativeRoot, kind: str, key: str, parent: str = "", position: int = -1
-) -> Frame;
+def component(ui: NativeRoot, kind: str, key: str = "", parent: str = "") -> Frame;
 
 def check_frame(ui: NativeRoot, frame: Frame);
-
-def subtree_key(ui: NativeRoot, frame: Frame, key: str) -> str;
 
 def claim_slot(ui: NativeRoot, frame: Frame, name: str);
 
@@ -86,44 +82,40 @@ def hook_cell[T](
 
 def state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
 
-def ref_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
-
 def lazy_cell[T](
     ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
 ) -> Cell[T];
-
-def write_cell[T](cell: Cell[T], value: T);
-
-def noop_cleanup;
 
 def effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
 );
 
 def layout_effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
 );
 
 def place_effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
-    deps: list[str],
-    enter: Callable[[], Callable[[], None]],
+    deps: list[any],
+    enter: Callable[[], Callable[[], None] | None],
     layout: bool,
 );
 
 def submit_view(ui: NativeRoot, token: int);
 
 def abort_view(ui: NativeRoot, token: int);
+
+def:priv start_effect(item: Effect, errors: list[Exception]);
 
 def install_frames(ui: NativeRoot, token: int);
 

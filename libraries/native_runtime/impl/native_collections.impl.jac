@@ -42,31 +42,31 @@ impl map_state[T](
     return MapState[T](cell=cell);
 }
 
-impl assign_list[T](state: ListState[T], items: list[T]) {
-    write_cell(state.cell, list_value(state.cell.read().sample, items));
+impl ListState.read -> list[T] {
+    return [item for item in self.cell.read().items];
+}
+
+impl ListState.write(items: list[T]) {
+    self.cell.write(list_value(self.cell.read().sample, items));
 }
 
 impl ListState.append(item: T) {
-    items = read_list(self);
+    items = self.read();
     items.append(item);
-    write_cell(self.cell, list_value(self.cell.read().sample, items));
+    self.write(items);
 }
 
-impl assign_map[T](state: MapState[T], items: dict[str, T]) {
-    write_cell(state.cell, map_value(state.cell.read().sample, items));
-}
-
-impl MapState.put(key: str, item: T) {
-    items = read_map(self);
-    items[key] = item;
-    write_cell(self.cell, map_value(self.cell.read().sample, items));
-}
-
-impl read_map[T](state: MapState[T]) -> dict[str, T] {
-    items = state.cell.read().items;
+impl MapState.read -> dict[str, T] {
+    items = self.cell.read().items;
     return {key: items[key] for key in items};
 }
 
-impl read_list[T](state: ListState[T]) -> list[T] {
-    return [item for item in state.cell.read().items];
+impl MapState.write(items: dict[str, T]) {
+    self.cell.write(map_value(self.cell.read().sample, items));
+}
+
+impl MapState.put(key: str, item: T) {
+    items = self.read();
+    items[key] = item;
+    self.write(items);
 }

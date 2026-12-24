@@ -1,31 +1,26 @@
 # Rune API for Jac
 
 Typed Jac access to [Rune](https://github.com/anomalyco/rune), a Rust UI engine: its element builder,
-its Kit widgets, windows, events and services, and a component runtime that keeps state and effects
-across renders.
+its Kit widgets, windows and text boxes, and components that keep state and effects across renders.
 
 ## Layout
 
+- `ui`: what an app imports to write a window: components as JSX tags, their hooks, styles and `run_app`.
+- `desktop_driver`: runs a component in a window: submission, acknowledgement and shutdown.
 - `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports every public item of
   Rune (`rune` and `rune_kit`): structs, enums, traits, functions, constants and type aliases. Neojac binds
-  them, with their methods, so Jac calls Rune's own API and needs no wrapper per item. Owned adapters
-  for windows, events, context, services and a readiness reactor sit beside it.
-- `surface`: Jac helpers over the exported API, such as `accent`, which makes a colour.
-- `__init__.jac`: typed wrappers over `El`: `Col`, `Element`, `Text` and `Pressable`.
-- `desktop_driver`, `desktop_asyncio`, `desktop_scheduler`, `event_handlers`: run a component in a
-  window, with synchronous input, standard asyncio, or explicitly scheduled jobs.
-- `ui`: the components you write a window with, as JSX tags.
-- The component runtime itself (state cells, effects, keyed subtrees, jobs, sockets and the
-  scheduler) is the [native_runtime](../native_runtime) library.
+  them, with their methods, so Jac calls Rune's own API and needs no wrapper per item. The window loop,
+  component scenes and text boxes sit beside it.
+- The component runtime (state cells, effects, collections and component identity) is the
+  [native_runtime](../native_runtime) library.
 
 ## Use
 
-Add the packages by path in `jac.toml`: the runtime, this library and its JSX binding. Then select the
-binding for each space that shows a window:
+Add this library and its JSX binding by path in `jac.toml`, then select the binding for each space that
+shows a window:
 
 ```toml
 [packages]
-native_runtime = { path = "../../libraries/native_runtime" }
 rune_api = { path = "../../libraries/rune_api" }
 rune = { path = "../../abstractions/ui/rune" }
 
@@ -34,23 +29,31 @@ plugin = "rune"
 ```
 
 A component is a function that returns a `View`, and a capitalised tag calls it. The tags written
-inside a tag are its `children`:
+inside a tag are its `children`. In `main.jac`:
 
 ```jac
-import from native_runtime.native_ui { write_cell }
+"""A counter in a window."""
+
 import from rune_api.ui { View, Column, Button, Text, use, run_app }
 
-def Counter(id: str = "") -> View {
-    me = use("Counter", id);
-    count = me.state("count", 0);
-    return <Column>
-        <Text content={str(count.read())} />
-        <Button text="Add" on_press={lambda { write_cell(count, count.read() + 1); }} />
-    </Column>;
-}
+def Counter(id: str = "") -> View;
 
 with entry {
     run_app(lambda -> View { return <Counter />; }, title="Counter");
+}
+```
+
+and in `impl/main.impl.jac`:
+
+```jac
+impl Counter(id: str = "") -> View {
+    with use("Counter", id) as me {
+        count = me.state("count", 0);
+        return <Column>
+            <Text content={str(count.read())} />
+            <Button text="Add" on_press={lambda { count.write(count.read() + 1); }} />
+        </Column>;
+    }
 }
 ```
 
@@ -62,15 +65,22 @@ with entry {
 | `CodeEditor` | A code editor that fills its space |
 | `LazyList` | A long list that builds only the rows on screen |
 
-`Style` sets size, spacing, colour, corner radius and type.
+`Style` sets size, spacing, colour, corner radius and type. Rune's own values, such as `oklch` for a
+colour, are imported from `rune_api.native`.
 
 - **Redraw.** The screen redraws after every handler, so app data can be ordinary variables.
-- **State.** `use(kind, id)` gives a component state, effects and text boxes that live as long as it
-  is shown. `state` holds a number, text or a boolean. `list_state` and `map_state` hold a list or a map
-  of one of these, given a sample of it, as in `me.list_state("order", "", ["a", "b"])`. Two components
-  of one kind need different ids.
-- **Text boxes.** A box is a handle. Make one with `me.text_box(name)`, or with `text_box` for app data,
-  and `clone()` it for each closure that reads it.
+- **Components.** `with use(kind, id) as me` gives a component its hooks. It is known by its kind and
+  `id`, or with no `id` by its order among the components of its kind, within the component that builds
+  it: give an `id` to one that can move, such as a row of a list that is reordered.
+- **Hooks.** `me.state` holds a number, text or a boolean. `me.list_state` and `me.map_state` hold a list
+  or a map of one of these, given a sample of it, as in `me.list_state("order", "", ["a", "b"])`. Each is
+  read with `read` and set with `write`; a list also has `append`, a map `put`. A hook is known by its
+  name and lives while each render asks for it, so a component may ask for different names each time.
+- **Effects.** `me.effect(name, deps, enter)` runs `enter` once its revision commits, and again when
+  `deps` change. `enter` returns a cleanup, or nothing.
+- **Text boxes.** `me.text_box(name, initial)` is a handle to a box. Read it with `text_of`, set it with
+  `set_text`. For a box per item, ask for each item's box on every render, as rune_chat does for its
+  channels.
 - **List rows** are built during layout. A row can show and press, but cannot call `use` or hold a
   `TextBox`. `row_id` must give each item the same number every time.
 
@@ -95,15 +105,15 @@ or `RuneKit`, then the module path: `rune_kit::Cell` is `RuneKitCell`, and `rune
 root's `el` and `text` are Rune's functions, re-exported by their own paths, because `rune::el` and
 `rune::text` each name a module too and neojac cannot import such a name (jaseci-labs/neojac#272). Kit
 widgets take a `Kit` for their theme, as in
-`Button.new("Save").build(Kit.neutral(False))`. To refresh the exports after a Rune bump, from `native/`:
+`Button.new("Save").build(Kit.neutral(False))`. To refresh the exports after a Rune bump, from the
+repository's root:
 
 ```sh
-RUSTC_BOOTSTRAP=1 RUSTDOCFLAGS="-Z unstable-options --output-format json" neojac cargo doc --lib --keep-going
-python3 scripts/gen_rune_exports.py --doc target/doc          # add --check to only compare
-neojac cargo check --release --lib                            # the exports must hold in a release build
+neojac python -I scripts/gen_rune_exports.py                  # add --check to only compare
+(cd libraries/rune_api/native && neojac cargo check --release --lib)   # the exports must hold in a release build
 ```
 
-The first command documents the crate and everything it depends on with the features of its manifest. The generator
+The generator documents the crate and everything it depends on with the features of its manifest, and
 reads the JSON of Rune's internal crates too, because Rune re-exports whole modules of them with globs.
 
 The JSON comes from a debug build, so the release check catches an item Rune builds only in debug. Add its
@@ -132,12 +142,12 @@ handler with any other argument has no adapter.
 The runtime has two phases. Jac renders the components into staged frames, then commits them: the
 cleanups of removed effects run, then the `enter` of new ones. A revision commits when Jac
 publishes it to Rune, in Rune's `poll` callback. So effects start without waiting for the screen,
-and a hidden window's effects run.
+and a hidden window's effects run. Every effect of a commit runs; the first exception one raised then
+closes the window and comes out of `run_app`.
 
-- `effect` starts when its revision commits.
-- `layout_effect` starts when its revision is on screen, for code that reads layout, focuses or scrolls.
-  Rune tells Jac which revision it shows: an empty marker element keyed by the revision mounts, and
-  `mark_shown` runs. A hidden window starts its layout effects when it is shown.
+- The runtime also has `layout_effect`, which starts when its revision is on screen, for code that reads
+  layout, focuses or scrolls: Rune tells Jac which revision it shows, as an empty marker element keyed by
+  the revision mounts, and a hidden window starts them when it is shown. Hooks offer `effect` alone.
 - A handler of the shown revision and of the newest one both run, so a click is not lost while a new
   revision lands. A write to a cell of a removed component does nothing.
 - A visible window shows a revision before Jac renders the next, so it renders at most once per frame.
@@ -151,15 +161,15 @@ App data can be a graph, and a walker can be an effect's work. A walk is one syn
 - **A handler redraws, an effect does not.** The screen redraws after every handler, so a handler can
   walk the graph and write no cell. An effect runs after its revision commits, so a walk it starts
   changes the graph and redraws nothing. When the walk changed something, write a state cell
-  (`write_cell(revision, revision.read() + 1)`): the next revision shows it. Write it only on a change.
+  (`revision.write(revision.read() + 1)`): the next revision shows it. Write it only on a change.
   An effect that writes a cell on every commit stops with `effect update limit` after 50 revisions.
 - **Cleanup can be a walk.** The cleanup of an old effect runs before the new effect enters, so a walk
   that closes what `enter` opened never closes the new effect's work.
-- **A walk cannot publish while a view renders.** `write_cell` then raises `inactive write`. Start
+- **A walk cannot publish while a view renders.** A cell's `write` then raises `inactive write`. Start
   walks in handlers and effects. A component's body can read the graph with a walk that changes nothing.
-- **Effects are synchronous here.** `run_app` starts no scheduler and no asyncio host, so `Hooks` starts
-  synchronous effects only. `can with [deps] entry`, how a browser component writes an effect, is E5090
-  in a native function.
+- **Effects are synchronous.** There is no job or asyncio host: an effect runs to its end when its
+  revision commits. `can with [deps] entry`, how a browser component writes an effect, is E5090 in a
+  native function.
 
 ## Build
 
@@ -170,7 +180,9 @@ cd examples/rune_todo
 neojac build --release todo -o todo
 ```
 
-`neojac cargo test --lib` in `native/` runs the Rust tests. `neojac test` in `../native_runtime` runs
-the runtime's tests.
+`neojac test` here runs this library's Jac tests, `neojac cargo test --lib` in `native/` the Rust
+tests, and `neojac test` in `../native_runtime` the runtime's. The release check leaves out what
+compiles Rune, for its cost; the Rune check workflow runs that, with
+`neojac python -I scripts/check.py --rune`.
 
 Registry distribution is separate work.

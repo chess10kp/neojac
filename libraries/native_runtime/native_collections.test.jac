@@ -1,7 +1,7 @@
 import from native_ui { native_root, begin_view, component, submit_view, commit_view }
 
 def _mounted(ui: NativeRoot) -> Frame;
-def _fails(attempt: Callable[[], None]) -> bool;
+def _refusal(attempt: Callable[[], None]) -> str;
 
 impl _mounted(ui: NativeRoot) -> Frame {
     token = begin_view(ui);
@@ -11,13 +11,13 @@ impl _mounted(ui: NativeRoot) -> Frame {
     return frame;
 }
 
-impl _fails(attempt: Callable[[], None]) -> bool {
+impl _refusal(attempt: Callable[[], None]) -> str {
     try {
         attempt();
-    } except Exception {
-        return True;
+    } except Exception as error {
+        return str(error);
     }
-    return False;
+    return "";
 }
 
 test "a list cell keeps scalars of one type and copies what it is given" {
@@ -27,14 +27,15 @@ test "a list cell keeps scalars of one type and copies what it is given" {
     source = [1, 2];
     items = list_state(ui, frame, "xs", 0, source);
     source.append(3);
-    assert read_list(items) == [1, 2];
+    assert items.read() == [1, 2];
     submit_view(ui, token);
     commit_view(ui, token);
     items.append(3);
-    assert read_list(items) == [1, 2, 3];
-    assign_list(items, [9]);
-    assert read_list(items) == [9];
-    assert _fails(lambda { list_state(ui, frame, "ys", [1], [[1]]); });
+    assert items.read() == [1, 2, 3];
+    items.write([9]);
+    assert items.read() == [9];
+    assert _refusal(lambda { list_state(ui, frame, "ys", [1], [[1]]); })
+        == "list requires scalar type";
 }
 
 test "a map cell keeps string keys and scalars of one type" {
@@ -45,12 +46,12 @@ test "a map cell keeps string keys and scalars of one type" {
     submit_view(ui, token);
     commit_view(ui, token);
     items.put("b", 2);
-    assert read_map(items) == {"a": 1, "b": 2};
-    assign_map(items, {"z": 5});
-    assert read_map(items) == {"z": 5};
-    view = read_map(items);
+    assert items.read() == {"a": 1, "b": 2};
+    items.write({"z": 5});
+    assert items.read() == {"z": 5};
+    view = items.read();
     view["q"] = 1;
-    assert read_map(items) == {"z": 5};
+    assert items.read() == {"z": 5};
 }
 
 test "a list cell cannot change its type between renders" {
@@ -62,5 +63,6 @@ test "a list cell cannot change its type between renders" {
     commit_view(ui, first);
     second = begin_view(ui);
     again = component(ui, "box", "a");
-    assert _fails(lambda { list_state(ui, again, "xs", "s", ["a"]); });
+    assert _refusal(lambda { list_state(ui, again, "xs", "s", ["a"]); })
+        == "changed list type";
 }

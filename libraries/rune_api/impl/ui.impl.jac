@@ -65,8 +65,8 @@ impl Hooks.state[T](name: str, initial: T) -> Cell[T] {
     return state_cell(self.live, self.frame, name, initial);
 }
 
-impl Hooks.effect_on(
-    name: str, deps: list[str], enter: Callable[[], Callable[[], None]]
+impl Hooks.effect(
+    name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
 ) {
     effect(self.live, self.frame, name, deps, enter);
 }
@@ -89,12 +89,24 @@ impl Hooks.text_box(name: str, initial: str = "") -> EditorId {
     return box.read().clone();
 }
 
-impl use(kind: str, id: str = "") -> Hooks {
+impl use(kind: str, id: str = "") -> Scope {
+    return Scope(kind=kind, id=id);
+}
+
+impl Scope.__enter__ -> Hooks {
     now = stamp.live;
     if now is None {
         raise RuntimeError("use() works only while run_app is rendering");
     }
-    return Hooks(live=now, frame=component(now, kind, kind + "#" + id));
+    parent = stamp.parents[-1] if len(stamp.parents) > 0 else "";
+    frame = component(now, self.kind, self.id, parent);
+    stamp.parents.append(frame.identity);
+    return Hooks(live=now, frame=frame);
+}
+
+impl Scope.__exit__(exc_type: any, exc: any, trace: any) -> bool {
+    stamp.parents.pop();
+    return False;
 }
 
 impl guard(handler: Callable[[], None]) -> Callable[[], int] {
@@ -160,7 +172,7 @@ impl TextView.el -> El {
 
 impl ButtonView.el -> El {
     return on_press(
-        styled(kit_button(self.label, kit), self.style, self.id), self.press
+        styled(RuneButton.new(self.label).build(kit), self.style, self.id), self.press
     );
 }
 
@@ -299,6 +311,10 @@ impl LazyList(
 
 impl text_of(box: EditorId) -> str {
     return str(box_text(box).as_str());
+}
+
+impl set_text(box: EditorId, content: str) {
+    box_set(box, content);
 }
 
 impl mount(view: View) -> ComponentScene {

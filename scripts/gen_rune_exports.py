@@ -6,11 +6,10 @@ or function when the crate root exposes it, so this file is the one place that l
 derived, never edited. A name another item already holds at the root gets a prefix: `Rune` or `RuneKit`
 before it, then the module path when that still clashes.
 
-    RUSTC_BOOTSTRAP=1 RUSTDOCFLAGS="-Z unstable-options --output-format json" neojac cargo doc --lib --keep-going
-    python3 scripts/gen_rune_exports.py --doc target/doc [--check]
+    neojac python -I scripts/gen_rune_exports.py [--check]
 
-Run the first command from libraries/rune_api/native. It documents the crate and every crate it depends on,
-with the features of its manifest, so the JSON matches what the program builds. That matters twice: Rune
+It first documents the crate and every crate it depends on (neojac cargo doc, with rustdoc's JSON output) with
+the features of the crate's manifest, so the JSON matches what the program builds. That matters twice: Rune
 re-exports whole modules of its internal crates with glob imports (pub use rune_shell::clipboard::*), which
 rustdoc's JSON cannot expand, so the generator follows each glob into that crate's own JSON; and a crate
 built alone with -p would take its own default features.
@@ -25,8 +24,11 @@ A handler with any other argument, or one that returns something other than () o
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 
 KINDS = {"struct", "enum", "union", "trait", "function", "constant", "static", "type_alias"}
@@ -345,21 +347,32 @@ def callbacks(docs, crate_doc, resolved):
     return sorted(out.items())
 
 
+def rustdoc():
+    """The directory of the rustdoc JSON of the crate and every crate it depends on, documented now."""
+    neojac = os.environ.get("NEOJAC_EXE") or shutil.which("neojac")
+    if not neojac:
+        sys.exit("no neojac: run this as `neojac python -I scripts/gen_rune_exports.py`")
+    env = dict(os.environ, RUSTC_BOOTSTRAP="1", RUSTDOCFLAGS="-Z unstable-options --output-format json")
+    subprocess.run([neojac, "cargo", "doc", "--lib"], cwd=CRATE, env=env, check=True)
+    return CRATE / "target" / "doc"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--doc", type=Path, required=True, help="directory holding rune.json and rune_kit_core.json")
+    parser.add_argument("--doc", type=Path, help="directory of the rustdoc JSON; by default the crate is documented first")
     parser.add_argument("--check", action="store_true", help="fail when exports.rs is not what the JSON gives")
     args = parser.parse_args()
-    docs = {package: json.loads((args.doc / f"{package}.json").read_text()) for package, _, _ in SOURCES}
+    doc_dir = args.doc or rustdoc()
+    docs = {package: json.loads((doc_dir / f"{package}.json").read_text()) for package, _, _ in SOURCES}
     cache = {}
 
     def crate_doc(name, required=True):
         if name not in cache:
-            path = args.doc / f"{name}.json"
+            path = doc_dir / f"{name}.json"
             if not path.exists():
                 if not required:
                     return None
-                sys.exit(f"{path} is missing: run the cargo doc command in this file's docstring")
+                sys.exit(f"{path} is missing: rustdoc wrote no JSON for that crate")
             cache[name] = json.loads(path.read_text())
         return cache[name]
 
@@ -380,7 +393,7 @@ def main():
     if args.check:
         stale = [name for name, text in files.items() if (CRATE / "src" / name).read_text() != text]
         if stale:
-            sys.exit(f"{', '.join(stale)} out of date: run scripts/gen_rune_exports.py")
+            sys.exit(f"{', '.join(stale)} out of date: run neojac python -I scripts/gen_rune_exports.py")
         print("exports.rs and callbacks.rs are up to date")
         return
     for name, text in files.items():

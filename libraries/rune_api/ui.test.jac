@@ -4,7 +4,6 @@ import from native_runtime.native_ui {
     submit_view,
     commit_view,
 }
-import from native_runtime.native_collections { read_list, read_map }
 
 test "a hook's text box, list and map are made once and kept across renders" {
     ui = native_root();
@@ -19,9 +18,32 @@ test "a hook's text box, list and map are made once and kept across renders" {
     counts.put("b", 2);
     token = begin_view(ui);
     me = Hooks(live=ui, frame=component(ui, "box", "a"));
-    assert text_of(me.text_box("needle", "second")) == "first";
-    assert read_list(me.list_state("names", "", [])) == ["a", "b"];
-    assert read_map(me.map_state("counts", 0, {})) == {"a": 1, "b": 2};
+    box = me.text_box("needle", "second");
+    assert text_of(box) == "first";
+    set_text(box, "typed");
+    assert text_of(box) == "typed";
+    assert me.list_state("names", "", []).read() == ["a", "b"];
+    assert me.map_state("counts", 0, {}).read() == {"a": 1, "b": 2};
     submit_view(ui, token);
     commit_view(ui, token);
+}
+
+test "a component's id is scoped to the component that builds it" {
+    ui = native_root();
+    token = begin_view(ui);
+    stamp.live = ui;
+    with use("List", "left") as left {
+        with use("Item", "a") as item {
+            first = item.state("n", 1);
+        }
+    }
+    with use("List", "right") as right {
+        with use("Item", "a") as item {
+            second = item.state("n", 2);
+        }
+    }
+    submit_view(ui, token);
+    commit_view(ui, token);
+    assert first.read() == 1 and second.read() == 2;
+    assert stamp.parents == [];
 }
