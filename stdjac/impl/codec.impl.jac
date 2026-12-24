@@ -10,8 +10,9 @@ impl encode[T](v: T) -> any {
     comptime if sendable(T) {
         return encode_sent[T](v);
     } else {
-        comptime assert False, "the codec sends only what is sendable: no `any`, function value, "
-            "Shared object or other type whose values are not their own";
+        comptime assert False, "the codec sends only what is sendable: no `any`, "
+            "function value, Shared object or other type whose values are not their "
+            "own";
         raise CodecError(detail="not sendable");
     }
 }
@@ -97,8 +98,9 @@ impl decode[T](v: any) -> T {
     comptime if sendable(T) {
         return decode_sent[T](v);
     } else {
-        comptime assert False, "the codec sends only what is sendable: no `any`, function value, "
-            "Shared object or other type whose values are not their own";
+        comptime assert False, "the codec sends only what is sendable: no `any`, "
+            "function value, Shared object or other type whose values are not their "
+            "own";
         raise CodecError(detail="not sendable");
     }
 }
@@ -311,14 +313,15 @@ impl encode_object[T](v: T) -> any {
                 return encode_as[S](v);
             } else {
                 raise EncodeError(
-                    detail=f"a {S.__name__}, held as the {T.__name__} it derives from, is not "
-                        f"sendable",
+                    detail=f"a {S.__name__}, held as the {T.__name__} it derives from, "
+                        f"is not sendable",
                 );
             }
         }
     }
     raise EncodeError(
-        detail=f"a {type(v).__name__}, held as a {T.__name__}, is of no class the program declares"
+        detail=f"a {type(v).__name__}, held as a {T.__name__}, is of no class the "
+            f"program declares",
     );
 }
 
@@ -471,12 +474,19 @@ impl coded(t: any, seen: list[any]) -> bool {
     k = kind(t);
     if k == Kind.UNION {
         args = type_args(t);
-        if len(args) != 2 or (kind(args[0]) != Kind.NONE and kind(args[1]) != Kind.NONE) {
+        if len(args) != 2
+            or (kind(args[0]) != Kind.NONE and kind(args[1]) != Kind.NONE)
+        {
             return False;
         }
         return coded(args[0], seen) and coded(args[1], seen);
     }
-    if k == Kind.LIST or k == Kind.SET or k == Kind.TUPLE or k == Kind.DICT or k == Kind.ARRAY {
+    if k == Kind.LIST
+        or k == Kind.SET
+        or k == Kind.TUPLE
+        or k == Kind.DICT
+        or k == Kind.ARRAY
+    {
         for a in type_args(t) {
             if not coded(a, seen) {
                 return False;
@@ -484,7 +494,12 @@ impl coded(t: any, seen: list[any]) -> bool {
         }
         return True;
     }
-    if k == Kind.OBJ or k == Kind.WALKER or k == Kind.NODE or k == Kind.EDGE or k == Kind.STRUCT {
+    if k == Kind.OBJ
+        or k == Kind.WALKER
+        or k == Kind.NODE
+        or k == Kind.EDGE
+        or k == Kind.STRUCT
+    {
         if among(t, seen) {
             return True;
         }
@@ -525,16 +540,22 @@ impl decode_dict[T](v: any) -> T {
         }
     } else {
         if not isinstance(v, list) {
-            raise CodecError(detail=f"expected a list of [key, value] pairs, got {v!r}");
+            raise CodecError(
+                detail=f"expected a list of [key, value] pairs, got {v!r}"
+            );
         }
         items: list[any] = v;
         for (i, p) in enumerate(items) {
             if not isinstance(p, list) {
-                raise CodecError(detail=f"expected a [key, value] pair, got {p!r}", path=f"[{i}]");
+                raise CodecError(
+                    detail=f"expected a [key, value] pair, got {p!r}", path=f"[{i}]"
+                );
             }
             pair: list[any] = p;
             if len(pair) != 2 {
-                raise CodecError(detail=f"expected a [key, value] pair, got {p!r}", path=f"[{i}]");
+                raise CodecError(
+                    detail=f"expected a [key, value] pair, got {p!r}", path=f"[{i}]"
+                );
             }
             try {
                 d[decode[K](pair[0])] = decode[V](pair[1]);
@@ -557,9 +578,9 @@ impl decode_object[T](v: any) -> T {
             comptime for B in subclasses(T) {
                 comptime assert A == B
                     or A.__name__
-                        != B.__name__, "two classes of one name derive from a class whose values "
-                    "cross: an object is sent with its class's name, which must name one class "
-                    "among those that derive from its type";
+                        != B.__name__, "two classes of one name derive from a class "
+                    "whose values cross: an object is sent with its class's name, "
+                    "which must name one class among those that derive from its type";
             }
         }
         named: any = src.get("__jac", None);
@@ -823,7 +844,9 @@ impl each_sent[T, F](v: T, sent: any, found: Callable[[F, dict[str, any]], None]
             if isinstance(sent, dict) {
                 fields_sent: dict[str, any] = sent;
                 comptime for f in fields(T) {
-                    each_sent[f.type, F](get_field(v, f.name), fields_sent[f.name], found);
+                    each_sent[f.type, F](
+                        get_field(v, f.name), fields_sent[f.name], found
+                    );
                 }
             }
         } else {

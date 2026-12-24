@@ -4,7 +4,9 @@ impl Badge(**kwargs: any) -> JsxElement {
     asChild = kwargs.get("asChild") or False;
 
     variantsFn = _badgeVariants;
-    computedClass = cn(variantsFn.call(None, {"variant": variant}), kwargs.get("className"));
+    computedClass = cn(
+        variantsFn.call(None, {"variant": variant}), kwargs.get("className")
+    );
 
     if asChild {
         return <Slot.Root
@@ -15,7 +17,12 @@ impl Badge(**kwargs: any) -> JsxElement {
         />;
     }
 
-    return <span {...attrs} data-slot="badge" data-variant={variant} className={computedClass} />;
+    return <span
+        {...attrs}
+        data-slot="badge"
+        data-variant={variant}
+        className={computedClass}
+    />;
 }
 
 impl badgeVariants -> any {

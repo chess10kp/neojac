@@ -27,19 +27,23 @@ impl ClawHeader(model: ClawModel) -> JsxElement {
                 </p>
                 {
                     if a and a.detail {
-                        <p className="mt-1 text-sm text-muted-foreground" id="lx-claw-detail">
-                            {a.detail}
-                        </p>
+                        <p
+                            className="mt-1 text-sm text-muted-foreground"
+                            id="lx-claw-detail"
+                        >{a.detail}</p>
                     }
                 }
                 {
                     if a {
-                        <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+                        <div
+                            className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground"
+                        >
                             <span>{"jac " + a.serving_version}</span>
                             <span>{"repo " + (a.repo_phase or "idle")}</span>
-                            <Link to="/jacyac/tutorials" className="text-primary hover:underline">
-                                {str(a.tutorials) + " tutorials"}
-                            </Link>
+                            <Link
+                                to="/jacyac/tutorials"
+                                className="text-primary hover:underline"
+                            >{str(a.tutorials) + " tutorials"}</Link>
                             <span>{str(a.gaps) + " docs gaps"}</span>
                         </div>
                     }
@@ -71,7 +75,10 @@ impl OutcomeBadge(job: JobView) -> JsxElement {
         </Badge>;
     }
     if job.status == "failed" or job.outcome == "gap" {
-        return <Badge variant="outline" className="gap-1"><CircleAlert size={12} />{label}</Badge>;
+        return <Badge variant="outline" className="gap-1">
+            <CircleAlert size={12} />
+            {label}
+        </Badge>;
     }
     return <Badge className="gap-1"><CircleCheck size={12} />{label}</Badge>;
 }
@@ -102,7 +109,12 @@ impl JobRow(job: JobView) -> JsxElement {
         <div className="flex items-center gap-2">
             <OutcomeBadge job={job} />
             <span className="text-xs text-muted-foreground">
-                {"@" + handle_of(job.asker) + " · " + job.source + " · " + clock_of(job.created_at)}
+                {"@"
+                    + handle_of(job.asker)
+                    + " · "
+                    + job.source
+                    + " · "
+                    + clock_of(job.created_at)}
             </span>
         </div>
         <p className="mt-1 line-clamp-2 text-sm text-foreground">{question_of(job)}</p>
@@ -153,7 +165,9 @@ impl JobDetail(job: JobView) -> JsxElement {
         {
             if job.consulted {
                 <div className="mt-4">
-                    <div className="text-xs font-semibold uppercase text-muted-foreground">
+                    <div
+                        className="text-xs font-semibold uppercase text-muted-foreground"
+                    >
                     Consulted
                 </div>
                     <ul className="mt-1 list-disc pl-5 text-sm text-foreground/90">
@@ -169,13 +183,18 @@ impl JobDetail(job: JobView) -> JsxElement {
         {
             if job.blocks {
                 <div className="mt-4">
-                    <div className="text-xs font-semibold uppercase text-muted-foreground">
+                    <div
+                        className="text-xs font-semibold uppercase text-muted-foreground"
+                    >
                     Verification
                 </div>
                     <ul className="mt-1 flex flex-col gap-1 text-sm">
                         {
                             for b in job.blocks {
-                                <li key={str(b.index)} className="flex items-start gap-2">
+                                <li
+                                    key={str(b.index)}
+                                    className="flex items-start gap-2"
+                                >
                                     {
                                         if b.ok {
                                             <CircleCheck
@@ -218,7 +237,9 @@ impl NinjaclawTab(model: ClawModel, focus: str) -> JsxElement {
         <ClawHeader {model} />
         {
             if model.error {
-                <p className="border-b border-border p-4 text-sm text-destructive">{model.error}</p>
+                <p className="border-b border-border p-4 text-sm text-destructive">
+                    {model.error}
+                </p>
             }
         }
         {
@@ -234,7 +255,9 @@ impl NinjaclawTab(model: ClawModel, focus: str) -> JsxElement {
                         if model.job {
                             <JobDetail job={model.job} />
                         } elif not model.loading {
-                            <p className="p-4 text-sm text-muted-foreground">No such job.</p>
+                            <p
+                                className="p-4 text-sm text-muted-foreground"
+                            >No such job.</p>
                         }
                     }
                 </div>
@@ -290,14 +313,18 @@ impl NinjaclawTab(model: ClawModel, focus: str) -> JsxElement {
                                     <JobRow key={j.job_id} job={j} />
                                 }
                             } else {
-                                <p className="px-4 pt-1 pb-4 text-sm text-muted-foreground">
+                                <p
+                                    className="px-4 pt-1 pb-4 text-sm text-muted-foreground"
+                                >
                             No questions yet. Mention @ninjaclaw in a post to ask one.
                         </p>
                             }
                         }
                     </section>
                     <section id="lx-claw-upkeep" className="border-t border-border p-4">
-                        <h3 className="text-xs font-semibold uppercase text-muted-foreground">
+                        <h3
+                            className="text-xs font-semibold uppercase text-muted-foreground"
+                        >
                         Upkeep
                     </h3>
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -331,7 +358,11 @@ impl NinjaclawTab(model: ClawModel, focus: str) -> JsxElement {
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     {"Docs PR: "
                                         + a.upkeep.pr_state
-                                        + (" · " + a.upkeep.pr_note if a.upkeep.pr_note else "")}
+                                        + (
+                                            " · " + a.upkeep.pr_note
+                                                if a.upkeep.pr_note
+                                                else ""
+                                        )}
                                     {
                                         if a.upkeep.pr_url {
                                             <a

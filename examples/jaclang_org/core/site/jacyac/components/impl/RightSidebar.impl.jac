@@ -62,9 +62,12 @@ impl RightSidebar(
                                     key={t.tag}
                                     onClick={lambda { onTrendClick(t.tag) }}
                                 >
-                                    <span className="font-semibold text-primary">{t.tag}</span>
+                                    <span className="font-semibold text-primary">
+                                        {t.tag}
+                                    </span>
                                     <span className="text-xs text-muted-foreground">
-                                        {str(t.count) + (" post" if t.count == 1 else " posts")}
+                                        {str(t.count)
+                                            + (" post" if t.count == 1 else " posts")}
                                     </span>
                                 </button>
                             }
@@ -99,7 +102,9 @@ impl RightSidebar(
                                                 alt={handle_of(u.username)}
                                             />
                                             <AvatarFallback>
-                                                {initial_of(name_of(u.display_name, u.username))}
+                                                {initial_of(
+                                                    name_of(u.display_name, u.username)
+                                                )}
                                             </AvatarFallback>
                                         </Avatar>
                                     </button>
@@ -110,10 +115,16 @@ impl RightSidebar(
                                                     type="button"
                                                     className="block max-w-full cursor-pointer truncate text-left text-sm font-semibold text-foreground hover:underline"
                                                     onClick={lambda { onViewProfile(u.username) }}
-                                                >{name_of(u.display_name, u.username)}</button>
+                                                >
+                                                    {name_of(
+                                                        u.display_name, u.username
+                                                    )}
+                                                </button>
                                             </HoverCardTrigger>
                                             <HoverCardContent className="w-64">
-                                                <div className="flex items-center gap-3">
+                                                <div
+                                                    className="flex items-center gap-3"
+                                                >
                                                     <Avatar className="size-11">
                                                         <AvatarImage
                                                             src={avatar_of(avatars, u.username)}
@@ -121,17 +132,28 @@ impl RightSidebar(
                                                         />
                                                         <AvatarFallback>
                                                             {initial_of(
-                                                                name_of(u.display_name, u.username)
+                                                                name_of(
+                                                                    u.display_name,
+                                                                    u.username,
+                                                                ),
                                                             )}
                                                         </AvatarFallback>
                                                     </Avatar>
                                                     <div className="min-w-0">
                                                         <div
                                                             className="truncate font-semibold text-foreground"
-                                                        >{name_of(u.display_name, u.username)}</div>
+                                                        >
+                                                            {name_of(
+                                                                u.display_name,
+                                                                u.username,
+                                                            )}
+                                                        </div>
                                                         <div
                                                             className="truncate text-xs text-muted-foreground"
-                                                        >{"@" + handle_of(u.username)}</div>
+                                                        >
+                                                            {"@"
+                                                                + handle_of(u.username)}
+                                                        </div>
                                                     </div>
                                                 </div>
                                                 <p
@@ -139,9 +161,9 @@ impl RightSidebar(
                                                 >{u.bio or "No bio yet"}</p>
                                             </HoverCardContent>
                                         </HoverCard>
-                                        <div className="truncate text-xs text-muted-foreground">
-                                            {"@" + handle_of(u.username)}
-                                        </div>
+                                        <div
+                                            className="truncate text-xs text-muted-foreground"
+                                        >{"@" + handle_of(u.username)}</div>
                                     </div>
                                     <Button
                                         size="sm"

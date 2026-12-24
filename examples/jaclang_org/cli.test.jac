@@ -3,7 +3,9 @@ def usage_error(argv: list[str]) -> bool {
 }
 
 test "a crossing's failures map to distinct exit codes" {
-    assert explain_bridge_error(RemoteUnavailable(endpoint="docs_status", detail="refused"))
+    assert explain_bridge_error(
+        RemoteUnavailable(endpoint="docs_status", detail="refused")
+    )
         == EXIT_UNAVAILABLE;
     assert explain_bridge_error(RemoteTimeout(endpoint="load_feed")) == EXIT_TIMEOUT;
     assert explain_bridge_error(RemoteRejected(endpoint="create_tweet", detail="401"))
@@ -13,7 +15,14 @@ test "a crossing's failures map to distinct exit codes" {
 }
 
 test "exit codes are distinct" {
-    codes = [EXIT_OK, EXIT_FAILURE, EXIT_USAGE, EXIT_UNAVAILABLE, EXIT_TIMEOUT, EXIT_REJECTED];
+    codes = [
+        EXIT_OK,
+        EXIT_FAILURE,
+        EXIT_USAGE,
+        EXIT_UNAVAILABLE,
+        EXIT_TIMEOUT,
+        EXIT_REJECTED,
+    ];
     assert len(set(codes)) == len(codes);
 }
 
@@ -37,6 +46,7 @@ test "feed defaults its limit and accepts a search" {
 }
 
 test "post keeps its text verbatim" {
-    assert parse_args(["post", "hello  from the cli"]).inv.text == "hello  from the cli";
+    assert parse_args(["post", "hello  from the cli"]).inv.text
+        == "hello  from the cli";
     assert usage_error(["post"]);
 }

@@ -70,7 +70,9 @@ impl take[R](space: str, endpoint: str, data: any) -> R {
 
 impl call_async_def[R](space: str, module: str, name: str, args: dict[str, any]) -> R {
     await leave(space, module, name, args);
-    data: any = await post(space, name, f"/__jac/call/{space}/{module}/{name}", {"args": args});
+    data: any = await post(
+        space, name, f"/__jac/call/{space}/{module}/{name}", {"args": args}
+    );
     return take[R](space, module + "." + name, data);
 }
 
@@ -83,7 +85,9 @@ impl call_async_stream[T](
     space: str, module: str, name: str, args: dict[str, any]
 ) -> AsyncIterator[T] {
     await leave(space, module, name, args);
-    events: any = post_stream(space, name, f"/__jac/call/{space}/{module}/{name}", {"args": args});
+    events: any = post_stream(
+        space, name, f"/__jac/call/{space}/{module}/{name}", {"args": args}
+    );
     async for data in events {
         yield take[T](space, module + "." + name, data);
     }
@@ -92,7 +96,9 @@ impl call_async_stream[T](
 impl spawn_walker[W](space: str, module: str, name: str, args: dict[str, any]) -> W {
     endpoint = module + "." + name;
     await leave(space, module, name, args);
-    data: any = await post(space, name, f"/__jac/spawn/{space}/{module}/{name}", {"fields": args});
+    data: any = await post(
+        space, name, f"/__jac/spawn/{space}/{module}/{name}", {"fields": args}
+    );
     if not isinstance(data, dict) {
         decode_failed(space, endpoint, "a spawn's reply is no walker");
     }

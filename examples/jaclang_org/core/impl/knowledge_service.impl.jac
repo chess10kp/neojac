@@ -21,7 +21,9 @@ impl knowledge_status -> RepoStatus {
 }
 
 impl ninjaclaw_enabled -> tuple[bool, str] {
-    if os.environ.get("NINJACLAW_ENABLED", "1").strip().lower() in ("0", "false", "no", "off") {
+    if os.environ.get("NINJACLAW_ENABLED", "1").strip().lower()
+        in ("0", "false", "no", "off")
+    {
         return (False, "turned off on this server (NINJACLAW_ENABLED=0)");
     }
     if not os.environ.get("ANTHROPIC_API_KEY", "").strip() {
@@ -29,7 +31,10 @@ impl ninjaclaw_enabled -> tuple[bool, str] {
     }
     status = read_status();
     if status.phase != "ready" {
-        return (False, "warming up: the jac repo is " + (status.phase or "not cloned yet"));
+        return (
+            False,
+            "warming up: the jac repo is " + (status.phase or "not cloned yet"),
+        );
     }
     return (True, "");
 }
@@ -42,7 +47,9 @@ impl docs_catalog -> list[IndexDoc] {
     }
     cached = _CATALOG.get(status.checked_out);
     if cached is None {
-        cached = docs_from_tree(root_dir / DOCS_PATH, docs_source_url(status.checked_out));
+        cached = docs_from_tree(
+            root_dir / DOCS_PATH, docs_source_url(status.checked_out)
+        );
         _CATALOG.clear();
         _CATALOG[status.checked_out] = cached;
     }
@@ -52,7 +59,11 @@ impl docs_catalog -> list[IndexDoc] {
 impl tutorial_catalog -> list[IndexDoc] {
     return [
         index_doc(
-            "tutorial", t.slug, t.title, "/jacyac/tutorials/" + t.slug, t.summary + "\n\n" + t.body
+            "tutorial",
+            t.slug,
+            t.title,
+            "/jacyac/tutorials/" + t.slug,
+            t.summary + "\n\n" + t.body,
         )
         for t in claw_tutorials()
         if t.status == "published"
@@ -221,7 +232,9 @@ impl start_promotion {
     if pr_cooling() {
         return;
     }
-    pick = eligible(promote_candidates(), resolve_cli_version(), config, datetime.now(UTC));
+    pick = eligible(
+        promote_candidates(), resolve_cli_version(), config, datetime.now(UTC)
+    );
     if pick is None or not claim_chore() {
         return;
     }
@@ -266,7 +279,9 @@ impl ninjaclaw_activity -> Activity {
     recent: list[JobView] = [];
     for j in jobs {
         if j.status == "working" {
-            current = public_view(j, live if spec is not None and spec.job_id == jid(j) else []);
+            current = public_view(
+                j, live if spec is not None and spec.job_id == jid(j) else []
+            );
         } elif j.status == "queued" {
             if len(queue) < QUEUE_LIMIT {
                 queue.append(public_view(j));
@@ -325,6 +340,10 @@ impl ninjaclaw_tutorial(slug: str) -> TutorialView | None {
         return None;
     }
     return TutorialView(
-        card=tutorial_card(t), body=t.body, blocks=t.blocks, job_id=t.job_id, pr_url=t.pr_url
+        card=tutorial_card(t),
+        body=t.body,
+        blocks=t.blocks,
+        job_id=t.job_id,
+        pr_url=t.pr_url,
     );
 }

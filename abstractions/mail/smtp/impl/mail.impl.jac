@@ -17,7 +17,9 @@ impl Smtp.send(to: str, subject: str, text: str) {
         letter["To"] = to;
         letter["Subject"] = subject;
         letter["Date"] = formatdate();
-        letter["Message-ID"] = make_msgid(domain=parseaddr(self.sender)[1].partition("@")[2]);
+        letter["Message-ID"] = make_msgid(
+            domain=parseaddr(self.sender)[1].partition("@")[2]
+        );
         with smtplib.SMTP(self.host, self.port, timeout=WAIT_SECONDS) as server {
             if self.starttls {
                 server.starttls();

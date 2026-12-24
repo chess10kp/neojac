@@ -1,5 +1,7 @@
 impl MobileNav(
-    activeTab: str, notifCount: int, onNavigate: Callable[[str], Coroutine[any, any, None]]
+    activeTab: str,
+    notifCount: int,
+    onNavigate: Callable[[str], Coroutine[any, any, None]],
 ) -> JsxElement {
     item = "flex flex-1 items-center justify-center py-3 transition-colors";
     return <nav

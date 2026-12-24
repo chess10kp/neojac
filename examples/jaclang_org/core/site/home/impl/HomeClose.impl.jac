@@ -2,16 +2,23 @@ impl HomeClose -> JsxElement {
     return <HomeSection id="start">
         <Reveal>
             <div className="max-w-3xl">
-                <h2 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+                <h2
+                    className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl"
+                >
                         Give your agent one language.
                     </h2>
-                <p className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground">
+                <p
+                    className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground"
+                >
                     <Prose
                         text="Install once, then point any coding agent at the binary, which documents itself with `jac guide`."
                     />
                 </p>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <CopyCommand command={_INSTALL} className="w-full sm:w-auto sm:max-w-md" />
+                    <CopyCommand
+                        command={_INSTALL}
+                        className="w-full sm:w-auto sm:max-w-md"
+                    />
                     <CopyCommand
                         command="claude mcp add jac -- jac mcp"
                         className="w-full sm:w-auto sm:max-w-sm"

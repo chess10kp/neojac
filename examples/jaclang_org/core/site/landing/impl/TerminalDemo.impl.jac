@@ -62,7 +62,9 @@ impl TerminalDemo(className: str = "") -> JsxElement {
         }
     }
 
-    return <div className={"code-window rounded-xl overflow-hidden text-left " + className}>
+    return <div
+        className={"code-window rounded-xl overflow-hidden text-left " + className}
+    >
         <div className="code-titlebar flex items-center gap-2 pl-4 pr-4 pt-2.5 pb-2.5">
             <span className="size-2.5 rounded-full bg-white/15"></span>
             <span className="size-2.5 rounded-full bg-white/15"></span>
@@ -71,7 +73,9 @@ impl TerminalDemo(className: str = "") -> JsxElement {
                     ~/trailmate
                 </span>
         </div>
-        <div className="min-h-[13.5rem] pt-4 pb-5 pl-5 pr-5 font-mono text-[13px] leading-relaxed">
+        <div
+            className="min-h-[13.5rem] pt-4 pb-5 pl-5 pr-5 font-mono text-[13px] leading-relaxed"
+        >
             {
                 for (i, ln) in enumerate(shown) {
                     <div key={str(i)} className="min-h-[1.5em] whitespace-pre-wrap">

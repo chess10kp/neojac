@@ -1,60 +1,44 @@
 impl Harbor.reset {
-    gl: any = self.renderer.getContext();
-    for query in self.pending {
-        gl.deleteQuery(query);
-    }
-    self.pending = [];
+    self.epoch += 1;
     self.samples = [];
 }
 
-impl Harbor.flush {
-    if not self.timer or not self.pending {
-        return;
-    }
-    gl: any = self.renderer.getContext();
-    if gl.getParameter(self.timer.GPU_DISJOINT_EXT) {
-        self.reset();
-        return;
-    }
-    while self.pending
-        and gl.getQueryParameter(self.pending[0], gl.QUERY_RESULT_AVAILABLE)
-    {
-        query: any = self.pending.pop(0);
-        elapsed: float = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1000000;
-        gl.deleteQuery(query);
-        if elapsed > 0 {
-            self.samples.append(elapsed);
-            if len(self.samples) > 240 {
-                self.samples.pop(0);
+impl Harbor.measure {
+    epoch = self.epoch;
+    self.pending = True;
+    single = self.frames == 1;
+    self.frames = 0;
+    timing: any = self.renderer.resolveTimestampsAsync(self.api.TimestampQuery.RENDER);
+    timing.then(
+        lambda (elapsed: float) {
+            self.pending = False;
+            if epoch == self.epoch and single and elapsed > 0 {
+                self.samples.append(elapsed);
+                if len(self.samples) > 240 {
+                    self.samples.pop(0);
+                }
             }
+        },
+        lambda (error: any) {
+            self.pending = False;
+            console.error(error);
+        },
+    );
+}
+
+impl Harbor.render {
+    self.renderer.info.reset();
+    self.renderer.render(self.scene, self.camera);
+    if self.renderer.backend.trackTimestamp {
+        self.frames += 1;
+        if not self.pending {
+            self.measure();
         }
     }
 }
 
-impl Harbor.render {
-    self.flush();
-    if not self.timer or len(self.pending) >= 8 {
-        self.renderer.render(self.scene, self.camera);
-        return;
-    }
-    gl: any = self.renderer.getContext();
-    query: any = gl.createQuery();
-    if not query {
-        self.renderer.render(self.scene, self.camera);
-        return;
-    }
-    gl.beginQuery(self.timer.TIME_ELAPSED_EXT, query);
-    try {
-        self.renderer.render(self.scene, self.camera);
-    } finally {
-        gl.endQuery(self.timer.TIME_ELAPSED_EXT);
-        self.pending.append(query);
-    }
-}
-
 impl Harbor.profile -> any {
-    self.flush();
-    if not self.timer {
+    if not self.renderer.backend.trackTimestamp {
         return None;
     }
     values = sorted(self.samples);

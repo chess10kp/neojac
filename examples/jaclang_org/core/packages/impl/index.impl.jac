@@ -132,13 +132,15 @@ impl Registry.settings -> dict[str, any] {
     if self._settings is None {
         text = self._read(SETTINGS_NAME);
         if text is None {
-            raise RegistryError(f"registry '{self.name}' at {self.url} has no {SETTINGS_NAME}");
+            raise RegistryError(
+                f"registry '{self.name}' at {self.url} has no {SETTINGS_NAME}"
+            );
         }
         data = json.loads(text);
         if int(data.get("protocol", 0)) != PROTOCOL_VERSION {
             raise RegistryError(
-                f"registry '{self.name}' speaks protocol {data.get('protocol')}; this jac speaks "
-                f"{PROTOCOL_VERSION}",
+                f"registry '{self.name}' speaks protocol {data.get('protocol')}; this "
+                f"jac speaks {PROTOCOL_VERSION}",
             );
         }
         self._settings = data;
@@ -192,7 +194,9 @@ impl Registry._read(rel: str) -> str | None {
 impl Registry.list_names -> list[str] {
     repo = str(self.settings().get("repo", ""));
     if "/" not in repo {
-        raise RegistryError(f"registry '{self.name}' does not name its GitHub repository");
+        raise RegistryError(
+            f"registry '{self.name}' does not name its GitHub repository"
+        );
     }
     rels = _github_tree(repo, str(self.settings().get("branch", "main")));
     names: set[str] = set();

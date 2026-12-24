@@ -2716,7 +2716,7 @@ while a guard of the cell lives, or a `borrow()` while a `RefMut` does, raises `
 Rust's message. `replace(v)` is Rust's. A `RefCell` of what stays Rust's is the import's own.
 
 ```jac
-import from rust { RefCell, RefMut, RustPanic }
+import from rust { Ref, RefCell, RefMut, RustPanic }
 
 def bump(count: RefCell[int]) {
     w: own RefMut[int] = count.borrow_mut();
@@ -2731,7 +2731,9 @@ def bump(count: RefCell[int]) {
 with entry {
     count = RefCell[int](value=1);
     bump(count);
-    print(count.replace(9), count.value);
+    previous = count.replace(9);
+    current: own Ref[int] = count.borrow();
+    print(previous, current.cell.value);
 }
 ```
 

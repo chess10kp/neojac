@@ -1,4 +1,6 @@
-impl TabBar(activeTab: str, onNavigate: Callable[[str], Coroutine[any, any, None]]) -> JsxElement {
+impl TabBar(
+    activeTab: str, onNavigate: Callable[[str], Coroutine[any, any, None]]
+) -> JsxElement {
     theme = useTheme();
     C = theme.colors;
     styles = makeStyles(C);
@@ -18,9 +20,9 @@ impl TabBar(activeTab: str, onNavigate: Callable[[str], Coroutine[any, any, None
                         size={22}
                         color={C.accent if activeTab == t.key else C.muted}
                     />
-                    <Text style={styles.tabLabelActive if activeTab == t.key else styles.tabLabel}>
-                        {t.label}
-                    </Text>
+                    <Text
+                        style={styles.tabLabelActive if activeTab == t.key else styles.tabLabel}
+                    >{t.label}</Text>
                 </Pressable>
             }
         }

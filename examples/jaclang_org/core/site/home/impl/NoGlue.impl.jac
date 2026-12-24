@@ -2,7 +2,9 @@ impl GlueMap -> JsxElement {
     has active: int = 0;
 
     cur = _GLUE[active];
-    return <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    return <div
+        className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
+    >
         <div className="min-w-0">
             <p
                 className="mb-3 font-mono text-[11px] uppercase tracking-widest text-muted-foreground"
@@ -18,7 +20,9 @@ impl GlueMap -> JsxElement {
             />
             {
                 if (cur["from"] as int) == 0 {
-                    <div className="code-window mt-3 rounded-xl px-5 py-3 font-mono text-[13px]">
+                    <div
+                        className="code-window mt-3 rounded-xl px-5 py-3 font-mono text-[13px]"
+                    >
                         <span className="sh-prompt">$ </span>
                         <span className="sh-cmd">jac scale deploy</span>
                     </div>
@@ -44,9 +48,9 @@ impl GlueMap -> JsxElement {
                                     <span className="font-mono text-xs text-primary">
                                         {str(i + 1)}
                                     </span>
-                                    <span className="text-sm font-semibold tracking-tight">
-                                        <Prose text={g["title"]} />
-                                    </span>
+                                    <span
+                                        className="text-sm font-semibold tracking-tight"
+                                    ><Prose text={g["title"]} /></span>
                                 </span>
                                 {
                                     if i == active {
@@ -54,9 +58,13 @@ impl GlueMap -> JsxElement {
                                             <span
                                                 className="block text-sm leading-relaxed text-muted-foreground"
                                             ><Prose text={g["body"]} /></span>
-                                            <span className="mt-3 flex flex-wrap gap-1.5">
+                                            <span
+                                                className="mt-3 flex flex-wrap gap-1.5"
+                                            >
                                                 {
-                                                    for (j, f) in enumerate(g["replaces"]) {
+                                                    for (j, f) in enumerate(
+                                                        g["replaces"]
+                                                    ) {
                                                         <span
                                                             key={str(j)}
                                                             className="strike-chip rounded-md border border-border/80 px-2 py-0.5 font-mono text-[11px] text-muted-foreground"

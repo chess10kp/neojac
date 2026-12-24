@@ -97,7 +97,10 @@ impl take_budget -> bool {
 }
 
 impl stamp_in(seconds: float) -> str {
-    return (datetime.now(UTC) + timedelta(seconds=seconds)).replace(tzinfo=None).isoformat() + "Z";
+    return (datetime.now(UTC) + timedelta(seconds=seconds)).replace(
+        tzinfo=None
+    ).isoformat()
+        + "Z";
 }
 
 impl claim_job(job: ClawJob) {
@@ -132,7 +135,9 @@ impl requeue_stale {
             j.lease_until = "";
             j.steps = j.steps + [
                 StepView(
-                    at=stamp(), phase="requeue", text="the worker running it stopped; queued again"
+                    at=stamp(),
+                    phase="requeue",
+                    text="the worker running it stopped; queued again",
                 ),
             ];
         }
@@ -161,7 +166,9 @@ impl record_outcome(job: ClawJob, outcome: Outcome) {
             + outcome.steps
             + [
                 StepView(
-                    at=stamp(), phase="retry", text="that attempt failed; queued to try once more"
+                    at=stamp(),
+                    phase="retry",
+                    text="that attempt failed; queued to try once more",
                 ),
             ];
         return;
@@ -274,7 +281,10 @@ impl sweep_inputs -> list[tuple[str, str, str, str, str]] {
 }
 
 impl apply_sweep(
-    results: dict[str, list[BlockView]], version: str, error: str, complete: bool = False
+    results: dict[str, list[BlockView]],
+    version: str,
+    error: str,
+    complete: bool = False,
 ) {
     hub = claw_hub();
     for t in claw_tutorials() {
@@ -340,7 +350,9 @@ impl apply_pr(slug: str, result: PrResult) {
 }
 
 impl pr_checked_recently(hub: ClawHub) -> bool {
-    cutoff = (datetime.now(UTC) - timedelta(seconds=PR_POLL_S)).replace(tzinfo=None).isoformat()
+    cutoff = (datetime.now(UTC) - timedelta(seconds=PR_POLL_S)).replace(
+        tzinfo=None
+    ).isoformat()
         + "Z";
     return hub.pr_checked_at > cutoff;
 }
@@ -412,7 +424,11 @@ impl prune_jobs(keep: int) -> int {
     if hub is None {
         return 0;
     }
-    finished = [j for j in [hub ->:HasJob:-> [?:ClawJob]] if j.status not in ("queued", "working")];
+    finished = [
+        j
+        for j in [hub ->:HasJob:-> [?:ClawJob]]
+        if j.status not in ("queued", "working")
+    ];
     if len(finished) <= keep {
         return 0;
     }

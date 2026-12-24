@@ -239,6 +239,7 @@ A type's name called on a number converts to it: `int(x)`, `u8(x)`,
 | int type of a float | Rounds toward zero, then checks the range: `int(3.9)` is 3, `i8(-3.9)` is -3, `u64(-0.5)` is 0. Raises `OverflowError` where the result does not fit (`u64(-1.0)`) or the float is an infinity, `ValueError` for a NaN. |
 | `T.wrap(x)`, for an int type `T` | The low bits of the int `x` at `T`'s width, read as a `T`: `u8.wrap(300)` is 44, `i64.wrap(u64.MAX)` and `int.wrap(u64.MAX)` are -1. It never raises, but on a JavaScript host, where an `int` is exact only up to 2**53 - 1, `int.wrap(x)` raises `OverflowError` where its value is past that. |
 | `float(x)`, `f64(x)` of an int | The float nearest it: `float(u64.MAX)` is `1.8446744073709552e+19`. |
+| `float(x)` of a bool | `1.0` for `True`, `0.0` for `False`, including during constant evaluation. |
 | `float(x)` of a narrow float | The same value, exactly. |
 
 The sized-int conversions take a number, not text (`u8("12")` is E1053);

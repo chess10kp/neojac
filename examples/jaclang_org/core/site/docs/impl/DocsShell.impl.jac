@@ -16,7 +16,9 @@ impl DocsShell -> JsxElement {
     parts = [p for p in (loc.pathname as str).split("/") if p];
     version: str = (parts[1] if len(parts) > 1 else "latest") as str;
     cur_path: str = "/".join(parts[2:]) if len(parts) > 2 else "";
-    shown: str = latest_label if version == "latest" and latest_label != "" else version;
+    shown: str = latest_label
+        if version == "latest" and latest_label != ""
+        else version;
 
     async def load(want_version: str, want_path: str) {
         loading = True;
@@ -42,7 +44,10 @@ impl DocsShell -> JsxElement {
         landed = (p.reports[0] if p.reports else None) as DocPageView | None;
         page = landed;
         if landed is not None {
-            holding = [section_key(landed.sections[:k + 1]) for k in range(len(landed.sections))];
+            holding = [
+                section_key(landed.sections[:k + 1])
+                for k in range(len(landed.sections))
+            ];
             closed = [c for c in closed if c not in holding];
         }
         loading = False;
@@ -85,11 +90,15 @@ impl DocsShell -> JsxElement {
                 className="relative flex w-full max-w-md flex-col items-center gap-6 pl-6 pr-6 text-center"
             >
                 <div className="relative flex size-24 items-center justify-center">
-                    <span className="pulse-ring absolute inset-0 rounded-full bg-primary/10"></span>
+                    <span
+                        className="pulse-ring absolute inset-0 rounded-full bg-primary/10"
+                    ></span>
                     <img src="/static/assets/jac-logo.svg" alt="" className="size-14" />
                 </div>
                 <div>
-                    <p className="text-balance text-xl font-semibold tracking-tight sm:text-2xl">
+                    <p
+                        className="text-balance text-xl font-semibold tracking-tight sm:text-2xl"
+                    >
                             The docs graph is still growing.
                         </p>
                     <p className="mt-2 text-balance text-sm text-muted-foreground">
@@ -102,7 +111,9 @@ impl DocsShell -> JsxElement {
             </div>
         </div>;
     }
-    return <div className="mx-auto max-w-7xl pl-4 pr-4 pt-24 pb-16 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8">
+    return <div
+        className="mx-auto max-w-7xl pl-4 pr-4 pt-24 pb-16 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8"
+    >
         <div
             className="grid grid-cols-1 gap-10 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_200px]"
         >

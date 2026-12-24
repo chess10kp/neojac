@@ -5,10 +5,18 @@ impl agent_catalog(repo_root: Path) -> list[IndexDoc] {
     }
     guides = repo_root / GUIDES_DIR;
     if guides.is_dir() {
-        for path in sorted(guides.glob("*.md"), key=lambda (x: Path) -> str { return str(x); }) {
+        for path in sorted(
+            guides.glob("*.md"), key=lambda (x: Path) -> str { return str(x); }
+        ) {
             text = path.read_text(encoding="utf-8");
             found.append(
-                index_doc("guide", path.stem, "guide " + path.stem, "jac guide " + path.stem, text)
+                index_doc(
+                    "guide",
+                    path.stem,
+                    "guide " + path.stem,
+                    "jac guide " + path.stem,
+                    text,
+                ),
             );
         }
     }
@@ -74,7 +82,10 @@ impl read_jac_file(path: str) -> str {
     if ".." in clean.split("/") {
         return "paths may not leave the repository";
     }
-    if not any([clean.startswith(prefix) for prefix in [DOCS_DIR, GUIDES_DIR, EXAMPLES_DIR]]) {
+    if not any([
+        clean.startswith(prefix)
+        for prefix in [DOCS_DIR, GUIDES_DIR, EXAMPLES_DIR]
+    ]) {
         return "only the docs, the guides and the examples can be read";
     }
     target = repo_root / clean;
@@ -97,7 +108,8 @@ impl list_jac_guides -> list[str] {
     return [
         p.stem
         for p in sorted(
-            (repo_root / GUIDES_DIR).glob("*.md"), key=lambda (x: Path) -> str { return str(x); }
+            (repo_root / GUIDES_DIR).glob("*.md"),
+            key=lambda (x: Path) -> str { return str(x); },
         )
     ];
 }

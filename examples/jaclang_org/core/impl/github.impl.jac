@@ -20,7 +20,8 @@ impl headers(agent: str, accept_json: bool = True) -> dict[str, str] {
     return h;
 }
 
-impl fetch(url: str, agent: str, accept_json: bool = False, timeout: int = 10) -> bytes | None {
+impl fetch(url: str, agent: str, accept_json: bool = False, timeout: int = 10) -> bytes
+    | None {
     for attempt in range(3) {
         if attempt > 0 {
             time.sleep(0.5 * attempt);
@@ -44,7 +45,9 @@ impl fetch(url: str, agent: str, accept_json: bool = False, timeout: int = 10) -
 
 impl parse_repo_url(url: str) -> tuple[str, str] | None {
     u = url.strip().rstrip("/");
-    m = re.match(r"^(?:https?://)?(?:www\.)?github\.com/([\w.\-]+)/([\w.\-]+?)(?:\.git)?$", u);
+    m = re.match(
+        r"^(?:https?://)?(?:www\.)?github\.com/([\w.\-]+)/([\w.\-]+?)(?:\.git)?$", u
+    );
     if m is None {
         m = re.match(r"^([\w.\-]+)/([\w.\-]+)$", u);
     }

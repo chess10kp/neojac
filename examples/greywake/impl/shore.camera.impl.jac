@@ -16,16 +16,23 @@ impl Harbor.pose -> any {
     };
 }
 
+impl Harbor.valid_pose(p: any) -> bool {
+    if not p {
+        return False;
+    }
+    center: any = getattr(p, "center", None);
+    return getattr(p, "mode", None) in ["Orbit", "Player", "Map", "Fly", "Dolly"]
+        and Array.isArray(center)
+        and center.length == 3
+        and all([window.Number.isFinite(v) for v in center])
+        and all([
+            window.Number.isFinite(getattr(p, key, None))
+            for key in ["distance", "pitch", "azimuth"]
+        ]);
+}
+
 impl Harbor.restore(p: any) {
-    if p
-        and p["mode"] in ["Orbit", "Player", "Map", "Fly", "Dolly"]
-        and Array.isArray(p["center"])
-        and p["center"].length == 3
-        and all([math.isfinite(v) for v in p["center"]])
-        and math.isfinite(p["distance"])
-        and math.isfinite(p["pitch"])
-        and math.isfinite(p["azimuth"])
-    {
+    if self.valid_pose(p) {
         self.aim.fromArray(p["center"]);
         self.radius = Math.max(2, Math.min(180, p["distance"]));
         self.pitch = p["pitch"];
@@ -119,7 +126,7 @@ impl Harbor.draw {
     self.physics();
     self.glide(seconds);
     self.beam.rotation.y = seconds * Math.PI / 8;
-    self.water.material.uniforms.seconds.value = seconds;
+    self.seconds.value = seconds;
     for i in range(len(p.route)) {
         buoy: any = self.items.get(f"mark{i}");
         ring: any = buoy.children[buoy.children.length - 1];
@@ -212,15 +219,22 @@ impl Harbor.describe -> list[any] {
             "materials": mats,
             "buffers": storage,
             "finishes": finishes,
-            "rig": [
-                {
-                    "name": bone.name,
-                    "angle": Math.round(bone.rotation.z * 180 / Math.PI),
-                }
-                for bone in self.wings.skeleton.bones
-            ]
+            "rig": {
+                "clip": self.wingbeat.getClip().name,
+                "time": self.wingbeat.time,
+                "duration": self.wingbeat.getClip().duration,
+                "joints": [
+                    {
+                        "name": bone.name,
+                        "parent": self.wings.skeleton.bones.indexOf(bone.parent),
+                        "position": bone.position.toArray(),
+                        "rotation": bone.quaternion.toArray(),
+                    }
+                    for bone in self.wings.skeleton.bones
+                ],
+            }
                 if item is self.gull
-                else [],
+                else None,
             "file": "impl/shore.flight.impl.jac"
                 if item is self.gull
                 else "impl/shore.stream.impl.jac"

@@ -1,5 +1,7 @@
 impl TokenSpan(tk: Token) -> JsxElement {
-    return <span className={("tok-" + tk.kind) if tk.kind != "plain" else ""}>{tk.text}</span>;
+    return <span className={("tok-" + tk.kind) if tk.kind != "plain" else ""}>
+        {tk.text}
+    </span>;
 }
 
 impl CodeLines(
@@ -40,14 +42,20 @@ impl CodeLines(
 
 impl CodeBlock(lines: list[str], title: str = "", className: str = "") -> JsxElement {
     line_toks = tokenize_lines(lines, "jac");
-    return <div className={cn("code-window rounded-xl overflow-hidden text-left", className)}>
+    return <div
+        className={cn("code-window rounded-xl overflow-hidden text-left", className)}
+    >
         {
             if title != "" {
-                <div className="code-titlebar flex items-center gap-2 pl-4 pr-4 pt-2.5 pb-2.5">
+                <div
+                    className="code-titlebar flex items-center gap-2 pl-4 pr-4 pt-2.5 pb-2.5"
+                >
                     <span className="size-2.5 rounded-full bg-white/15"></span>
                     <span className="size-2.5 rounded-full bg-white/15"></span>
                     <span className="size-2.5 rounded-full bg-white/15"></span>
-                    <span className="ml-2 font-mono text-xs text-white/45">{title}</span>
+                    <span className="ml-2 font-mono text-xs text-white/45">
+                        {title}
+                    </span>
                     <span
                         className="ml-auto font-mono text-[10px] uppercase tracking-widest text-orange-400/80"
                     >
@@ -56,7 +64,9 @@ impl CodeBlock(lines: list[str], title: str = "", className: str = "") -> JsxEle
                 </div>
             }
         }
-        <pre className="code-scroll code-plain pt-4 pb-4 pl-5 pr-5 text-[13px] leading-relaxed">
+        <pre
+            className="code-scroll code-plain pt-4 pb-4 pl-5 pr-5 text-[13px] leading-relaxed"
+        >
             {
                 for (li, ltoks) in enumerate(line_toks) {
                     <div key={str(li)} className="min-h-[1.45em] whitespace-pre">

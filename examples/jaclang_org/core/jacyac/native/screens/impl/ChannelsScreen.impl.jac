@@ -42,7 +42,9 @@ impl ChannelDetail(
                     <Icon name="hash" size={20} color={C.accent} />
                 </View>
                 <View style={styles.channelBody}>
-                    <Text style={styles.channelName} numberOfLines={1}>{channel.channel.name}</Text>
+                    <Text style={styles.channelName} numberOfLines={1}>
+                        {channel.channel.name}
+                    </Text>
                     <View style={styles.channelMeta}>
                         <Icon name="users" size={12} color={C.muted} />
                         <Text style={styles.channelMetaText}>
@@ -68,7 +70,9 @@ impl ChannelDetail(
             </View>
             {
                 if channel.channel.description {
-                    <Text style={styles.channelDesc}>{channel.channel.description}</Text>
+                    <Text style={styles.channelDesc}>
+                        {channel.channel.description}
+                    </Text>
                 }
             }
         </View>
@@ -240,15 +244,18 @@ impl ChannelsScreen(
                                 </Text>
                                 {
                                     if ch.channel.description {
-                                        <Text style={styles.channelDesc} numberOfLines={1}>
-                                            {ch.channel.description}
-                                        </Text>
+                                        <Text
+                                            style={styles.channelDesc}
+                                            numberOfLines={1}
+                                        >{ch.channel.description}</Text>
                                     }
                                 }
                                 <View style={styles.channelMeta}>
                                     <Icon name="users" size={12} color={C.muted} />
                                     <Text style={styles.channelMetaText}>
-                                        {count_label(ch.member_count, "member", "members")}
+                                        {count_label(
+                                            ch.member_count, "member", "members"
+                                        )}
                                     </Text>
                                 </View>
                             </View>

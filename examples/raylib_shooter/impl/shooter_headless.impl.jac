@@ -187,7 +187,8 @@ impl shade(c: int, pct: int) -> int {
 }
 
 impl mix_color(digest: int, r: int, g: int, b: int, pct: int) -> int {
-    return (((digest * 31 + shade(r, pct)) * 31 + shade(g, pct)) * 31 + shade(b, pct)) % DIGEST_MOD;
+    return (((digest * 31 + shade(r, pct)) * 31 + shade(g, pct)) * 31 + shade(b, pct))
+        % DIGEST_MOD;
 }
 
 impl emit_box(
@@ -245,7 +246,9 @@ impl emit_frame(w: &World, digest: int) -> int {
     digest = emit_floor(digest, 20, 1.5);
     for ti in range(len(w.talive)) {
         if w.talive[ti] {
-            digest = emit_box(digest, w.tx[ti], w.ty[ti], w.tz[ti], 1.4, 1.4, 1.4, 235, 80, 60);
+            digest = emit_box(
+                digest, w.tx[ti], w.ty[ti], w.tz[ti], 1.4, 1.4, 1.4, 235, 80, 60
+            );
         }
     }
     for bi in range(len(w.blife)) {

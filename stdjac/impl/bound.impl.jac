@@ -3,7 +3,9 @@ impl bound(abstraction: str, offers: Callable[[], Offers] | None = None) -> any 
         return _made[abstraction];
     }
     if offers is None {
-        raise RuntimeError(f"this program was built with no plugin for `{abstraction}`");
+        raise RuntimeError(
+            f"this program was built with no plugin for `{abstraction}`"
+        );
     }
     o = offers();
     want = o.named;
@@ -14,8 +16,8 @@ impl bound(abstraction: str, offers: Callable[[], Offers] | None = None) -> any 
         }
         if picked not in o.listed {
             sys.stderr.write(
-                f"{name}={picked}: this program was not built with a plugin '{picked}' for "
-                f"`{abstraction}`, only with: {', '.join(o.listed)}\n",
+                f"{name}={picked}: this program was not built with a plugin '{picked}' "
+                f"for `{abstraction}`, only with: {', '.join(o.listed)}\n",
             );
             sys.exit(1);
         }
@@ -104,6 +106,8 @@ impl given(variables: list[str], field: str) -> tuple[str, str] | None {
 }
 
 impl unfit(got: tuple[str, str], field: str, why: Exception) {
-    sys.stderr.write(f"{got[0]}={got[1]}: not a value of the setting `{field}`: {why}\n");
+    sys.stderr.write(
+        f"{got[0]}={got[1]}: not a value of the setting `{field}`: {why}\n"
+    );
     sys.exit(1);
 }

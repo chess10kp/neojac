@@ -1,5 +1,5 @@
 ---
-description: Components in a browser or hermes space - JSX in Jac, props as keyword arguments, state with has, derived values, effects, refs, hooks, and the rules that keep a component's meaning the same under every UI library; and JSX in a native space, which is Markup, HTML text.
+description: Components in a browser or hermes space - JSX in Jac, props as keyword arguments, state with has, derived values, effects, refs, hooks, and the rules that keep a component's meaning the same under every UI library; and JSX in a native space, which can build HTML or call typed factories.
 keywords: component, components, jsx, JSX, JsxElement, Ref, state, effect, effects, hook, props, children, key, new, Markup
 grammar: jsx_element, jsx_children, jsx_child, jsx_tag_name, jsx_attributes
 ---
@@ -16,9 +16,9 @@ The language says what a component means; a space's **`ui` plugin** says which l
 [UI plugins and bundlers](ui-bindings.md), `neojac docs apps/ui-bindings`). The same component
 means the same under each.
 
-In a native space a JSX element is no component's: it is `Markup`, HTML text made as the program
-runs, for a page a server sends ([JSX in a native space](#jsx-in-a-native-space-markup)), and
-`JsxElement` is not a type there (E2018). In a cpython space JSX is refused (E5090).
+A native space produces [HTML by default](#jsx-in-a-native-space-markup). Select a
+[native UI plugin](ui-bindings.md#native-jsx-factories) to make JSX call typed Jac
+functions instead. In a cpython space JSX is refused (E5090).
 
 ## A component
 
@@ -469,11 +469,11 @@ pages/index.jac:4:38: error[E1217]: 'items' is state, and append changes it in p
 | E1224 | A local following state assigned twice, or a prop assigned, under a fine-grained `ui` plugin |
 | E1225 | An effect reading state its list does not name |
 | E1050, E1052, E1053 | A component's tag missing a prop, with an unknown one, or with one of the wrong type |
-| E2018 | `JsxElement` in a native program |
+| E2018 | `JsxElement` in a native space without a binding that supplies it |
 
 ## JSX in a native space: Markup
 
-In a `native` space, and in a program with no archwire, a JSX element is a `Markup`: HTML text,
+In an unbound `native` space, and in a program with no archwire, a JSX element is a `Markup`: HTML text,
 made once, as the element is evaluated. A function that returns one is a page or a part of one,
 and a server sends it as it is ([A path of its own](server.md#a-path-of-its-own-restspec)).
 `Markup` and `unsafe_html` are known there without an import.

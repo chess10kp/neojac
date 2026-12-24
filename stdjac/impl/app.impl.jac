@@ -1,4 +1,7 @@
 impl app_route(r: Request) -> Response {
+    if r.method == "HEAD" and r.path == "/__jac/app/ready" {
+        return Response(status=204, headers={"Cache-Control": "no-store"});
+    }
     p = plan();
     if r.path.removeprefix("/__jac/app/") != "arrangement" {
         return json_fail(404, "failed", "no such endpoint");
@@ -23,7 +26,11 @@ impl app_route(r: Request) -> Response {
             _relaunch.append(True);
         }
     }
-    return json_ok({"names": p.arrangements, "current": p.arrangement, "chosen": p.chosen});
+    return json_ok({
+        "names": p.arrangements,
+        "current": p.arrangement,
+        "chosen": p.chosen,
+    });
 }
 
 impl shown_path(path: str) -> str {
@@ -37,10 +44,11 @@ impl claim_address(window: bool, at: str) -> tuple[Claim, str] {
     address: str = os.environ.get(DEV_LISTEN, "");
     elsewhere = "";
     if address != "" and os.environ.get(DEV_SERVED, "") != "" {
-        elsewhere = "`neojac dev` chose that address, behind its page's dev server: start it again "
-            "for another.";
+        elsewhere = "`neojac dev` chose that address, behind its page's dev server: "
+            "start it again for another.";
     } elif address != "" {
-        elsewhere = f"To listen elsewhere, run `neojac dev {p.app}` with another --listen.";
+        elsewhere = f"To listen elsewhere, run `neojac dev {p.app}` with another "
+            f"--listen.";
     } elif at != "" and not window {
         address = at;
     } elif not window {
@@ -106,8 +114,8 @@ impl open_data(callers: bool) {
     if os.environ.get(env_name(p.app, "DATA"), "") != "" {
         out += "To start empty, move that directory aside.";
     } else {
-        out += f"To set that data aside and start empty, run `neojac run {p.app} --fresh` in the "
-            f"project, or start the program with {FRESH}=1.";
+        out += f"To set that data aside and start empty, run `neojac run {p.app} "
+            f"--fresh` in the project, or start the program with {FRESH}=1.";
     }
     raise CannotStart(why=out);
 }
@@ -129,8 +137,9 @@ impl set_aside(d: str) {
     told = env_name(p.app, "DATA");
     if os.environ.get(told, "") != "" {
         raise CannotStart(
-            why=f"{p.app} keeps its data where {told} says, in {shown_path(d)}: only a project's "
-                f"own data is set aside for a fresh start. Move that directory yourself.",
+            why=f"{p.app} keeps its data where {told} says, in {shown_path(d)}: only a "
+                f"project's own data is set aside for a fresh start. Move that "
+                f"directory yourself.",
         );
     }
     if not os.path.isdir(d) or len(os.listdir(d)) == 0 {
@@ -145,16 +154,21 @@ impl set_aside(d: str) {
     }
     os.rename(d, aside);
     sys.stderr.write(
-        f"{p.app}: its data is set aside in {shown_path(aside)}, and it starts with none\n"
+        f"{p.app}: its data is set aside in {shown_path(aside)}, and it starts with "
+        f"none\n",
     );
 }
 
-impl in_process(path: str, body: bytes, caller: str, trusted: bool) -> tuple[int, bytes] {
+impl in_process(
+    path: str, body: bytes, caller: str, trusted: bool
+) -> tuple[int, bytes] {
     if path.startswith("/__jac/stream/") {
         return pull_stream(path[len("/__jac/stream/"):len(path)]);
     }
     (at, _mark, query) = path.partition("?");
-    reply = dispatch(Request(method="POST", path=at, query=query, body=body), caller, trusted);
+    reply = dispatch(
+        Request(method="POST", path=at, query=query, body=body), caller, trusted
+    );
     events = reply.events;
     if events is not None {
         return open_stream(events);
@@ -182,7 +196,9 @@ impl too_often(seconds: int) -> Response | None {
     if seconds <= 0 {
         return None;
     }
-    failed = json_fail(429, "rejected", f"called too often: try again in {seconds} seconds");
+    failed = json_fail(
+        429, "rejected", f"called too often: try again in {seconds} seconds"
+    );
     failed.headers = {"Retry-After": str(seconds)};
     return failed;
 }
@@ -200,7 +216,9 @@ impl files_request(r: Request, caller: str, trusted: bool) -> Response {
         if r.method == "POST"
         else urllib.parse.unquote(asked(r.query, "space"));
     if r.method == "POST" and carried(space) {
-        return stream_of(carry_stream(space, r.path + "?" + r.query, r.body, caller, trusted));
+        return stream_of(
+            carry_stream(space, r.path + "?" + r.query, r.body, caller, trusted)
+        );
     }
     if space != "" and space not in p.spaces and not carried(space) {
         if r.method != "POST" {
@@ -209,10 +227,14 @@ impl files_request(r: Request, caller: str, trusted: bool) -> Response {
                 return json_fail(404, "failed", "no such file");
             }
             return Response(
-                status=307, ctype="text/plain", headers={"Location": url.rstrip("/") + r.path}
+                status=307,
+                ctype="text/plain",
+                headers={"Location": url.rstrip("/") + r.path},
             );
         }
-        if "/__jac/call/" + target in p.forwarded or "/__jac/spawn/" + target in p.forwarded {
+        if "/__jac/call/" + target in p.forwarded
+            or "/__jac/spawn/" + target in p.forwarded
+        {
             return forward_file(remote_url(space), r);
         }
         return json_fail(404, "failed", "no such endpoint");
@@ -245,7 +267,11 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
     if p.accounts != "" and r.path.startswith("/__jac/auth") {
         return stream_of(
             forward_remote(
-                remote_url(p.accounts), r.path, r.body, r.headers.get("authorization", ""), r.method
+                remote_url(p.accounts),
+                r.path,
+                r.body,
+                r.headers.get("authorization", ""),
+                r.method,
             ),
         );
     }
@@ -292,7 +318,11 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
     served = os.environ.get(DEV_SERVED, "");
     for g in pages {
         if g.space == served
-            or not (g.base == "/" or r.path.startswith(g.base) or r.path == g.base.rstrip("/"))
+            or not (
+                g.base == "/"
+                or r.path.startswith(g.base)
+                or r.path == g.base.rstrip("/")
+            )
         {
             continue;
         }
@@ -318,9 +348,10 @@ impl refuse_unserved {
         return;
     }
     raise CannotStart(
-        why=f"{p.app} can't start with the transport it was given: it serves {', '.join(wants)}, "
-            f"and that transport carries calls and serves no paths. Bind one that serves them in "
-            f"jac.toml's [transport], or pick it where the program runs with JAC_TRANSPORT.",
+        why=f"{p.app} can't start with the transport it was given: it serves "
+            f"{', '.join(wants)}, and that transport carries calls and serves no "
+            f"paths. Bind one that serves them in jac.toml's [transport], or pick it "
+            f"where the program runs with JAC_TRANSPORT.",
     );
 }
 
@@ -374,7 +405,8 @@ impl serve(at: str = "", listening: Callable[[str], None] | None = None) {
 impl stop_serving {
     if len(_serving) == 0 or len(_served) > 0 {
         raise RuntimeError(
-            "stop_serving() ends the serving serve() began, and this program serves nothing"
+            "stop_serving() ends the serving serve() began, and this program serves "
+            "nothing",
         );
     }
     transport().stop();
@@ -403,8 +435,8 @@ impl serving(
     p = plan();
     if p.app == "" {
         raise RuntimeError(
-            "serve() serves an app's endpoints and pages, and this program is no app's: `neojac "
-            "build <app>` builds an app's program",
+            "serve() serves an app's endpoints and pages, and this program is no "
+            "app's: `neojac build <app>` builds an app's program",
         );
     }
     if len(_serving) > 0 {
@@ -446,13 +478,19 @@ impl serving(
     stopped_as_asked();
     host = address.rpartition(":")[0];
     transport().listen(
-        claim, handle, ticks, lambda (url: str) { heard_at(url, host, listening, told); }
+        claim,
+        handle,
+        ticks,
+        lambda (url: str) { heard_at(url, host, listening, told); },
     );
     _served.append(True);
 }
 
 impl heard_at(
-    url: str, host: str, listening: Callable[[str], None] | None, told: Callable[[str], None] | None
+    url: str,
+    host: str,
+    listening: Callable[[str], None] | None,
+    told: Callable[[str], None] | None,
 ) {
     at = f"{host}:{urllib.parse.urlsplit(url).port}";
     if listening is None {
@@ -509,7 +547,9 @@ impl stopped_as_asked {
         return;
     }
     for asked in [signal.SIGTERM, signal.SIGINT] {
-        signal.signal(asked, lambda (number: int, frame: any) { os._exit(128 + number); });
+        signal.signal(
+            asked, lambda (number: int, frame: any) { os._exit(128 + number); }
+        );
     }
 }
 
@@ -520,7 +560,10 @@ impl ready -> list[Scheduled] {
     }
     work = scheduled() if len(p.spaces) > 0 else [];
     for h in p.hosted {
-        work = work + space_host(h.host).start(h.space, space_code(h.space), p.spaces, in_process);
+        work = work
+            + space_host(h.host).start(
+                h.space, space_code(h.space), p.spaces, in_process
+            );
     }
     return work;
 }

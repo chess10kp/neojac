@@ -65,7 +65,9 @@ impl DialogFooter(**kwargs: any) -> JsxElement {
         {kwargs.get("children")}
         {showCloseButton
             and <DialogPrimitive.Close asChild={True}>
-                <button className={cn(buttonVariants().call(None, {"variant": "outline"}))}>
+                <button
+                    className={cn(buttonVariants().call(None, {"variant": "outline"}))}
+                >
                     Close
                 </button>
             </DialogPrimitive.Close>}

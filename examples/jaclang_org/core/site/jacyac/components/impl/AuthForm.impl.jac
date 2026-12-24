@@ -1,14 +1,18 @@
 impl AuthForm(
     error: str, loading: bool, onSignIn: Callable[[], Coroutine[any, any, None]]
 ) -> JsxElement {
-    return <div className="flex min-h-[calc(100vh-4rem)] w-full bg-background text-foreground">
+    return <div
+        className="flex min-h-[calc(100vh-4rem)] w-full bg-background text-foreground"
+    >
         <div
             className="relative hidden flex-1 items-center justify-center overflow-hidden bg-gradient-to-br from-primary/20 via-background to-background lg:flex"
         >
             <div
                 className="absolute -left-24 top-1/3 size-96 rounded-full bg-primary/30 blur-[120px]"
             />
-            <div className="relative flex flex-col items-center gap-6 px-12 text-center">
+            <div
+                className="relative flex flex-col items-center gap-6 px-12 text-center"
+            >
                 <img
                     src="/static/assets/jacyak-logo.svg"
                     className="size-28 drop-shadow-[0_0_40px_var(--primary)]"

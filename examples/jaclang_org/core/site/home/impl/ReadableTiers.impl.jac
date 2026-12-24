@@ -6,7 +6,9 @@ impl ScopeBars -> JsxElement {
                     key={s["tier"]}
                     className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4"
                 >
-                    <span className="w-52 shrink-0 font-mono text-xs text-muted-foreground">
+                    <span
+                        className="w-52 shrink-0 font-mono text-xs text-muted-foreground"
+                    >
                         <span className="text-primary">{"tier " + s["tier"]}</span>
                         {" · " + s["name"]}
                     </span>
@@ -15,7 +17,9 @@ impl ScopeBars -> JsxElement {
                             className="flex h-9 items-center rounded-md border border-primary/40 bg-primary/[0.08] px-3"
                             style={{"width": s["width"], "minWidth": "max-content"}}
                         >
-                            <span className="truncate text-xs text-foreground">{s["scope"]}</span>
+                            <span className="truncate text-xs text-foreground">
+                                {s["scope"]}
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -28,7 +32,9 @@ impl CheckLink(text: str) -> JsxElement {
     return <div className="relative flex gap-4 py-6 pl-[19px]">
         <span className="w-px shrink-0 bg-border"></span>
         <p className="max-w-2xl pl-5 text-sm leading-relaxed text-muted-foreground">
-            <span className="mr-2 font-mono text-xs uppercase tracking-widest text-primary">
+            <span
+                className="mr-2 font-mono text-xs uppercase tracking-widest text-primary"
+            >
                     checked
                 </span>
             <Prose text={text} />

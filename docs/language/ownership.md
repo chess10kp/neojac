@@ -294,6 +294,32 @@ of it is E1309. A callback keeps this guarantee in its type, as in
 `Callable[[], imm Buffer]`. A callback returning a mutable `Buffer`
 cannot fill that slot, and the reverse is also an error.
 
+A callback that takes an immutable buffer has type
+`Callable[[imm Buffer], int]`. The same rules apply when calling a named
+function, a lambda or a callback stored in a generic object. The caller
+can pass an already frozen buffer, a fresh buffer or an owner that moves
+into the call. An argument with a writable alias is E1311. A callback
+with a writable parameter and one with an immutable parameter cannot
+replace each other. Keep the callable type when passing it on. Erasing
+a protected parameter or result to `any` loses the guarantee and is
+rejected, including through a list of callbacks.
+
+Use [`Iterator[imm Buffer]`](generators.md) to share frozen buffers. The
+iterator can advance while every buffer it yields stays immutable. The
+caller keeps this guarantee through `next`, a loop variable and a closure
+that captures the variable. A fallback in `next(rows, fallback)` must also
+be immutable or safe to freeze.
+
+A comprehension keeps the same guarantee. Given `rows` of type
+`Iterator[imm Buffer]`, `[row.n for row in rows]` produces a list of
+numbers that you can edit. Collecting the rows themselves gives you
+references to the original frozen buffers. Mutating one through the list
+or a dictionary is E1309.
+
+An `Iterator[Buffer]` promises writable buffers. Both `yield` and `yield from`
+reject a frozen buffer in that position. You can still yield copied values
+such as the integers of an immutable list.
+
 A `do` expression can supply an immutable result when every path that
 produces a value gives an already frozen value or one that can be frozen.
 This includes the last expression and every named `break` carrying a
@@ -303,6 +329,26 @@ A field declared `has value: imm Buffer;` follows the same rule. A writable
 holder can replace the field with a fresh or already frozen buffer. Reading
 the field keeps the buffer frozen, including after narrowing an optional
 field to its present value.
+
+Constructors and property setters check that an immutable argument can
+be frozen. You can keep using an already frozen reference after storing
+it. A getter returning `imm Buffer` preserves that guarantee, as does
+a local bound by `with manager as value` when the manager's `__enter__`
+returns `imm Buffer`.
+
+In a generic object with `has value: T;`, the type `Box[imm Buffer]`
+makes the stored buffer immutable. You can replace `box.value` with a
+fresh buffer, but writing `box.value.n = 3;` is E1309.
+`imm Box[Buffer]` freezes the box itself, so replacing its field is
+also forbidden. The type argument follows `T` into method parameters,
+results and locals. A function expecting `Box[Buffer]` cannot take
+`Box[imm Buffer]` because it could write through the field.
+
+On native and WebAssembly targets, an `any` receiver gives no static
+guarantee that a field or property will be used immutably. Dynamic
+access to an immutable member that holds a protected reference raises
+`TypeError`. Narrow the receiver to its actual type before accessing
+the member. This check also applies to `getattr` and `setattr`.
 
 When you build a new object directly into an `imm` binding, an ordinary
 field can hold a frozen value, even inside a list of pairs. This works
@@ -344,6 +390,12 @@ parameter or an item or field stored in it. For example, a helper that
 checks `held: &(T | None)`, raises on `None` and returns `held` preserves
 a frozen input. An ordinary writable input stays writable at its source,
 so returning that call as `imm` raises E1311.
+
+The same rule applies to a read-only method returning `&T` on a frozen
+receiver. For example, `rows.item_ref(i)` can supply an `imm Row` when
+the method returns `&self.items[i]`. Every possible override must also
+borrow from the receiver. If one can return a separate writable argument,
+Jac rejects the conversion to `imm` with E1311.
 
 A method called dynamically on an `any` receiver could change it.
 If the receiver came from a frozen value, Jac rejects the call with

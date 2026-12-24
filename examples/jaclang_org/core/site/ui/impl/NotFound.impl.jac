@@ -6,7 +6,9 @@ impl NotFound -> JsxElement {
         <GraphBackdrop />
         <div className="relative mx-auto max-w-xl px-6 text-center">
             <p className="font-mono text-sm text-primary">error[E404]</p>
-            <h1 className="mt-3 text-balance text-5xl font-bold tracking-tight sm:text-6xl">
+            <h1
+                className="mt-3 text-balance text-5xl font-bold tracking-tight sm:text-6xl"
+            >
                     No node here.
                 </h1>
             <p className="mt-5 text-balance text-lg text-muted-foreground">

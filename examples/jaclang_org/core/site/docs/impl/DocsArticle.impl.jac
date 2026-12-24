@@ -49,7 +49,9 @@ impl DocsArticle(page: DocPageView, version: str, loading: bool) -> JsxElement {
             {page.title}
         </h1>
         <Markdown lines={page.md_lines} skip_title={page.title} anchors={anchors} />
-        <div className="mt-12 grid grid-cols-1 gap-4 border-t border-border/60 pt-8 sm:grid-cols-2">
+        <div
+            className="mt-12 grid grid-cols-1 gap-4 border-t border-border/60 pt-8 sm:grid-cols-2"
+        >
             {
                 if page.prev_page {
                     <Link

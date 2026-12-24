@@ -42,7 +42,9 @@ impl MermaidDiagram(code: str) -> JsxElement {
     if failed {
         return <div className="code-window my-5 overflow-hidden rounded-lg">
             <div className="code-titlebar flex items-center pl-4 pr-4 pt-1.5 pb-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">
+                <span
+                    className="font-mono text-[10px] uppercase tracking-widest text-white/40"
+                >
                         mermaid
                     </span>
             </div>
@@ -60,7 +62,9 @@ impl MermaidDiagram(code: str) -> JsxElement {
                     {unsafe_html(svg_html)}
                 </div>
             } else {
-                <p className="text-center font-mono text-[11px] text-muted-foreground/60">
+                <p
+                    className="text-center font-mono text-[11px] text-muted-foreground/60"
+                >
                     rendering diagram…
                 </p>
             }

@@ -14,7 +14,8 @@ test "route of strips md and a directory's own page" {
     assert route_of("v0.2", "language/walkers.md") == "/docs/v0.2/language/walkers";
     assert route_of("v0.2", "reference/diagnostics/e13.md")
         == "/docs/v0.2/reference/diagnostics/e13";
-    assert route_of("v0.2", "skills/writing-jac/SKILL.md") == "/docs/v0.2/skills/writing-jac";
+    assert route_of("v0.2", "skills/writing-jac/SKILL.md")
+        == "/docs/v0.2/skills/writing-jac";
     assert page_name("SKILL.md") == "index" and page_name("walkers.md") == "walkers";
     assert page_path("start/index.md") == "start" and page_path("index.md") == "";
     assert page_path("skills/writing-jac/SKILL.md") == "skills/writing-jac";
@@ -57,11 +58,15 @@ test "rewrite href keeps anchors and externals" {
 }
 
 test "rewrite href resolves relative markdown" {
-    assert rewrite_href("walkers.md", "latest", "language") == "/docs/latest/language/walkers";
-    assert rewrite_href("../start/index.md", "latest", "language") == "/docs/latest/start";
+    assert rewrite_href("walkers.md", "latest", "language")
+        == "/docs/latest/language/walkers";
+    assert rewrite_href("../start/index.md", "latest", "language")
+        == "/docs/latest/start";
     assert rewrite_href("walkers.md#spawn", "latest", "language")
         == "/docs/latest/language/walkers#spawn";
-    assert rewrite_href("../../toolchain/build.md#cache", "v0.2", "reference/diagnostics")
+    assert rewrite_href(
+        "../../toolchain/build.md#cache", "v0.2", "reference/diagnostics"
+    )
         == "/docs/v0.2/toolchain/build#cache";
     assert rewrite_href("../skills/writing-jac/SKILL.md", "v0.2", "start")
         == "/docs/v0.2/skills/writing-jac";
@@ -98,7 +103,9 @@ test "collect tree folds sections and pages in the order they were placed" {
     deep +>:Contains():+> DocPage(path="guide/deep/z", title="Z");
     guide +>:Contains():+> DocPage(path="guide/a", title="A");
     skills = (ver +>:Contains():+> DocSection(title="Skills")) as DocSection;
-    skills +>:Contains():+> DocPage(path="skills/writing-jac", title="Writing Jac code");
+    skills +>:Contains():+> DocPage(
+        path="skills/writing-jac", title="Writing Jac code"
+    );
 
     tw = (ver spawn collect_tree()) as collect_tree;
     assert [(n.kind, n.title, n.path) for n in tw.tree] == [
@@ -107,7 +114,11 @@ test "collect tree folds sections and pages in the order they were placed" {
         ("section", "Skills", ""),
     ];
     kids = tw.tree[1].children;
-    assert [(n.kind, n.title) for n in kids] == [("page", "B"), ("section", "Deep"), ("page", "A")];
+    assert [(n.kind, n.title) for n in kids] == [
+        ("page", "B"),
+        ("section", "Deep"),
+        ("page", "A"),
+    ];
     assert kids[1].children[0].path == "guide/deep/z";
     assert tw.tree[2].children[0].path == "skills/writing-jac";
     assert [p.path for p in tw.seq] == [
@@ -129,8 +140,12 @@ test "collect tree folds sections and pages in the order they were placed" {
 }
 
 test "version list orders releases desc then dev and dedupes per label" {
-    h1 = (root.shared +>:HasHub():+> DocsHub(built_at="2026-01-01T00:00:00Z")) as DocsHub;
-    h2 = (root.shared +>:HasHub():+> DocsHub(built_at="2026-01-02T00:00:00Z")) as DocsHub;
+    h1 = (
+        root.shared +>:HasHub():+> DocsHub(built_at="2026-01-01T00:00:00Z")
+    ) as DocsHub;
+    h2 = (
+        root.shared +>:HasHub():+> DocsHub(built_at="2026-01-02T00:00:00Z")
+    ) as DocsHub;
     h1 +>:HasVersion():+> DocVersion(
         label="dev", version="0.34.0", fetched_at="2026-01-01T00:00:00Z", pages=10
     );
@@ -194,15 +209,24 @@ test "teardown hub removes versions sections and pages" {
 
 test "place page finds or makes each section of its trail by walking" {
     pv = (root ++> DocVersion(label="p")) as DocVersion;
-    pv spawn place_page(trail=["Language", "Basics"], path="language/variables", title="Variables");
-    pv spawn place_page(trail=["Language", "Graphs"], path="language/walkers", title="Walkers");
-    pv spawn place_page(trail=["Language", "Graphs"], path="language/visit", title="Visit");
+    pv spawn place_page(
+        trail=["Language", "Basics"], path="language/variables", title="Variables"
+    );
+    pv spawn place_page(
+        trail=["Language", "Graphs"], path="language/walkers", title="Walkers"
+    );
+    pv spawn place_page(
+        trail=["Language", "Graphs"], path="language/visit", title="Visit"
+    );
     pv spawn place_page(trail=["Reference"], path="reference/grammar", title="Grammar");
     languages = [pv --> [?:DocSection, title == "Language"]];
     assert len(languages) == 1;
     assert [s.title for s in [languages[0] --> [?:DocSection]]] == ["Basics", "Graphs"];
     graphs = [languages[0] --> [?:DocSection, title == "Graphs"]];
-    assert [p.path for p in [graphs[0] --> [?:DocPage]]] == ["language/walkers", "language/visit"];
+    assert [p.path for p in [graphs[0] --> [?:DocPage]]] == [
+        "language/walkers",
+        "language/visit",
+    ];
     assert not [languages[0] --> [?:DocPage]];
     assert [s.title for s in [pv --> [?:DocSection]]] == ["Language", "Reference"];
 }
@@ -216,7 +240,8 @@ test "a page's view names its sections and the nearest page stands in for a miss
         return walked.reports[0] as DocPageView;
     }
     walkers = view("language/walkers");
-    assert (walkers.path, walkers.title, walkers.missing) == ("language/walkers", "Walkers", False);
+    assert (walkers.path, walkers.title, walkers.missing)
+        == ("language/walkers", "Walkers", False);
     assert walkers.sections == ["Language", "Object-spatial programming"];
     assert view("language/variables").sections == ["Language", "Basics"];
     assert view("reference/diagnostics/e13").sections == ["Reference", "Diagnostics"];
@@ -253,7 +278,9 @@ test "llms txt describes neojac and lists the latest version's pages by section"
         "## Reference: Diagnostics",
         "## Other pages",
     ];
-    osp = got.split("## Language: Object-spatial programming\n\n", 1)[1].split("\n\n", 1)[0];
+    osp = got.split("## Language: Object-spatial programming\n\n", 1)[1].split(
+        "\n\n", 1
+    )[0];
     assert osp
         == "- [Walkers]("
             + SITE_ORIGIN
@@ -271,7 +298,9 @@ test "llms txt describes neojac and lists the latest version's pages by section"
 }
 
 impl _nav_shaped(hub: DocsHub, label: str) -> DocVersion {
-    ver = (hub +>:HasVersion():+> DocVersion(label=label, fetched_at="1")) as DocVersion;
+    ver = (
+        hub +>:HasVersion():+> DocVersion(label=label, fetched_at="1")
+    ) as DocVersion;
     for (trail, path, title, desc, body) in [
         ([], "about", "About", "What this is.", ""),
         (["Language", "Basics"], "language/variables", "Variables", "Names.", ""),
@@ -291,12 +320,22 @@ impl _nav_shaped(hub: DocsHub, label: str) -> DocVersion {
         ),
         (["Reference"], "reference/grammar", "Grammar", "The grammar.", ""),
         (["Reference"], "reference", "Overview", "What is here.", ""),
-        (["Reference", "Diagnostics"], "reference/diagnostics/e13", "E13", "E13 codes.", ""),
+        (
+            ["Reference", "Diagnostics"],
+            "reference/diagnostics/e13",
+            "E13",
+            "E13 codes.",
+            "",
+        ),
         (["Reference"], "reference/commands", "Commands", "The commands.", ""),
         (["Other pages"], "language/scratch", "Scratch", "Not named.", ""),
     ] {
         ver spawn place_page(
-            trail=trail, path=path, title=title, description=desc, md_lines=["# " + title, "", body]
+            trail=trail,
+            path=path,
+            title=title,
+            description=desc,
+            md_lines=["# " + title, "", body],
         );
     }
     return ver;

@@ -25,8 +25,12 @@ impl TutorialDetail(view: TutorialView) -> JsxElement {
     card = view.card;
     return <article className="p-4" id="lx-tutorial">
         <h2 className="font-display text-2xl font-extrabold">{card.title}</h2>
-        <p className="mt-1 text-sm text-muted-foreground"><MDSpans text={card.summary} /></p>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
+            <MDSpans text={card.summary} />
+        </p>
+        <div
+            className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground"
+        >
             {
                 if card.status == "stale" {
                     <Badge variant="outline">stale: failed on the current jac</Badge>
@@ -67,13 +71,18 @@ impl TutorialDetail(view: TutorialView) -> JsxElement {
         {
             if view.blocks {
                 <div className="mt-6 border-t border-border pt-4">
-                    <div className="text-xs font-semibold uppercase text-muted-foreground">
+                    <div
+                        className="text-xs font-semibold uppercase text-muted-foreground"
+                    >
                     Verification
                 </div>
                     <ul className="mt-1 flex flex-col gap-1 text-sm">
                         {
                             for b in view.blocks {
-                                <li key={str(b.index)} className="flex items-start gap-2">
+                                <li
+                                    key={str(b.index)}
+                                    className="flex items-start gap-2"
+                                >
                                     {
                                         if b.ok {
                                             <CircleCheck
@@ -108,7 +117,9 @@ impl TutorialsTab(model: ClawModel, focus: str) -> JsxElement {
     return <div>
         {
             if model.error {
-                <p className="border-b border-border p-4 text-sm text-destructive">{model.error}</p>
+                <p className="border-b border-border p-4 text-sm text-destructive">
+                    {model.error}
+                </p>
             }
         }
         {

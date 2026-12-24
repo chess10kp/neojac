@@ -6,12 +6,13 @@ impl restspec(
     envelope: bool | None = None,
     headers: dict[str, str] | None = None,
 ) {
-    comptime assert len(path) > 0 and path[0] == "/", "@restspec's path starts with '/'";
+    comptime assert len(path) > 0
+        and path[0] == "/", "@restspec's path starts with '/'";
     shape = route_shape(path);
     comptime for hole in path_holes(path) {
         comptime assert hole
-            != "", "a { or } in @restspec's path is a whole segment, {name} or {name...}: "
-            "/orders/{id}";
+            != "", "a { or } in @restspec's path is a whole segment, {name} or "
+            "{name...}: /orders/{id}";
         comptime assert takes_param(
             f, hole
         ), "each {name} in @restspec's path is a parameter of the function";
@@ -25,7 +26,8 @@ impl restspec(
             takes = takes + 1;
         }
     }
-    comptime assert takes <= 1, "a function served at a path of its own takes the request once";
+    comptime assert takes
+        <= 1, "a function served at a path of its own takes the request once";
     markup = returns(f) == Markup;
     replies = returns(f) == Response;
     whole = takes == 1 or replies;
@@ -38,9 +40,10 @@ impl restspec(
                 or p.type == str
                     and (
                         ("{" + p.name + "}") in path or ("{" + p.name + "...}") in path
-                    ), "a function that takes the request or answers a whole reply takes, beside "
-                "the request, each part of its path that varies, as a str of that part's name, and "
-                "reads the query and the body from the request";
+                    ), "a function that takes the request or answers a whole reply "
+                "takes, beside the request, each part of its path that varies, as a "
+                "str of that part's name, and reads the query and the body from the "
+                "request";
         }
     }
     note(
@@ -71,15 +74,16 @@ impl route_shape(path: str) -> str {
             if seg.startswith("{") and seg.endswith("...}") {
                 comptime assert i
                     == len(segs)
-                        - 1, "a part of @restspec's path that takes the rest of it is its last";
+                        - 1, "a part of @restspec's path that takes the rest of it is "
+                    "its last";
                 shape = shape + "/**";
             } elif seg.startswith("{") and seg.endswith("}") {
                 shape = shape + "/*";
             } else {
                 comptime assert not "{" in seg
                     and not "}"
-                        in seg, "a part of @restspec's path that varies is a whole part, {name} or "
-                    "{name...}";
+                        in seg, "a part of @restspec's path that varies is a whole "
+                    "part, {name} or {name...}";
                 shape = shape + "/" + seg;
             }
         }
@@ -128,8 +132,8 @@ impl routes -> list[RestRoute] {
                     + m.module
                     + "."
                     + m.name
-                    + ") could answer one request: of two paths that vary, one has a fixed part "
-                        "where the other's varies";
+                    + ") could answer one request: of two paths that vary, one has a "
+                        "fixed part where the other's varies";
             }
             sent_with: dict[str, str] | None = n.value[4];
             takes: list[str] = [];
@@ -293,8 +297,8 @@ impl route_answer(
     }
     if not isinstance(data, str) {
         print(
-            f"route {r.path} failed: its function gives a {type(data).__name__}, not the str its "
-            f"body is",
+            f"route {r.path} failed: its function gives a {type(data).__name__}, not "
+            f"the str its body is",
         );
         (status, reply) = reply_fail(500, "failed", r.path + " failed");
         return Response(status=status, ctype="application/json", body=reply);
@@ -341,7 +345,9 @@ impl route_run(
     trusted: bool,
 ) -> tuple[int, bytes] {
     if e is not None {
-        return answer(e.path(), json.dumps({"args": given}).encode("utf-8"), caller, trusted);
+        return answer(
+            e.path(), json.dumps({"args": given}).encode("utf-8"), caller, trusted
+        );
     }
     try {
         out: any = kept_call(caller, lambda -> any { return r.run(given, asked); });
@@ -349,7 +355,10 @@ impl route_run(
             made: Markup = out;
             out = encode(made);
         }
-        return (200, json.dumps({"ok": True, "data": json_values(out)}).encode("utf-8"));
+        return (
+            200,
+            json.dumps({"ok": True, "data": json_values(out)}).encode("utf-8"),
+        );
     } except CodecError as c {
         return reply_fail(400, "rejected", f"{r.name}: {c}");
     } except Exception as x {
@@ -376,7 +385,11 @@ impl path_holes(path: str) -> list[str] {
     i = 0;
     while i <= len(path) {
         if i == len(path) or path[i] == "/" {
-            if braces == 2 and len(seg) > 2 and seg[0] == "{" and seg[len(seg) - 1] == "}" {
+            if braces == 2
+                and len(seg) > 2
+                and seg[0] == "{"
+                and seg[len(seg) - 1] == "}"
+            {
                 name = "";
                 k = 1;
                 last = len(seg) - 4 if seg.endswith("...}") else len(seg) - 1;
@@ -440,8 +453,8 @@ impl body_of(r: RestRoute, out: any) -> Response {
     }
     if not isinstance(given, str) {
         print(
-            f"route {r.path} failed: its function gives a {type(given).__name__}, not the str its "
-            f"body is",
+            f"route {r.path} failed: its function gives a {type(given).__name__}, not "
+            f"the str its body is",
         );
         failed = reply_fail(500, "failed", r.path + " failed");
         return Response(status=failed[0], ctype="application/json", body=failed[1]);

@@ -5,9 +5,12 @@ impl SiteShell -> JsxElement {
 
     location = useLocation();
     in_app = (
-        location.pathname.startswith("/jacyac") or location.pathname.startswith("/socialize")
+        location.pathname.startswith("/jacyac")
+        or location.pathname.startswith("/socialize")
     );
-    return <div className="min-h-screen overflow-x-clip bg-background text-foreground antialiased">
+    return <div
+        className="min-h-screen overflow-x-clip bg-background text-foreground antialiased"
+    >
         <Navbar />
         <main><Outlet /></main>
         {

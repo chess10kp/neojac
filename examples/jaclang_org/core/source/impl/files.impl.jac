@@ -29,7 +29,11 @@ impl _walk_sources -> list[SourceFile] {
     proj_root = _project_root();
     found: list[SourceFile] = [];
     for (cur, dirnames, filenames) in os.walk(proj_root) {
-        kept = [d for d in sorted(dirnames) if not d.startswith(".") and d not in EXCLUDE_DIRS];
+        kept = [
+            d
+            for d in sorted(dirnames)
+            if not d.startswith(".") and d not in EXCLUDE_DIRS
+        ];
         dirnames.clear();
         dirnames.extend(kept);
         for fname in sorted(filenames) {

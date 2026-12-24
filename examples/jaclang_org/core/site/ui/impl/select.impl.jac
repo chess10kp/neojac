@@ -42,8 +42,9 @@ impl SelectContent(**kwargs: any) -> JsxElement {
     align = kwargs.get("align") or "center";
     popperClass = "";
     if position == "popper" {
-        popperClass = "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 "
-            "data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1";
+        popperClass = "data-[side=bottom]:translate-y-1 "
+            "data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 "
+            "data-[side=top]:-translate-y-1";
     }
     return <SelectPrimitive.Portal>
         <SelectPrimitive.Content
@@ -82,7 +83,11 @@ impl SelectItem(**kwargs: any) -> JsxElement {
             className="pointer-events-none absolute right-2 flex size-4 items-center justify-center"
         >
             <SelectPrimitive.ItemIndicator>
-                <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} className="pointer-events-none" />
+                <HugeiconsIcon
+                    icon={Tick02Icon}
+                    strokeWidth={2}
+                    className="pointer-events-none"
+                />
             </SelectPrimitive.ItemIndicator>
         </span>
         <SelectPrimitive.ItemText>{kwargs.get("children")}</SelectPrimitive.ItemText>
@@ -102,7 +107,9 @@ impl SelectScrollUpButton(**kwargs: any) -> JsxElement {
         {...kwargs}
         data-slot="select-scroll-up-button"
         className={cn("bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4", kwargs.get("className"))}
-    ><HugeiconsIcon icon={ArrowUpIcon} strokeWidth={2} /></SelectPrimitive.ScrollUpButton>;
+    >
+        <HugeiconsIcon icon={ArrowUpIcon} strokeWidth={2} />
+    </SelectPrimitive.ScrollUpButton>;
 }
 
 impl SelectScrollDownButton(**kwargs: any) -> JsxElement {
@@ -110,5 +117,7 @@ impl SelectScrollDownButton(**kwargs: any) -> JsxElement {
         {...kwargs}
         data-slot="select-scroll-down-button"
         className={cn("bg-popover z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4", kwargs.get("className"))}
-    ><HugeiconsIcon icon={ArrowDownIcon} strokeWidth={2} /></SelectPrimitive.ScrollDownButton>;
+    >
+        <HugeiconsIcon icon={ArrowDownIcon} strokeWidth={2} />
+    </SelectPrimitive.ScrollDownButton>;
 }

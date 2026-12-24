@@ -1,5 +1,5 @@
 """The islands, beacon and shipping channel for play and inspection."""
-import math;
+import from webgpu { renderer_info }
 
 obj Harbor {
     has trip: Voyage,
@@ -7,9 +7,14 @@ obj Harbor {
         gull: any = None,
         wings: any = None,
         motion: any = None,
-        timer: any = None,
+        wingbeat: any = None,
+        seconds: any = None,
+        graphics: any = None,
+        lost: bool = False,
         samples: list[float] = [],
-        pending: list[any] = [],
+        epoch: int = 0,
+        pending: bool = False,
+        frames: int = 0,
         renderer: any = None,
         scene: any = None,
         camera: any = None,
@@ -39,7 +44,7 @@ obj Harbor {
         ticks: int = 0,
         isolated: bool = False;
 
-    def open;
+    async def open(failure: any);
     def group(
         id: str,
         title: str,
@@ -72,11 +77,12 @@ obj Harbor {
     def flight;
     def glide(seconds: float);
     def render;
-    def flush;
+    def measure;
     def reset;
     def profile -> any;
     def describe -> list[any];
     def layers;
     def pose -> any;
+    def valid_pose(p: any) -> bool;
     def restore(p: any);
 }

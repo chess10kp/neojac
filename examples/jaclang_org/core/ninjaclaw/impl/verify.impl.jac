@@ -55,14 +55,18 @@ impl seatbelt_profile(work: Path, cache: Path) -> str {
         "(allow ipc-posix-shm)",
         "(allow file-read-metadata)",
         '(allow file-read* (literal "/"))',
-        "(allow file-read* " + " ".join(["(subpath " + q(r) + ")" for r in reads]) + ")",
+        "(allow file-read* "
+            + " ".join(["(subpath " + q(r) + ")" for r in reads])
+            + ")",
         "(allow file-read* (literal " + q(os.path.realpath(jac_binary())) + "))",
     ];
     source = compiler_source();
     if source {
         real = os.path.realpath(source);
         rules.append("(allow file-read* (subpath " + q(real) + "))");
-        rules.append("(deny file-read* (subpath " + q(os.path.join(real, "examples")) + "))");
+        rules.append(
+            "(deny file-read* (subpath " + q(os.path.join(real, "examples")) + "))"
+        );
     }
     rules.append(
         "(allow file-read* file-write* (subpath "
@@ -88,7 +92,15 @@ impl bwrap_args(work: Path, cache: Path) -> list[str] {
         "--tmpfs",
         "/tmp",
     ];
-    for path in ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/lib32", "/etc/alternatives"] {
+    for path in [
+        "/usr",
+        "/bin",
+        "/sbin",
+        "/lib",
+        "/lib64",
+        "/lib32",
+        "/etc/alternatives",
+    ] {
         args += ["--ro-bind-try", path, path];
     }
     binary = os.path.realpath(jac_binary());
@@ -131,7 +143,8 @@ impl run_jac(args: list[str], cwd: Path, timeout: int) -> tuple[bool, str] {
     if prefix is None {
         return (
             False,
-            "no sandbox is available on this server: install bubblewrap (bwrap) on Linux, or set "
+            "no sandbox is available on this server: install bubblewrap (bwrap) on "
+            "Linux, or set "
                 + SANDBOX_ENV
                 + "=none to run examples unisolated",
         );
@@ -149,7 +162,11 @@ impl run_jac(args: list[str], cwd: Path, timeout: int) -> tuple[bool, str] {
         return (False, "timed out after " + str(timeout) + " s");
     }
     output = (done.stdout or "") + (done.stderr or "");
-    lines = [ln for ln in output.splitlines() if "jac dev mode" not in ln and ln.strip()];
+    lines = [
+        ln
+        for ln in output.splitlines()
+        if "jac dev mode" not in ln and ln.strip()
+    ];
     if done.returncode != 0 {
         errors = [ln for ln in lines if "rror" in ln or "-->" in ln] or lines;
         return (False, "\n".join(errors[-8:])[:DETAIL_LIMIT]);
@@ -169,7 +186,9 @@ impl warm_sandbox -> str {
             toml = toml + '\n[dev]\njaclang_source = "' + compiler_source() + '"\n';
         }
         (work / "jac.toml").write_text(toml, encoding="utf-8");
-        (work / "main.jac").write_text('with entry {\n    print("ready");\n}\n', encoding="utf-8");
+        (work / "main.jac").write_text(
+            'with entry {\n    print("ready");\n}\n', encoding="utf-8"
+        );
         (ok, detail) = run_jac(["run", "main.jac"], work, WARM_TIMEOUT_S);
         if not ok {
             return detail;
@@ -191,16 +210,22 @@ impl verify_block(index: int, code: str) -> BlockView {
         }
         (work / "jac.toml").write_text(toml, encoding="utf-8");
         (work / "main.jac").write_text(code + "\n", encoding="utf-8");
-        (ok, detail) = run_jac(["check", "main.jac", "--nowarn"], work, CHECK_TIMEOUT_S);
+        (ok, detail) = run_jac(
+            ["check", "main.jac", "--nowarn"], work, CHECK_TIMEOUT_S
+        );
         if not ok or mode == "check" {
-            return BlockView(index=index, mode=mode, ok=ok, detail="" if ok else detail);
+            return BlockView(
+                index=index, mode=mode, ok=ok, detail="" if ok else detail
+            );
         }
         (ok, detail) = run_jac(["run", "main.jac"], work, RUN_TIMEOUT_S);
         return BlockView(index=index, mode=mode, ok=ok, detail="" if ok else detail);
     }
 }
 
-impl verify_markdown(markdown: str, note: Callable, deadline: float = 0.0) -> list[BlockView] {
+impl verify_markdown(
+    markdown: str, note: Callable, deadline: float = 0.0
+) -> list[BlockView] {
     results: list[BlockView] = [];
     blocks = code_blocks(markdown);
     no_time = False;
@@ -216,19 +241,32 @@ impl verify_markdown(markdown: str, note: Callable, deadline: float = 0.0) -> li
         }
     }
     for (i, code) in enumerate(blocks) {
-        if no_time or (deadline and deadline - time.monotonic() < CHECK_TIMEOUT_S + RUN_TIMEOUT_S) {
+        if no_time
+            or (
+                deadline
+                and deadline - time.monotonic() < CHECK_TIMEOUT_S + RUN_TIMEOUT_S
+            )
+        {
             results.append(
                 BlockView(
-                    index=i, mode=block_mode(code), ok=False, detail="not checked: out of time"
+                    index=i,
+                    mode=block_mode(code),
+                    ok=False,
+                    detail="not checked: out of time",
                 ),
             );
             continue;
         }
-        note("verify", "block " + str(i + 1) + " of " + str(len(blocks)) + ": " + block_mode(code));
+        note(
+            "verify",
+            "block " + str(i + 1) + " of " + str(len(blocks)) + ": " + block_mode(code),
+        );
         result = verify_block(i, code);
         note(
             "verify",
-            "block " + str(i + 1) + (" passed" if result.ok else " failed: " + result.detail[:160]),
+            "block "
+                + str(i + 1)
+                + (" passed" if result.ok else " failed: " + result.detail[:160]),
         );
         results.append(result);
     }

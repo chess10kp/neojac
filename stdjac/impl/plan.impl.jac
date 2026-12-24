@@ -1,7 +1,9 @@
 impl plan -> AppPlan {
     if len(_plan) == 0 {
         text = __app_plan();
-        _plan.append(arranged(decode[AppPlan](json.loads(text))) if text != "" else AppPlan());
+        _plan.append(
+            arranged(decode[AppPlan](json.loads(text))) if text != "" else AppPlan()
+        );
     }
     return _plan[0];
 }
@@ -76,7 +78,8 @@ impl keep_arrangement(name: str) {
     p = plan();
     if name not in p.arrangements {
         raise ValueError(
-            f"{p.app} has no arrangement '{name}': it may be {', '.join(p.arrangements)}"
+            f"{p.app} has no arrangement '{name}': it may be "
+            f"{', '.join(p.arrangements)}",
         );
     }
     os.makedirs(app_data(p), exist_ok=True);

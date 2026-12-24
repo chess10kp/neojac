@@ -56,7 +56,11 @@ impl TweetCard(
                     style={styles.action}
                     onPress={lambda { showComments = not showComments; }}
                 >
-                    <Icon name="comment" size={17} color={C.reply if showComments else C.muted} />
+                    <Icon
+                        name="comment"
+                        size={17}
+                        color={C.reply if showComments else C.muted}
+                    />
                     {
                         if comment_count > 0 {
                             <Text style={styles.actionCount}>{str(comment_count)}</Text>
@@ -115,12 +119,18 @@ impl TweetCard(
                         {
                             for c in tweet.comments {
                                 <View style={styles.commentRow} key={c["created_at"]}>
-                                    <Avatar avatars={avatars} username={c["username"]} size={26} />
+                                    <Avatar
+                                        avatars={avatars}
+                                        username={c["username"]}
+                                        size={26}
+                                    />
                                     <View style={styles.commentBubble}>
                                         <Text style={styles.commentName}>
                                             {handle_of(c["username"])}
                                         </Text>
-                                        <Text style={styles.commentText}>{c["content"]}</Text>
+                                        <Text style={styles.commentText}>
+                                            {c["content"]}
+                                        </Text>
                                     </View>
                                 </View>
                             }
@@ -140,7 +150,9 @@ impl TweetCard(
                                 style={[styles.sendBtn, (styles.btnDisabled if not commentText.strip() else None)]}
                                 disabled={not commentText.strip()}
                                 onPress={lambda { submitComment() }}
-                            ><Icon name="send" size={16} color={C.accentText} /></Pressable>
+                            >
+                                <Icon name="send" size={16} color={C.accentText} />
+                            </Pressable>
                         </View>
                     </View>
                 }

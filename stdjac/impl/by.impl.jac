@@ -33,7 +33,8 @@ impl schema_in[T](within: list[any]) -> dict[str, any] {
         comptime E = type_args(T)[0];
         return {"type": "array", "items": schema_in[E](within)};
     } elif k == Kind.DICT {
-        comptime assert kind(type_args(T)[0]) == Kind.STR, "a `by` result's dict keys are str";
+        comptime assert kind(type_args(T)[0])
+            == Kind.STR, "a `by` result's dict keys are str";
         comptime V = type_args(T)[1];
         return {"type": "object", "additionalProperties": schema_in[V](within)};
     } elif k == Kind.UNION {
@@ -87,7 +88,9 @@ impl shown[F, T](v: T) -> Shown {
     out = Shown(value=encode[T](v));
     comptime if holds(T, F) {
         each_sent[T, F](
-            v, out.value, lambda (f: F, was: dict[str, any]) { out.files.append((f, was)) }
+            v,
+            out.value,
+            lambda (f: F, was: dict[str, any]) { out.files.append((f, was)) },
         );
     }
     return out;
@@ -298,7 +301,9 @@ impl by_choose[F, N: Node](
     files = named(parts);
     who: dict[str, any] = asker.value;
     place: dict[str, any] = at_shown.value;
-    picked = chooser.choose(ByChoice(name=name, asker=who, at=place, options=seen, files=files));
+    picked = chooser.choose(
+        ByChoice(name=name, asker=who, at=place, options=seen, files=files)
+    );
     taken: list[N] = [];
     for i in picked {
         if 0 <= i and i < len(options) and options[i] not in taken {

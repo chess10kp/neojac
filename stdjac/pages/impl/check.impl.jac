@@ -31,7 +31,8 @@ impl page -> JsxPage {
         {<p>Your address is checked. You can close this page.</p> if checked else None}
         {<>
             <p>
-                {"This checks that the address this link was mailed to is yours, for an account at "
+                {"This checks that the address this link was mailed to is yours, for "
+                    "an account at "
                     + window.location.host
                     + ". If you made no account there, close this page."}
             </p>

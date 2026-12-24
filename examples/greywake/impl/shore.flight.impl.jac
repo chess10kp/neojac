@@ -98,7 +98,8 @@ impl Harbor.flight {
     wings.bind(new(t.Skeleton, bones));
     self.wings = wings;
     self.motion = new(t.AnimationMixer, wings);
-    self.motion.clipAction(new(t.AnimationClip, "Wingbeat", 2, tracks)).play();
+    self.wingbeat = self.motion.clipAction(new(t.AnimationClip, "Wingbeat", 2, tracks));
+    self.wingbeat.play();
 }
 
 impl Harbor.glide(seconds: float) {

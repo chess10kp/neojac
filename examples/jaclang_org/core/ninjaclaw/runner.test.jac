@@ -17,7 +17,9 @@ test "replies stay inside the post limit" {
 
 test "an off-topic post is ignored without retrieval" {
     notes: list[str] = [];
-    with patch(run_pipeline.__module__ + ".classify_ask", return_value=AskKind.OFF_TOPIC) {
+    with patch(
+        run_pipeline.__module__ + ".classify_ask", return_value=AskKind.OFF_TOPIC
+    ) {
         out = run_pipeline(
             JobSpec(job_id="j1", question="what's your favorite pizza"),
             _catalog(),
@@ -29,7 +31,9 @@ test "an off-topic post is ignored without retrieval" {
 }
 
 test "a confident pick links the matching page" {
-    with patch(run_pipeline.__module__ + ".classify_ask", return_value=AskKind.JAC_QUESTION), patch(
+    with patch(
+        run_pipeline.__module__ + ".classify_ask", return_value=AskKind.JAC_QUESTION
+    ), patch(
         run_pipeline.__module__ + ".pick_answer",
         return_value=Pick(index=0, confidence=0.9, why="covers spawning"),
     ) {
@@ -45,7 +49,9 @@ test "a confident pick links the matching page" {
 }
 
 test "no confident pick records a gap" {
-    with patch(run_pipeline.__module__ + ".classify_ask", return_value=AskKind.JAC_QUESTION), patch(
+    with patch(
+        run_pipeline.__module__ + ".classify_ask", return_value=AskKind.JAC_QUESTION
+    ), patch(
         run_pipeline.__module__ + ".pick_answer",
         return_value=Pick(index=-1, confidence=0.1, why="none fit"),
     ) {
@@ -103,7 +109,9 @@ test "a step starts only if its worst case fits before the lease runs out" {
 test "the model loop wraps up when the job's deadline is near" {
     import time;
     import from jaclang.byllm.types { IterationAction, IterationContext }
-    ctx = IterationContext(iteration=2, messages=[], last_tool="", last_result="", total_tokens=0);
+    ctx = IterationContext(
+        iteration=2, messages=[], last_tool="", last_result="", total_tokens=0
+    );
     DEADLINE.pop("at", None);
     assert respect_deadline(ctx) == IterationAction.CONTINUE;
     DEADLINE["at"] = time.monotonic() + 10 * CALL_MAX_S;

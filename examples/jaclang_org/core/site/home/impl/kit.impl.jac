@@ -25,9 +25,9 @@ impl SectionHead(
                 }
                 <span>{kicker}</span>
             </div>
-            <h2 className="mt-6 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-                {title}
-            </h2>
+            <h2
+                className="mt-6 text-balance text-4xl font-semibold tracking-tight sm:text-5xl"
+            >{title}</h2>
             {
                 if lede != "" {
                     <p
@@ -55,9 +55,9 @@ impl Figure(
                     >
                         {
                             if label != "" {
-                                <span className="shrink-0 font-mono text-xs leading-6 text-primary">
-                                    {label}
-                                </span>
+                                <span
+                                    className="shrink-0 font-mono text-xs leading-6 text-primary"
+                                >{label}</span>
                             }
                         }
                         <span><Prose text={caption} /></span>
@@ -77,7 +77,9 @@ impl CodeWindow(
     hl_to: int = -1,
     className: str = "",
 ) -> JsxElement {
-    return <div className={cn("code-window overflow-hidden rounded-xl text-left", className)}>
+    return <div
+        className={cn("code-window overflow-hidden rounded-xl text-left", className)}
+    >
         {
             if title != "" {
                 <div className="code-titlebar flex items-center gap-2 px-4 py-2.5">
@@ -117,6 +119,8 @@ impl Prose(text: str) -> JsxElement {
 impl Fact(title: str, body: str) -> JsxElement {
     return <div className="border-t border-border pt-5">
         <h3 className="text-base font-semibold tracking-tight">{title}</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground"><Prose text={body} /></p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            <Prose text={body} />
+        </p>
     </div>;
 }

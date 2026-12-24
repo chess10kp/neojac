@@ -80,7 +80,9 @@ impl ExploreScreen(
                                     accessibilityRole="button"
                                     style={styles.pillBtn}
                                     onPress={lambda { onFollow(jid(u)) }}
-                                ><Text style={styles.primaryLabel}>Follow</Text></Pressable>
+                                >
+                                    <Text style={styles.primaryLabel}>Follow</Text>
+                                </Pressable>
                             }
                         }
                     </View>

@@ -8,10 +8,14 @@ impl Definition(
             className="absolute inset-y-0 left-0 w-[3px] bg-gradient-to-b from-[#f7931e] via-[#ff6b35] to-[#e8442c]"
         ></div>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-gradient text-xl font-bold tracking-tight">{term}</span>
+            <span className="text-gradient text-xl font-bold tracking-tight">
+                {term}
+            </span>
             {
                 if ipa != "" {
-                    <span className="font-mono text-xs text-muted-foreground/60">{ipa}</span>
+                    <span className="font-mono text-xs text-muted-foreground/60">
+                        {ipa}
+                    </span>
                 }
             }
             <span className="text-xs italic text-muted-foreground/70">{pos}</span>
@@ -49,7 +53,9 @@ impl LexiconSection -> JsxElement {
         <div className="mx-auto max-w-5xl pl-4 pr-4 pt-24 pb-8 sm:pl-6 sm:pr-6">
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
                             Jac's contribution is{" "}<span
                             className="text-gradient"
                         >fundamental</span></h2>
@@ -64,7 +70,9 @@ impl LexiconSection -> JsxElement {
                         }
                     }
                 </div>
-                <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-muted-foreground/70">
+                <p
+                    className="mx-auto mt-8 max-w-2xl text-center text-sm text-muted-foreground/70"
+                >
                         Every definition above was demonstrated by running code from this site's own source before it was restated here.
                     </p>
             </Reveal>
@@ -77,8 +85,12 @@ impl AbsentSection -> JsxElement {
         <div className="mx-auto max-w-5xl pl-4 pr-4 pt-20 pb-6 sm:pl-6 sm:pr-6">
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-                            What you{" "}<span className="text-gradient">won't see</span></h2>
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
+                            What you{" "}<span
+                            className="text-gradient"
+                        >won't see</span></h2>
                     <p className="mt-3 text-balance text-muted-foreground">
                             A full-stack site usually drags an entourage. Everything below is genuinely absent from this source tree: not generated and hidden, absorbed by the language.
                         </p>
@@ -111,11 +123,9 @@ impl GroupHeader(pre: str, hot: str, post: str, blurb: str) -> JsxElement {
     return <div className="mx-auto max-w-5xl pl-4 pr-4 pt-24 pb-2 sm:pl-6 sm:pr-6">
         <Reveal>
             <div className="mx-auto max-w-2xl text-center">
-                <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-                    {pre}
-                    <span className="text-gradient">{hot}</span>
-                    {post}
-                </h2>
+                <h2
+                    className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                >{pre}<span className="text-gradient">{hot}</span>{post}</h2>
                 <p className="mt-3 text-balance text-muted-foreground">{blurb}</p>
             </div>
         </Reveal>
@@ -135,19 +145,18 @@ impl FeatureSection(idx: int, data: dict[str, any], on_pop: any) -> JsxElement {
                         {" · "}
                         {data["tag"] as str}
                     </Badge>
-                    <h3 className="text-balance text-2xl font-bold tracking-tight sm:text-3xl">
-                        {data["title"] as str}
-                    </h3>
+                    <h3
+                        className="text-balance text-2xl font-bold tracking-tight sm:text-3xl"
+                    >{data["title"] as str}</h3>
                     <p className="mt-4 text-muted-foreground">{data["body"] as str}</p>
                     <p className="mt-3 font-mono text-xs text-muted-foreground/70">
                         {data["path"] as str}
                     </p>
                     {
                         if "path2" in data {
-                            <p className="mt-1 font-mono text-xs text-muted-foreground/70">
-                                {"+ "}
-                                {data["path2"] as str}
-                            </p>
+                            <p
+                                className="mt-1 font-mono text-xs text-muted-foreground/70"
+                            >{"+ "}{data["path2"] as str}</p>
                         }
                     }
                 </div>
@@ -208,7 +217,9 @@ impl WaitWuuut -> JsxElement {
         <section className="pt-32 pb-4 sm:pt-40">
             <div className="mx-auto max-w-3xl pl-4 pr-4 text-center sm:pl-6 sm:pr-6">
                 <Badge variant="outline" className="mb-4">Feature Deep Dive</Badge>
-                <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-6xl">
+                <h1
+                    className="text-balance text-4xl font-bold tracking-tight sm:text-6xl"
+                >
                         Wait,{" "}<span className="text-gradient">Wuuut?!</span></h1>
                 <p className="mt-5 text-balance text-lg text-muted-foreground">
                         A tour of the language features running this exact site. Every window below is a real source file of jaclang.org, fetched live from the server you are on and scrolled to the lines that do the thing. Scroll around in any window and it will drift back home; pop one out to roam the whole tree. Nothing is a mock; if we broke a file, its section would say so.
@@ -232,13 +243,15 @@ impl WaitWuuut -> JsxElement {
                     />
                     {
                         if "define" in grp {
-                            <div className="mx-auto max-w-3xl pl-4 pr-4 pt-8 sm:pl-6 sm:pr-6">
-                                <Reveal><DefCard k={grp["define"] as str} /></Reveal>
-                            </div>
+                            <div
+                                className="mx-auto max-w-3xl pl-4 pr-4 pt-8 sm:pl-6 sm:pr-6"
+                            ><Reveal><DefCard k={grp["define"] as str} /></Reveal></div>
                         }
                     }
                     {
-                        for (si, s) in enumerate(grp["sections"] as list[dict[str, any]]) {
+                        for (si, s) in enumerate(
+                            grp["sections"] as list[dict[str, any]]
+                        ) {
                             <div key={str(si)}>
                                 {
                                     if "define" in (s as dict[str, any]) {

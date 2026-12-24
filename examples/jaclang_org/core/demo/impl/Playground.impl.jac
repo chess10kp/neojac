@@ -44,7 +44,10 @@ impl Playground(lib: str, step: int = 2) -> JsxElement {
             {<Label>shown</Label> if shown else <Label>hidden</Label>}
         </Line>
         <Line>
-            <Btn label="add row" press={lambda { items = items + ["row" + str(len(items))]; }} />
+            <Btn
+                label="add row"
+                press={lambda { items = items + ["row" + str(len(items))]; }}
+            />
             <Btn label="drop first" press={lambda { items = items[1:]; }} />
         </Line>
         {[<Row key={x} label={x} /> for x in items]}
@@ -52,6 +55,9 @@ impl Playground(lib: str, step: int = 2) -> JsxElement {
             <Label>hook {tally.total}</Label>
             <Btn label="hook + 5" press={lambda { tally.bump(5) }} />
         </Line>
-        <Line><Btn label="ask the server" press={lambda { ask() }} /><Label>{server}</Label></Line>
+        <Line>
+            <Btn label="ask the server" press={lambda { ask() }} />
+            <Label>{server}</Label>
+        </Line>
     </Card>;
 }

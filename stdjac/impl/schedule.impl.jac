@@ -1,6 +1,7 @@
 impl schedule(f: Callable, interval: float) {
     comptime assert len(params(f)) == 0, "a scheduled function takes no parameters";
-    comptime assert interval > 0.0, "@schedule's interval is a number of seconds, more than none";
+    comptime assert interval
+        > 0.0, "@schedule's interval is a number of seconds, more than none";
     note(f, "schedule", interval);
 }
 
@@ -18,7 +19,10 @@ impl scheduled -> list[Scheduled] {
     out: list[Scheduled] = [];
     off = os.environ.get("JAC_TICKS_OFF", "").split(",");
     comptime for n in noted("schedule") {
-        if "all" not in off and n.module + "." + n.name not in off and n.name not in off {
+        if "all" not in off
+            and n.module + "." + n.name not in off
+            and n.name not in off
+        {
             out.append(
                 Scheduled(
                     name=n.module + "." + n.name,

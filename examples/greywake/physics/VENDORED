@@ -1,3 +1,5 @@
 Rapier 3D 0.19.3 from @dimforge/rapier3d-compat on npm.
-The unmodified ES module embeds the WebAssembly engine.
+The ES module embeds the WebAssembly engine. Modified the init function to
+pass the embedded buffer as {module_or_path: buffer} to the wasm-bindgen
+loader. The upstream call passes a bare buffer, which the loader deprecates.
 Copyright the Dimforge contributors. Distributed under Apache-2.0.

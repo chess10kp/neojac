@@ -9,13 +9,19 @@ import time;
 import from urllib.parse { urlsplit }
 
 glob HTML_LINE: re.Pattern = re.compile(r"^[\s>]*<[A-Za-z!/]"),
-     IMG_SRC: re.Pattern = re.compile(r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I),
-     MD_TARGET: re.Pattern = re.compile(r"(!?)\[([^\]]*)\]\(\s*<?([^)\s>]*)>?([^)]*)\)"),
+     IMG_SRC: re.Pattern = re.compile(
+         r"<img\b[^>]*?\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I
+     ),
+     MD_TARGET: re.Pattern = re.compile(
+         r"(!?)\[([^\]]*)\]\(\s*<?([^)\s>]*)>?([^)]*)\)"
+     ),
      ANY_TARGET: re.Pattern = re.compile(r"\]\(\s*<?\s*([A-Za-z][A-Za-z0-9+.\-]*):"),
      SAFE_SCHEMES: tuple[str, ...] = ("http", "https", "mailto");
 
 impl open_registry -> Registry {
-    return Registry(name=DEFAULT_REGISTRY_NAME, url=registry_urls()[DEFAULT_REGISTRY_NAME]);
+    return Registry(
+        name=DEFAULT_REGISTRY_NAME, url=registry_urls()[DEFAULT_REGISTRY_NAME]
+    );
 }
 
 impl install_command(name: str, role: str) -> str {
@@ -41,7 +47,8 @@ impl latest_entry(entries: list[IndexEntry]) -> IndexEntry | None {
         return None;
     }
     return max(
-        pool, key=lambda (pair: tuple[Version, IndexEntry]) -> Version { return pair[0]; }
+        pool,
+        key=lambda (pair: tuple[Version, IndexEntry]) -> Version { return pair[0]; },
     )[1];
 }
 
@@ -132,7 +139,9 @@ impl api_modules(surface: dict[str, any] | None) -> list[ApiModule] {
                 ),
             );
         }
-        out.append(ApiModule(name=module, doc=str(docs.get(module, "")), symbols=symbols));
+        out.append(
+            ApiModule(name=module, doc=str(docs.get(module, "")), symbols=symbols)
+        );
     }
     return out;
 }
@@ -358,7 +367,8 @@ impl _detail(name: str, version: str) -> PackageDetail {
         }
     }
     ranked.sort(
-        key=lambda (pair: tuple[Version, IndexEntry]) -> Version { return pair[0]; }, reverse=True
+        key=lambda (pair: tuple[Version, IndexEntry]) -> Version { return pair[0]; },
+        reverse=True,
     );
     ordered = [pair[1] for pair in ranked] + unranked;
     return PackageDetail(

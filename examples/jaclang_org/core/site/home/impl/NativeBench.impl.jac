@@ -22,10 +22,12 @@ impl FpsBars -> JsxElement {
                             onMouseLeave={lambda { hover = -1; }}
                         >
                             <p className="mb-2 flex items-baseline gap-2 text-sm">
-                                <span className="font-medium text-foreground">{r["lang"]}</span>
-                                <span className="font-mono text-[11px] text-muted-foreground">
-                                    {r["build"]}
+                                <span className="font-medium text-foreground">
+                                    {r["lang"]}
                                 </span>
+                                <span
+                                    className="font-mono text-[11px] text-muted-foreground"
+                                >{r["build"]}</span>
                             </p>
                             <div className="flex h-6 items-center gap-3">
                                 <div
@@ -73,7 +75,11 @@ impl FpsBars -> JsxElement {
         <table className="sr-only">
             <caption>Average FPS of the raylib cube shooter, by language</caption>
             <thead>
-                <tr><th>Language</th><th>Average FPS</th><th>Frames in 8 seconds</th></tr>
+                <tr>
+                    <th>Language</th>
+                    <th>Average FPS</th>
+                    <th>Frames in 8 seconds</th>
+                </tr>
             </thead>
             <tbody>
                 {
@@ -92,8 +98,14 @@ impl FpsBars -> JsxElement {
 
 impl NativeBench -> JsxElement {
     return <HomeSection id="benchmark">
-        <SectionHead num="" kicker="Benchmark" title="Rust-level performance, measured.">
-            <p className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground">
+        <SectionHead
+            num=""
+            kicker="Benchmark"
+            title="Rust-level performance, measured."
+        >
+            <p
+                className="mt-6 max-w-2xl text-pretty text-lg leading-8 text-muted-foreground"
+            >
                     The benchmark is a raylib cube shooter written line for line in Jac, Zig, Rust and Python. To play a Jac game compiled to WebAssembly in your browser,{" "}<Link
                     to="/tech_demo"
                     className="font-medium text-primary underline-offset-4 hover:underline"

@@ -116,9 +116,15 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                     </p>
                 } elif b["k"] == "code" {
                     if (b["lang"] as str) == "mermaid" {
-                        <MermaidDiagram key={str(bi)} code={"\n".join(b["lines"] as list[str])} />
+                        <MermaidDiagram
+                            key={str(bi)}
+                            code={"\n".join(b["lines"] as list[str])}
+                        />
                     } else {
-                        <div key={str(bi)} className="code-window my-5 overflow-hidden rounded-lg">
+                        <div
+                            key={str(bi)}
+                            className="code-window my-5 overflow-hidden rounded-lg"
+                        >
                             <div
                                 className="code-titlebar flex items-center pl-4 pr-4 pt-1.5 pb-1.5"
                             >
@@ -138,14 +144,18 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                 } elif b["k"] == "list" {
                     <div key={str(bi)} className="mb-4 flex flex-col gap-1.5">
                         {
-                            for (ii, it) in enumerate(b["items"] as list[dict[str, any]]) {
+                            for (ii, it) in enumerate(
+                                b["items"] as list[dict[str, any]]
+                            ) {
                                 <div
                                     key={str(ii)}
                                     className="flex items-start gap-2 leading-7 text-foreground/90"
                                     style={{"paddingLeft": str((it["depth"] as int) * 16) + "px"}}
                                 >
                                     <span className="select-none pt-0 text-primary">
-                                        {"•" if not it["ordered"] else str(ii + 1) + "."}
+                                        {"•"
+                                            if not it["ordered"]
+                                            else str(ii + 1) + "."}
                                     </span>
                                     <span className="min-w-0">
                                         <MDSpans text={it["text"] as str} />
@@ -172,7 +182,9 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                                 <MDLabel text={b["title"] as str} />
                             </summary>
                             <div className="pl-5 pr-5 pb-4">
-                                <MDBlocks blocks={b["blocks"] as list[dict[str, any]]} />
+                                <MDBlocks
+                                    blocks={b["blocks"] as list[dict[str, any]]}
+                                />
                             </div>
                         </details>
                     } else {
@@ -190,7 +202,9 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                     <Tabs key={str(bi)} defaultValue="t0" className="my-5">
                         <TabsList className="mb-1 flex-wrap">
                             {
-                                for (ti, tb) in enumerate(b["items"] as list[dict[str, any]]) {
+                                for (ti, tb) in enumerate(
+                                    b["items"] as list[dict[str, any]]
+                                ) {
                                     <TabsTrigger key={str(ti)} value={"t" + str(ti)}>
                                         <MDLabel text={tb["title"] as str} />
                                     </TabsTrigger>
@@ -198,9 +212,13 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                             }
                         </TabsList>
                         {
-                            for (ti, tb) in enumerate(b["items"] as list[dict[str, any]]) {
+                            for (ti, tb) in enumerate(
+                                b["items"] as list[dict[str, any]]
+                            ) {
                                 <TabsContent key={str(ti)} value={"t" + str(ti)}>
-                                    <MDBlocks blocks={tb["blocks"] as list[dict[str, any]]} />
+                                    <MDBlocks
+                                        blocks={tb["blocks"] as list[dict[str, any]]}
+                                    />
                                 </TabsContent>
                             }
                         }
@@ -216,7 +234,9 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                             <thead>
                                 <tr>
                                     {
-                                        for (hi, h) in enumerate(b["header"] as list[str]) {
+                                        for (hi, h) in enumerate(
+                                            b["header"] as list[str]
+                                        ) {
                                             <th
                                                 key={str(hi)}
                                                 className="border-b border-border pt-2 pb-2 pl-3 pr-3 text-left font-semibold"
@@ -227,7 +247,9 @@ impl MDBlocks(blocks: list[dict[str, any]]) -> JsxElement {
                             </thead>
                             <tbody>
                                 {
-                                    for (ri, row) in enumerate(b["rows"] as list[list[str]]) {
+                                    for (ri, row) in enumerate(
+                                        b["rows"] as list[list[str]]
+                                    ) {
                                         <tr key={str(ri)} className="align-top">
                                             {
                                                 for (ci, cell) in enumerate(row) {
@@ -327,7 +349,9 @@ impl _split_row(s: str) -> list[str] {
     return [c.strip() for c in t.split("|")];
 }
 
-impl _parse_blocks(lines: list[str], anchors: list[str] | None = None) -> list[dict[str, any]] {
+impl _parse_blocks(
+    lines: list[str], anchors: list[str] | None = None
+) -> list[dict[str, any]] {
     blocks: list[dict[str, any]] = [];
     seen_headings = 0;
     i = 0;
@@ -386,7 +410,9 @@ impl _parse_blocks(lines: list[str], anchors: list[str] | None = None) -> list[d
                 tt = lines[i].strip()[4:].strip().strip('"');
                 i = i + 1;
                 tbody: list[str] = [];
-                while i < n and (lines[i].strip() == "" or lines[i].startswith("    ")) {
+                while i < n
+                    and (lines[i].strip() == "" or lines[i].startswith("    "))
+                {
                     tbody.append(lines[i][4:] if lines[i].startswith("    ") else "");
                     i = i + 1;
                 }
@@ -455,7 +481,11 @@ impl _parse_blocks(lines: list[str], anchors: list[str] | None = None) -> list[d
                         ordered = True;
                         t = t[dot + 2:];
                     }
-                    items.append({"depth": indent // 2, "ordered": ordered, "text": t.strip()});
+                    items.append({
+                        "depth": indent // 2,
+                        "ordered": ordered,
+                        "text": t.strip(),
+                    });
                 } elif len(items) > 0 {
                     last = items[len(items) - 1];
                     last["text"] = (last["text"] as str) + " " + lines[i].strip();
@@ -606,7 +636,11 @@ impl _parse_inline(t: str) -> list[dict[str, any]] {
                         spans.append({"k": "t", "t": buf});
                         buf = "";
                     }
-                    spans.append({"k": "img", "alt": t[i + 2:lb_end], "src": t[lb_end + 2:pe]});
+                    spans.append({
+                        "k": "img",
+                        "alt": t[i + 2:lb_end],
+                        "src": t[lb_end + 2:pe],
+                    });
                     i = pe + 1;
                     continue;
                 }
@@ -621,7 +655,11 @@ impl _parse_inline(t: str) -> list[dict[str, any]] {
                         spans.append({"k": "t", "t": buf});
                         buf = "";
                     }
-                    spans.append({"k": "link", "t": t[i + 1:lb_end], "href": t[lb_end + 2:pe]});
+                    spans.append({
+                        "k": "link",
+                        "t": t[i + 1:lb_end],
+                        "href": t[lb_end + 2:pe],
+                    });
                     i = pe + 1;
                     continue;
                 }

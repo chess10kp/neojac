@@ -49,7 +49,9 @@ impl WasmGame -> JsxElement {
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
                     <Badge variant="outline" className="mb-4">LLVM Backend</Badge>
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
                             This experience is one Jac program becoming 6 distinct apps.
                         </h2>
                     <p className="mt-4 text-balance text-lg text-muted-foreground">
@@ -78,7 +80,10 @@ impl WasmGame -> JsxElement {
                                     na → wasm
                                 </span>
                         </div>
-                        <div className="relative w-full" style={{"aspectRatio": "960 / 600"}}>
+                        <div
+                            className="relative w-full"
+                            style={{"aspectRatio": "960 / 600"}}
+                        >
                             <canvas
                                 ref={canvasRef}
                                 width={960}
@@ -91,7 +96,10 @@ impl WasmGame -> JsxElement {
                                 className="pointer-events-none absolute left-4 top-3 font-mono text-sm text-white/80"
                                 style={{"textShadow": "0 1px 2px #000"}}
                             >
-                                    hp{" "}<b ref={hpRef} className="text-primary">100</b>{" · "}
+                                    hp{" "}<b
+                                    ref={hpRef}
+                                    className="text-primary"
+                                >100</b>{" · "}
                                     kills{" "}<b
                                     ref={scoreRef}
                                     className="text-primary"
@@ -99,7 +107,10 @@ impl WasmGame -> JsxElement {
                                     deaths{" "}<b
                                     ref={deathsRef}
                                     className="text-primary"
-                                >0</b>{" · "}<b ref={fpsRef} className="text-primary">0</b>{" "}
+                                >0</b>{" · "}<b
+                                    ref={fpsRef}
+                                    className="text-primary"
+                                >0</b>{" "}
                                     fps
                                 </div>
                             {
@@ -127,7 +138,10 @@ impl WasmGame -> JsxElement {
                                                     game/arena.jac
                                                 </span></p>
                                         </div>
-                                        <Button size="lg" onClick={launch}><HugeiconsIcon
+                                        <Button
+                                            size="lg"
+                                            onClick={launch}
+                                        ><HugeiconsIcon
                                                 icon={PlayIcon}
                                                 strokeWidth={2}
                                                 className="size-4"
@@ -146,7 +160,9 @@ impl WasmGame -> JsxElement {
                             move · mouse / arrows aim ·{" "}<b
                             className="text-foreground"
                         >Space</b>{" "}
-                            jump · left click fire ·{" "}<b className="text-foreground">Tab</b>{" "}
+                            jump · left click fire ·{" "}<b
+                            className="text-foreground"
+                        >Tab</b>{" "}
                             /{" "}<b className="text-foreground">Esc</b>{" "}
                             release
                         </p>

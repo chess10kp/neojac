@@ -1,9 +1,37 @@
-impl Harbor.open {
+impl Harbor.open(failure: any) {
     t: any = self.api;
-    self.renderer = new(t.WebGLRenderer, {"antialias": True, "alpha": False});
-    self.timer = self.renderer.getContext().getExtension(
-        "EXT_disjoint_timer_query_webgl2"
-    );
+    gpu: any = getattr(window.navigator, "gpu", None);
+    if not gpu {
+        raise RuntimeError("WebGPU is unavailable in this window.");
+    }
+    adapter: any = await gpu.requestAdapter();
+    if not adapter {
+        raise RuntimeError("The browser found no usable WebGPU adapter.");
+    }
+    timed: bool = adapter.features.has("timestamp-query");
+    device: any = await adapter.requestDevice({
+        "requiredFeatures": ["timestamp-query"] if timed else [],
+    });
+    self.graphics = renderer_info(adapter, device);
+    options: any = {
+        "antialias": True,
+        "alpha": False,
+        "device": device,
+        "trackTimestamp": timed,
+    };
+    self.renderer = new(t.Renderer, new(t.WebGPUBackend, options), options);
+    self.renderer.library = new(t.StandardNodeLibrary);
+    self.renderer.onDeviceLost = lambda (event: any) {
+        self.lost = True;
+        box: any = document.createElement("div");
+        box.id = "failure";
+        box.textContent = f"WebGPU device lost. Restart Greywake to reconnect.\n"
+            f"{event.message}";
+        failure(box.textContent);
+        document.getElementById("root").replaceChildren(box);
+    };
+    await self.renderer.`init();
+    self.renderer.info.autoReset = False;
     self.renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio));
     self.renderer.outputColorSpace = t.SRGBColorSpace;
     self.scene = new(t.Scene);

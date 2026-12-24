@@ -15,7 +15,8 @@ test "code blocks are the jac fences, in order" {
 test "runnable programs run and server or llm code is only checked" {
     assert block_mode("with entry { print(1); }") == "run";
     assert block_mode("node A {}") == "check";
-    assert block_mode("walker:pub w { can go with Root entry {} }\nwith entry {}") == "check";
+    assert block_mode("walker:pub w { can go with Root entry {} }\nwith entry {}")
+        == "check";
     assert block_mode("def f -> str by llm();\nwith entry { print(f()); }") == "check";
 }
 
@@ -58,9 +59,14 @@ test "generated code cannot read or write outside its work dir or reach the netw
     secret.close();
     escape = os.path.join(tempfile.gettempdir(), "ninjaclaw-escape-check.txt");
     try {
-        read = verify_block(0, 'with entry {\n    print(open("' + secret.name + '").read());\n}');
+        read = verify_block(
+            0, 'with entry {\n    print(open("' + secret.name + '").read());\n}'
+        );
         wrote = verify_block(
-            1, 'with entry {\n    open("' + escape + '", "w").write("x");\n    print("wrote");\n}'
+            1,
+            'with entry {\n    open("'
+                + escape
+                + '", "w").write("x");\n    print("wrote");\n}',
         );
         net = verify_block(
             2,

@@ -15,20 +15,25 @@ impl PhoneFrame(children: any = None) -> JsxElement {
             <div
                 className="pointer-events-none absolute -right-[13px] top-32 h-20 w-[3px] rounded-r bg-neutral-800"
             ></div>
-            <div className="relative h-[700px] overflow-hidden rounded-[2.4rem] bg-background">
-                {children}
-            </div>
+            <div
+                className="relative h-[700px] overflow-hidden rounded-[2.4rem] bg-background"
+            >{children}</div>
         </div>
     </div>;
 }
 
 impl MobileShowcase -> JsxElement {
-    return <section id="mobile" className="border-t border-border/60 pt-16 pb-16 sm:pt-24 sm:pb-24">
+    return <section
+        id="mobile"
+        className="border-t border-border/60 pt-16 pb-16 sm:pt-24 sm:pb-24"
+    >
         <div className="mx-auto max-w-7xl pl-4 pr-4 sm:pl-6 sm:pr-6 lg:pl-8 lg:pr-8">
             <Reveal>
                 <div className="mx-auto max-w-2xl text-center">
                     <Badge variant="outline" className="mb-4">mobUI</Badge>
-                    <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+                    <h2
+                        className="text-balance text-3xl font-bold tracking-tight sm:text-4xl"
+                    >
                             The phone on this page is the mobile app.
                         </h2>
                     <p className="mt-4 text-balance text-lg text-muted-foreground">
@@ -60,7 +65,9 @@ impl MobileShowcase -> JsxElement {
                         <h3 className="mt-8 text-xl font-semibold tracking-tight">
                                 One import. That is the whole embed.
                             </h3>
-                        <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+                        <p
+                            className="mt-3 text-base leading-relaxed text-muted-foreground"
+                        >
                                 The phone UI lives in{" "}<span
                                 className="font-mono"
                             >core/jacyac/native/</span>

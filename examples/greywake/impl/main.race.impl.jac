@@ -149,7 +149,9 @@ impl Helm.receive(room: Fleet, packet: Packet) {
         return;
     }
     if room.phase == "Countdown" {
-        self.show_race(f"Starting in {Math.ceil(-packet.tick / 60)} · WASD to steer");
+        self.show_race(
+            f"Starting in {Math.ceil(-packet.tick / 60)} · {self.prompt} to steer"
+        );
         return;
     }
     if not room.streams {
@@ -312,12 +314,12 @@ impl Helm.valid_crew(crew: any) -> bool {
     }
     for lane in crew {
         if not lane
-            or not isinstance(lane.index, int)
+            or not isinstance(getattr(lane, "index", None), int)
             or lane.index != Math.floor(lane.index)
             or lane.index < 0
             or lane.index > 3
-            or not self.valid_log(lane.inputs)
-            or not isinstance(lane.tick, int)
+            or not self.valid_log(getattr(lane, "inputs", None))
+            or not isinstance(getattr(lane, "tick", None), int)
             or lane.tick < 0
             or lane.tick > len(lane.inputs)
             or lane.tick != Math.floor(lane.tick)

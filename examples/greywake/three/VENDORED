@@ -1,2 +1,60 @@
-Three.js 0.180.0 from the npm package three. The two ES modules are the unmodified
-build/three.module.min.js and build/three.core.min.js distributed with this license.
+Three.js 0.180.0 from the npm package three, distributed under LICENSE.
+The module below selects the WebGPU backend and the scene features used here.
+To reproduce three.webgpu.min.js, start in this directory and run
+
+out="$PWD"
+tmp=$(mktemp -d)
+cd "$tmp"
+npm pack three@0.180.0
+tar -xzf three-0.180.0.tgz
+cd package
+npx --yes esbuild@0.25.12 --bundle --format=esm --minify --supported:template-literal=false --outfile="$out/three.webgpu.min.js" <<'MODULE'
+export {
+    AdditiveBlending,
+    AnimationClip,
+    AnimationMixer,
+    BackSide,
+    Bone,
+    Box3,
+    Box3Helper,
+    BoxGeometry,
+    BufferAttribute,
+    BufferGeometry,
+    Color,
+    ConeGeometry,
+    CylinderGeometry,
+    DirectionalLight,
+    DodecahedronGeometry,
+    DoubleSide,
+    Float32BufferAttribute,
+    FogExp2,
+    Group,
+    HemisphereLight,
+    InstancedMesh,
+    LineBasicMaterial,
+    LineSegments,
+    Mesh,
+    MeshBasicMaterial,
+    MeshStandardMaterial,
+    NumberKeyframeTrack,
+    Object3D,
+    PerspectiveCamera,
+    PlaneGeometry,
+    Raycaster,
+    RingGeometry,
+    SRGBColorSpace,
+    Scene,
+    Skeleton,
+    SkinnedMesh,
+    SphereGeometry,
+    TimestampQuery,
+    Uint16BufferAttribute,
+    Vector2,
+    Vector3
+} from "./src/Three.Core.js"
+export { default as Renderer } from "./src/renderers/common/Renderer.js"
+export { default as WebGPUBackend } from "./src/renderers/webgpu/WebGPUBackend.js"
+export { default as StandardNodeLibrary } from "./src/renderers/webgpu/nodes/StandardNodeLibrary.js"
+export { default as MeshBasicNodeMaterial } from "./src/materials/nodes/MeshBasicNodeMaterial.js"
+export { wgslFn, positionGeometry, positionWorld, cameraPosition, uniform, sRGBTransferEOTF } from "./src/nodes/TSL.js"
+MODULE

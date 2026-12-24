@@ -3,8 +3,8 @@ impl show(path: str = "", args: list[str] | None = None) {
     win = p.window;
     if p.app == "" {
         raise RuntimeError(
-            "show() shows an app's page in a window, and this program is no app's: `neojac build "
-            "<app>` builds an app's program",
+            "show() shows an app's page in a window, and this program is no app's: "
+            "`neojac build <app>` builds an app's program",
         );
     }
     if win is None {
@@ -15,7 +15,9 @@ impl show(path: str = "", args: list[str] | None = None) {
     }
     page = path if path != "" else win.page;
     if not page.startswith("/") {
-        raise ValueError(f"show() takes the path of a page, from /, and was given '{path}'");
+        raise ValueError(
+            f"show() takes the path of a page, from /, and was given '{path}'"
+        );
     }
     _shown.append(True);
     if server_host().serves_window() {

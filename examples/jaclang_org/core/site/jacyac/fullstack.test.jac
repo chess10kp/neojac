@@ -36,7 +36,9 @@ test "two users: signup, post, follow, and feed propagation" {
     assert not any(t["content"] == "hello world" for t in bob_feed_before);
 
     bob.activate();
-    follow = (await (root spawn follow_user(target_id=jid(alice_profile["profile"])))).reports[0];
+    follow = (
+        await (root spawn follow_user(target_id=jid(alice_profile["profile"])))
+    ).reports[0];
     assert follow["success"] == True;
 
     bob.activate();

@@ -3,11 +3,17 @@ impl DropdownMenu(**kwargs: any) -> JsxElement {
 }
 
 impl DropdownMenuPortal(**kwargs: any) -> JsxElement {
-    return <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...kwargs} />;
+    return <DropdownMenuPrimitive.Portal
+        data-slot="dropdown-menu-portal"
+        {...kwargs}
+    />;
 }
 
 impl DropdownMenuTrigger(**kwargs: any) -> JsxElement {
-    return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...kwargs} />;
+    return <DropdownMenuPrimitive.Trigger
+        data-slot="dropdown-menu-trigger"
+        {...kwargs}
+    />;
 }
 
 impl DropdownMenuContent(**kwargs: any) -> JsxElement {
@@ -60,7 +66,10 @@ impl DropdownMenuCheckboxItem(**kwargs: any) -> JsxElement {
 }
 
 impl DropdownMenuRadioGroup(**kwargs: any) -> JsxElement {
-    return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...kwargs} />;
+    return <DropdownMenuPrimitive.RadioGroup
+        data-slot="dropdown-menu-radio-group"
+        {...kwargs}
+    />;
 }
 
 impl DropdownMenuRadioItem(**kwargs: any) -> JsxElement {

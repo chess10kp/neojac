@@ -198,7 +198,9 @@ impl keeper -> tuple[dyn Store, dyn Codec] {
 impl unmade(r: Row, why: str) -> DataError {
     (s, _c) = keeper();
     what = "node" if r.kind == "n" else "edge";
-    return DataError(path=s.kept_as(), problem=f"holds a {r.type_name} {what}, {r.id}, {why}");
+    return DataError(
+        path=s.kept_as(), problem=f"holds a {r.type_name} {what}, {r.id}, {why}"
+    );
 }
 
 impl take_node(r: Row) -> Node {
@@ -513,7 +515,9 @@ impl graph_open(store: dyn Store, codec: dyn Codec, host: dyn Host) {
             said.append(f"holds {counted(gone)} {whose} this program no longer has");
         }
         for (name, count) in unfit.items() {
-            said.append(f"holds {count} {name} that no longer fit the type ({why[name]})");
+            said.append(
+                f"holds {count} {name} that no longer fit the type ({why[name]})"
+            );
         }
         raise DataError(path="", problem="; and ".join(said));
     }
@@ -910,14 +914,22 @@ impl sweep_kept -> int {
             (from_id, to_id) = ends[eid];
             w.gone.append(
                 Row(
-                    id=eid, kind="e", type_name="", data="", src=from_id, dst=to_id, version=version
+                    id=eid,
+                    kind="e",
+                    type_name="",
+                    data="",
+                    src=from_id,
+                    dst=to_id,
+                    version=version,
                 ),
             );
         }
     }
     for (nid, version) in nodes.items() {
         if nid not in reached {
-            w.gone.append(Row(id=nid, kind="n", type_name="", data="", version=version));
+            w.gone.append(
+                Row(id=nid, kind="n", type_name="", data="", version=version)
+            );
         }
     }
     if len(w.gone) == 0 {
@@ -1027,7 +1039,13 @@ impl write_changes {
         if _kept.get(nid) != text {
             kind = c.node_type(n);
             w.rows.append(
-                Row(id=nid, kind="n", type_name=kind, data=text, version=_versions.get(nid, 0))
+                Row(
+                    id=nid,
+                    kind="n",
+                    type_name=kind,
+                    data=text,
+                    version=_versions.get(nid, 0),
+                ),
             );
             fresh_nodes[nid] = n;
             note_shape(w, kind);
@@ -1071,7 +1089,9 @@ impl write_changes {
         );
     }
     for nid in doomed {
-        w.gone.append(Row(id=nid, kind="n", type_name="", data="", version=_versions[nid]));
+        w.gone.append(
+            Row(id=nid, kind="n", type_name="", data="", version=_versions[nid])
+        );
     }
     if len(_new_shared) > 0 {
         w.shared = _new_shared[0];
@@ -1079,7 +1099,9 @@ impl write_changes {
     for (name, shape) in _new_shapes.items() {
         w.shapes[name] = shape;
     }
-    if len(w.rows) + len(w.gone) + len(w.roots) + len(w.shapes) == 0 and w.shared == "" {
+    if len(w.rows) + len(w.gone) + len(w.roots) + len(w.shapes) == 0
+        and w.shared == ""
+    {
         return;
     }
     mark = s.write(w);
@@ -1137,7 +1159,10 @@ impl edge_changed(eid: str, seen_at: dict[str, dict[str, bool]]) -> bool {
         return True;
     }
     for end in _ends[eid] {
-        if end in _edges_at and eid in _edges_at[end] and eid not in held_here(end, seen_at) {
+        if end in _edges_at
+            and eid in _edges_at[end]
+            and eid not in held_here(end, seen_at)
+        {
             return True;
         }
     }

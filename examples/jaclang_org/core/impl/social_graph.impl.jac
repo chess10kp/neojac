@@ -3,7 +3,9 @@ impl mentions_ninjaclaw(text: str) -> bool {
 }
 
 impl strip_mention(text: str) -> str {
-    return re.sub(r"\s+", " ", re.sub(MENTION_RE, "", text, flags=re.IGNORECASE)).strip();
+    return re.sub(
+        r"\s+", " ", re.sub(MENTION_RE, "", text, flags=re.IGNORECASE)
+    ).strip();
 }
 
 impl everyones_roots -> list[Root] {
@@ -18,8 +20,8 @@ impl ninjaclaw_profile -> Profile {
     claw = root.shared ++> Profile(
         username=NINJACLAW,
         display_name="ninjaclaw",
-        bio="I answer Jac questions on JacYac. Mention @ninjaclaw or post in #help. Everything I "
-            "do is public at /jacyac/ninjaclaw.",
+        bio="I answer Jac questions on JacYac. Mention @ninjaclaw or post in #help. "
+            "Everything I do is public at /jacyac/ninjaclaw.",
         created_at=_now(),
     );
     grant(claw, level=AccessLevel.CONNECT);
@@ -42,9 +44,9 @@ impl help_channel(claw: Profile) -> Channel {
 }
 
 impl throttled(desk: NinjaclawDesk, asker: str) -> bool {
-    cutoff = (datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=1)).replace(
-        tzinfo=None
-    ).isoformat()
+    cutoff = (
+        datetime.datetime.now(datetime.UTC) - datetime.timedelta(hours=1)
+    ).replace(tzinfo=None).isoformat()
         + "Z";
     kept = [t for t in desk.recent_asks.get(asker, []) if t >= cutoff];
     if len(kept) >= ASKS_PER_HOUR {
@@ -70,13 +72,17 @@ impl live_tweets -> dict[str, Tweet] {
     return tweets;
 }
 
-impl desk_asks(desk: NinjaclawDesk, help: Channel, tweets: dict[str, Tweet]) -> list[AskInput] {
+impl desk_asks(
+    desk: NinjaclawDesk, help: Channel, tweets: dict[str, Tweet]
+) -> list[AskInput] {
     floor = scan_floor(desk);
     seen = dict(desk.recent_keys);
     newest = desk.seen_until;
     asks: list[AskInput] = [];
 
-    def consider(key: str, tweet: Tweet, author: str, text: str, created: str, source: str) {
+    def consider(
+        key: str, tweet: Tweet, author: str, text: str, created: str, source: str
+    ) {
         if key in seen or created < floor or author == NINJACLAW {
             return;
         }
@@ -105,7 +111,12 @@ impl desk_asks(desk: NinjaclawDesk, help: Channel, tweets: dict[str, Tweet]) -> 
         in_help = tid in help_posts;
         if in_help or mentions_ninjaclaw(t.content) {
             consider(
-                tid, t, t.author_username, t.content, t.created_at, "help" if in_help else "mention"
+                tid,
+                t,
+                t.author_username,
+                t.content,
+                t.created_at,
+                "help" if in_help else "mention",
             );
         }
         for (n, c) in enumerate(t.comments) {
@@ -178,7 +189,11 @@ impl ninjaclaw_desk_tick {
         kept = set(await ninjaclaw_retained(job_ids=list(desk.asked)));
         desk.asked = {k: v for (k, v) in desk.asked.items() if k in kept};
     }
-    gone = [job_id for (job_id, tweet_id) in desk.asked.items() if tweet_id not in tweets];
+    gone = [
+        job_id
+        for (job_id, tweet_id) in desk.asked.items()
+        if tweet_id not in tweets
+    ];
     if gone {
         await ninjaclaw_forget(job_ids=gone);
         desk.asked = {k: v for (k, v) in desk.asked.items() if k not in gone};
@@ -240,7 +255,9 @@ impl clean_website(raw: str) -> FieldCheck {
 impl clean_text(raw: str, limit: int, label: str) -> FieldCheck {
     v = raw.strip();
     if len(v) > limit {
-        return FieldCheck(ok=False, error=f"{label} must be {limit} characters or fewer");
+        return FieldCheck(
+            ok=False, error=f"{label} must be {limit} characters or fewer"
+        );
     }
     return FieldCheck(value=v);
 }
@@ -410,7 +427,9 @@ impl get_channels.gather with Channel entry {
 }
 
 impl get_channels.deliver with Root exit {
-    self.results.sort(key=lambda (c: ChannelBundle) { c.channel.created_at }, reverse=True);
+    self.results.sort(
+        key=lambda (c: ChannelBundle) { c.channel.created_at }, reverse=True
+    );
     report self.results;
 }
 
@@ -526,7 +545,11 @@ impl add_comment.act with Tweet entry {
             report Commented(denied=denied);
             disengage;
         }
-        comment = {"username": self.actor, "content": self.content, "created_at": _now()};
+        comment = {
+            "username": self.actor,
+            "content": self.content,
+            "created_at": _now(),
+        };
         here.comments = here.comments + [comment];
         report Commented(comment=comment);
         disengage;

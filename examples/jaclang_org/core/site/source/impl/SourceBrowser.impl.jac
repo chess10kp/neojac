@@ -101,7 +101,9 @@ impl SourceBrowser(className: str = "", initial_path: str = "web.jac") -> JsxEle
     return <div
         className={"code-window flex h-full flex-col overflow-hidden rounded-xl text-left " + className}
     >
-        <div className="code-titlebar flex shrink-0 items-center gap-2 pl-4 pr-4 pt-2.5 pb-2.5">
+        <div
+            className="code-titlebar flex shrink-0 items-center gap-2 pl-4 pr-4 pt-2.5 pb-2.5"
+        >
             <span className="size-2.5 rounded-full bg-white/15"></span>
             <span className="size-2.5 rounded-full bg-white/15"></span>
             <span className="size-2.5 rounded-full bg-white/15"></span>
@@ -116,12 +118,16 @@ impl SourceBrowser(className: str = "", initial_path: str = "web.jac") -> JsxEle
                     </a></span>
             <span
                 className="ml-auto flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-emerald-400"
-            ><span className="size-1.5 animate-pulse rounded-full bg-emerald-400"></span>
+            ><span
+                    className="size-1.5 animate-pulse rounded-full bg-emerald-400"
+                ></span>
                     live source
                 </span>
         </div>
         <div className="flex min-h-0 flex-1">
-            <aside className="w-44 shrink-0 overflow-y-auto border-r border-white/5 pt-2 pb-2">
+            <aside
+                className="w-44 shrink-0 overflow-y-auto border-r border-white/5 pt-2 pb-2"
+            >
                 {
                     for (ri, row) in enumerate(rows) {
                         if is_visible(row) {
@@ -174,10 +180,12 @@ impl SourceBrowser(className: str = "", initial_path: str = "web.jac") -> JsxEle
                 >
                     {
                         if view {
-                            <span className="truncate font-mono text-[11px] text-white/60">
-                                {(view.path as str).replace("/", " / ")}
-                            </span>
-                            <span className="ml-auto shrink-0 font-mono text-[10px] text-white/30">
+                            <span
+                                className="truncate font-mono text-[11px] text-white/60"
+                            >{(view.path as str).replace("/", " / ")}</span>
+                            <span
+                                className="ml-auto shrink-0 font-mono text-[10px] text-white/30"
+                            >
                                 {str(view.lines)}
                                 {" lines · "}
                                 {f"{(view.size_bytes as float) / 1024:.1f}"}

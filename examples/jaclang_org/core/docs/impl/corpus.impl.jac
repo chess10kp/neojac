@@ -47,7 +47,9 @@ impl bundle_from(ddir: Path) -> DocBundle {
         bundle.nav[np.page] = NavEntry(
             page=np.page, title=np.title, order=np.order, section=np.section
         );
-        digest.update("\x00".join([np.page, np.title] + np.section + ["\x01"]).encode("utf-8"));
+        digest.update(
+            "\x00".join([np.page, np.title] + np.section + ["\x01"]).encode("utf-8")
+        );
     }
     bundle.fingerprint = digest.hexdigest();
     return bundle;

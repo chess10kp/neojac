@@ -12,9 +12,15 @@ impl promote_config -> PromoteConfig {
 }
 
 impl eligible(
-    candidates: list[PromoteCandidate], version: str, config: PromoteConfig, now: datetime
+    candidates: list[PromoteCandidate],
+    version: str,
+    config: PromoteConfig,
+    now: datetime,
 ) -> PromoteCandidate | None {
-    cutoff = (now - timedelta(days=config.min_age_days)).replace(tzinfo=None).isoformat() + "Z";
+    cutoff = (now - timedelta(days=config.min_age_days)).replace(
+        tzinfo=None
+    ).isoformat()
+        + "Z";
     best: PromoteCandidate | None = None;
     for c in candidates {
         if c.status != "published" or c.pr_state or c.verified_version != version {
@@ -66,7 +72,9 @@ impl nav_with_page(nav: dict[str, any], page: str, title: str) -> dict[str, any]
     return out;
 }
 
-impl github(method: str, path: str, token: str, payload: dict[str, any] | None = None) -> any {
+impl github(
+    method: str, path: str, token: str, payload: dict[str, any] | None = None
+) -> any {
     data = json.dumps(payload).encode("utf-8") if payload is not None else None;
     req = urllib.request.Request(
         API + path,
@@ -100,12 +108,19 @@ impl github(method: str, path: str, token: str, payload: dict[str, any] | None =
     return json.loads(raw.decode("utf-8")) if raw else {};
 }
 
-impl open_docs_pr(c: PromoteCandidate, config: PromoteConfig, http: Callable) -> PrResult {
+impl open_docs_pr(
+    c: PromoteCandidate, config: PromoteConfig, http: Callable
+) -> PrResult {
     page = "tutorials/jacyac/" + c.slug + ".md";
     if config.dry_run {
         return PrResult(
             state="dry-run",
-            note="would open a docs PR adding " + DOCS_ROOT + "/" + page + " for " + c.slug,
+            note="would open a docs PR adding "
+                + DOCS_ROOT
+                + "/"
+                + page
+                + " for "
+                + c.slug,
         );
     }
     head_repo = config.fork or config.upstream;
@@ -113,7 +128,12 @@ impl open_docs_pr(c: PromoteCandidate, config: PromoteConfig, http: Callable) ->
     branch = "ninjaclaw/" + c.slug;
     existing: any = http(
         "GET",
-        "/repos/" + config.upstream + "/pulls?state=open&head=" + head_owner + ":" + branch,
+        "/repos/"
+            + config.upstream
+            + "/pulls?state=open&head="
+            + head_owner
+            + ":"
+            + branch,
         config.token,
         None,
     );
@@ -134,7 +154,10 @@ impl open_docs_pr(c: PromoteCandidate, config: PromoteConfig, http: Callable) ->
         );
     }
     base_ref = http(
-        "GET", "/repos/" + config.upstream + "/git/ref/heads/" + config.base, config.token, None
+        "GET",
+        "/repos/" + config.upstream + "/git/ref/heads/" + config.base,
+        config.token,
+        None,
     );
     base_sha = str(base_ref["object"]["sha"]);
     try {
@@ -190,12 +213,13 @@ impl open_docs_pr(c: PromoteCandidate, config: PromoteConfig, http: Callable) ->
             "head": head_owner + ":" + branch,
             "base": config.base,
             "body": (
-                "ninjaclaw wrote this tutorial on JacYac when no existing page answered a "
-                "question, and it has since answered "
+                "ninjaclaw wrote this tutorial on JacYac when no existing page "
+                "answered a question, and it has since answered "
                 + str(c.askers)
                 + " people. Every example was compiled and run on jac "
                 + c.verified_version
-                + " before it was published.\n\nSource: https://jaclang.org/jacyac/tutorials/"
+                + " before it was published.\n\n"
+                    "Source: https://jaclang.org/jacyac/tutorials/"
                 + c.slug
             ),
         },
@@ -219,7 +243,9 @@ impl promote_ready(config: PromoteConfig) -> bool {
 }
 
 impl pr_state(number: int, config: PromoteConfig, http: Callable) -> str {
-    pr = http("GET", "/repos/" + config.upstream + "/pulls/" + str(number), config.token, None);
+    pr = http(
+        "GET", "/repos/" + config.upstream + "/pulls/" + str(number), config.token, None
+    );
     if pr.get("merged") {
         return "merged";
     }

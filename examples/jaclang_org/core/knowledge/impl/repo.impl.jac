@@ -1,7 +1,9 @@
 impl knowledge_dir -> Path {
     configured = os.environ.get(DIR_ENV, "").strip();
     base = (
-        Path(configured) if configured else Path(os.getcwd()) / ".jac" / "data" / "knowledge"
+        Path(configured)
+            if configured
+            else Path(os.getcwd()) / ".jac" / "data" / "knowledge"
     ).resolve();
     base.mkdir(parents=True, exist_ok=True);
     return base;
@@ -19,7 +21,9 @@ impl repo_url -> str {
     return os.environ.get(REPO_URL_ENV, "").strip() or DEFAULT_REPO_URL;
 }
 
-impl git(args: list[str], cwd: Path | None = None, extra_env: dict[str, str] | None = None) -> str {
+impl git(
+    args: list[str], cwd: Path | None = None, extra_env: dict[str, str] | None = None
+) -> str {
     env: dict[str, str] = {k: os.environ[k] for k in os.environ.keys()};
     env["GIT_TERMINAL_PROMPT"] = "0";
     env["GIT_ADVICE"] = "0";

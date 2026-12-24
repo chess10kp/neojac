@@ -31,22 +31,34 @@ impl Sidebar(
                 variant="ghost"
                 className={cn(nav_base, "text-primary bg-primary/10" if activeTab == "explore" else "text-foreground")}
                 onClick={lambda { onNavigate("explore") }}
-            ><Compass size={24} /><span className="hidden xl:inline">Explore</span></Button>
+            >
+                <Compass size={24} />
+                <span className="hidden xl:inline">Explore</span>
+            </Button>
             <Button
                 variant="ghost"
                 className={cn(nav_base, "text-primary bg-primary/10" if activeTab == "channels" else "text-foreground")}
                 onClick={lambda { onNavigate("channels") }}
-            ><Hash size={24} /><span className="hidden xl:inline">Channels</span></Button>
+            >
+                <Hash size={24} />
+                <span className="hidden xl:inline">Channels</span>
+            </Button>
             <Button
                 variant="ghost"
                 className={cn(nav_base, "text-primary bg-primary/10" if activeTab == "tutorials" else "text-foreground")}
                 onClick={lambda { onNavigate("tutorials") }}
-            ><BookOpen size={24} /><span className="hidden xl:inline">Tutorials</span></Button>
+            >
+                <BookOpen size={24} />
+                <span className="hidden xl:inline">Tutorials</span>
+            </Button>
             <Button
                 variant="ghost"
                 className={cn(nav_base, "text-primary bg-primary/10" if activeTab == "ninjaclaw" else "text-foreground")}
                 onClick={lambda { onNavigate("ninjaclaw") }}
-            ><Bot size={24} /><span className="hidden xl:inline">ninjaclaw</span></Button>
+            >
+                <Bot size={24} />
+                <span className="hidden xl:inline">ninjaclaw</span>
+            </Button>
             <Button
                 variant="ghost"
                 className={cn(nav_base, "relative text-primary bg-primary/10" if activeTab == "profile" else "relative text-foreground")}
@@ -77,13 +89,16 @@ impl Sidebar(
                             className="h-auto w-full justify-start gap-2 rounded-full p-2"
                         >
                             <Avatar className="size-9 shrink-0">
-                                <AvatarImage src={profileAvatar} alt={profileUsername} />
+                                <AvatarImage
+                                    src={profileAvatar}
+                                    alt={profileUsername}
+                                />
                                 <AvatarFallback>{initial}</AvatarFallback>
                             </Avatar>
                             <div className="hidden min-w-0 flex-1 text-left xl:block">
-                                <div className="truncate text-sm font-semibold text-foreground">
-                                    {displayUsername}
-                                </div>
+                                <div
+                                    className="truncate text-sm font-semibold text-foreground"
+                                >{displayUsername}</div>
                                 <div className="truncate text-xs text-muted-foreground">
                                     {"@" + handle_of(profileUsername)}
                                 </div>

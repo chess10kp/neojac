@@ -12,5 +12,22 @@ canvas:active {cursor:grabbing}
 #regatta [hidden] {display:none}
 #regatta div:not([hidden]) {display:flex;gap:4px;flex-wrap:wrap;justify-content:end}
 #race-name {font-family:monospace;cursor:text;user-select:all}
-@media(max-width:600px){#regatta {top:auto;bottom:52px}}
+@media(max-width:600px){#root:not(.handheld) #regatta {top:auto;bottom:52px}}
 #regatta #race-address {width:172px;cursor:text}
+#helm {display:none}
+#root.handheld {--edge:clamp(12px,3vmin,26px);--size:clamp(48px,11vmin,66px)}
+.handheld #helm {display:block}
+.handheld #helm div:not([hidden]) {position:absolute;display:flex;gap:9px}
+.handheld #helm button {display:grid;place-items:center;color:#fff4dc;background:#081b29d9;border:1px solid #fff4dc66;border-radius:50%;height:var(--size);width:var(--size);font:500 28px system-ui;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 2px 8px #02132229}
+.handheld #helm button:active {background:#ffab57;color:#112132}
+.handheld #throttle {right:max(var(--edge),env(safe-area-inset-right));bottom:max(var(--edge),env(safe-area-inset-bottom));flex-direction:column}
+.handheld #steering {left:max(var(--edge),env(safe-area-inset-left));bottom:max(var(--edge),env(safe-area-inset-bottom))}
+.handheld #helm-tools {top:max(10px,env(safe-area-inset-top));left:max(var(--edge),env(safe-area-inset-left))}
+.handheld #helm-tools button {width:44px;height:44px;font-size:23px}
+.handheld #helm #helm-play {border-radius:22px;width:68px;font-size:14px;font-weight:600}
+.handheld #regatta {top:max(12px,env(safe-area-inset-top));right:max(var(--edge),env(safe-area-inset-right));max-width:calc(100% - 165px)}
+.handheld #regatta input {max-width:100%;box-sizing:border-box;font-size:16px}
+.handheld #course {bottom:var(--edge);font-size:12px;max-width:calc(100% - 340px)}
+@media (max-width:600px) {
+.handheld #course {bottom:calc(max(12px,env(safe-area-inset-bottom)) + 122px);max-width:84%}
+}

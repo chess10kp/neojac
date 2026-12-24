@@ -140,11 +140,15 @@ impl WebGLHost.rlSetLineWidth(w: float) {
 }
 
 impl _m_ident -> list[float] {
-    return [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    return [
+        1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+    ];
 }
 
 impl _m_mul(a: list[float], b: list[float]) -> list[float] {
-    c = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    c = [
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ];
     col = 0;
     while col < 4 {
         row = 0;
@@ -203,7 +207,9 @@ impl _m_rotate(ang: float, x: float, y: float, z: float) -> list[float] {
     ];
 }
 
-impl _m_frustum(l: float, r: float, b: float, t: float, n: float, f: float) -> list[float] {
+impl _m_frustum(
+    l: float, r: float, b: float, t: float, n: float, f: float
+) -> list[float] {
     return [
         2.0 * n / (r - l),
         0.0,
@@ -224,7 +230,9 @@ impl _m_frustum(l: float, r: float, b: float, t: float, n: float, f: float) -> l
     ];
 }
 
-impl _m_ortho(l: float, r: float, b: float, t: float, n: float, f: float) -> list[float] {
+impl _m_ortho(
+    l: float, r: float, b: float, t: float, n: float, f: float
+) -> list[float] {
     return [
         2.0 / (r - l),
         0.0,
@@ -290,9 +298,10 @@ impl _compile_shader(gl: any, kind: int, source: str) -> any {
 
 impl _init_gl(sh: WebGLHost) {
     gl = sh.gl;
-    vs = "attribute vec3 aPos; attribute vec4 aCol; uniform mat4 uMVP; varying vec4 vCol; void "
-        "main(){ gl_Position = uMVP * vec4(aPos,1.0); vCol = aCol; }";
-    fs = "precision mediump float; varying vec4 vCol; void main(){ gl_FragColor = vCol; }";
+    vs = "attribute vec3 aPos; attribute vec4 aCol; uniform mat4 uMVP; varying vec4 "
+        "vCol; void main(){ gl_Position = uMVP * vec4(aPos,1.0); vCol = aCol; }";
+    fs = "precision mediump float; varying vec4 vCol; void main(){ gl_FragColor = "
+        "vCol; }";
     vsh = _compile_shader(gl, gl.VERTEX_SHADER, vs);
     fsh: any = None;
     try {

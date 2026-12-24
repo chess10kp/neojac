@@ -11,8 +11,8 @@ impl kept -> dyn Files {
     if len(_files) == 0 {
         if not keeps() {
             raise RuntimeError(
-                "this program keeps no files: an app with no `entry` does. It reads the Files it "
-                "made, and the ones an app it called sent it",
+                "this program keeps no files: an app with no `entry` does. It reads "
+                "the Files it made, and the ones an app it called sent it",
             );
         }
         f: dyn Files = bound("files");
@@ -47,7 +47,8 @@ impl ctype_of(t: str) -> str {
     }
     if re.fullmatch(CTYPE_FORM, said) is None {
         raise FileError(
-            detail=f"'{t}' is no content type: one is two names with a '/' between, as image/png is"
+            detail=f"'{t}' is no content type: one is two names with a '/' between, as "
+                f"image/png is",
         );
     }
     return said;
@@ -154,8 +155,9 @@ impl settle(f: File) {
         }
         if not keeps() {
             raise RuntimeError(
-                "a File this program made is kept by the app it is given to: this program keeps no "
-                "files, so it has nowhere to keep one for what reads it later",
+                "a File this program made is kept by the app it is given to: this "
+                "program keeps no files, so it has nowhere to keep one for what reads "
+                "it later",
             );
         }
         keep(f.id, data, f.ctype);
@@ -220,8 +222,8 @@ impl File.url -> str {
         settle(self);
     } elif held_bytes(self) is not None {
         raise RuntimeError(
-            "a File this program made has no address until an app keeps it: it is read here, or "
-            "given to an app's endpoint",
+            "a File this program made has no address until an app keeps it: it is read "
+            "here, or given to an app's endpoint",
         );
     }
     return "/__jac/files/" + self.id;
@@ -278,7 +280,8 @@ impl keep(id: str, data: bytes | Iterator[bytes], ctype: str) -> Kept {
 }
 
 impl accepts(f: Callable, most: int, kinds: list[str] = []) {
-    comptime assert most > 0, "@accepts takes the most bytes a File may have, at least one";
+    comptime assert most
+        > 0, "@accepts takes the most bytes a File may have, at least one";
     note(f, "accepts", (most, kinds));
 }
 
@@ -291,7 +294,9 @@ impl accepted(module: str, name: str) -> Accepted | None {
     if len(_accepted_read) == 0 {
         _accepted_read.append(True);
         comptime for n in noted("accepts") {
-            _accepted[n.module + "." + n.name] = Accepted(most=n.value[0], kinds=n.value[1]);
+            _accepted[n.module + "." + n.name] = Accepted(
+                most=n.value[0], kinds=n.value[1]
+            );
         }
     }
     key = module + "." + name;
@@ -303,7 +308,9 @@ impl accepted(module: str, name: str) -> Accepted | None {
 
 impl fits(a: Accepted, size: int, ctype: str) {
     if size > a.most {
-        raise FileError(detail=f"a file of {size} bytes is more than the {a.most} it takes");
+        raise FileError(
+            detail=f"a file of {size} bytes is more than the {a.most} it takes"
+        );
     }
     if len(a.kinds) > 0 and ctype not in a.kinds {
         raise FileError(
@@ -325,7 +332,9 @@ impl arrive[T](v: T, module: str, name: str) {
         each_held[T, File](
             v,
             lambda (f: File) {
-                k = kept().stat(f.id) if re.fullmatch(ID_FORM, f.id) is not None else None;
+                k = kept().stat(f.id)
+                    if re.fullmatch(ID_FORM, f.id) is not None
+                    else None;
                 if k is None or not k.whole {
                     raise CodecError(detail="a File that names no kept file");
                 }
@@ -426,7 +435,9 @@ impl send_file(r: Request, k: Kept) -> Response {
         part = ranged(said, k.size);
         if part is None {
             headers["Content-Range"] = f"bytes */{k.size}";
-            return Response(status=416, ctype="text/plain", body=b"no such range", headers=headers);
+            return Response(
+                status=416, ctype="text/plain", body=b"no such range", headers=headers
+            );
         }
         (start, count) = part;
         headers["Content-Range"] = f"bytes {start}-{start + count - 1}/{k.size}";
@@ -460,7 +471,9 @@ impl pieces_of(id: str, start: int, count: int) -> Iterator[bytes] {
 }
 
 impl files_route(
-    r: Request, admits: Callable[[str, str], Response | None], often: Callable[[str, str], int]
+    r: Request,
+    admits: Callable[[str, str], Response | None],
+    often: Callable[[str, str], int],
 ) -> Response {
     rest = r.path.removeprefix("/__jac/files").strip("/");
     parts = rest.split("/") if rest != "" else [];
@@ -475,7 +488,10 @@ impl files_route(
             }
             return send_file(r, k);
         }
-        if r.method != "POST" or len(parts) > 2 or (len(parts) == 2 and parts[1] != "done") {
+        if r.method != "POST"
+            or len(parts) > 2
+            or (len(parts) == 2 and parts[1] != "done")
+        {
             return json_fail(404, "failed", "no such endpoint");
         }
         target = urllib.parse.unquote(asked(r.query, "for")).split("/");
@@ -486,7 +502,8 @@ impl files_route(
             return json_fail(
                 400,
                 "rejected",
-                "a file is sent for an endpoint that takes one: `for=<space>/<module>/<name>`",
+                "a file is sent for an endpoint that takes one: "
+                "`for=<space>/<module>/<name>`",
             );
         }
         refused = admits(module, name);
@@ -511,7 +528,9 @@ impl files_route(
 
 impl begin_file(r: Request, a: Accepted, seconds: int) -> Response {
     if seconds > 0 {
-        failed = json_fail(429, "rejected", f"sent too often: try again in {seconds} seconds");
+        failed = json_fail(
+            429, "rejected", f"sent too often: try again in {seconds} seconds"
+        );
         failed.headers = {"Retry-After": str(seconds)};
         return failed;
     }
@@ -553,7 +572,8 @@ impl take_piece(r: Request, k: Kept, a: Accepted) -> Response {
         return json_fail(
             400,
             "rejected",
-            f"a piece goes at a multiple of {step} bytes: one with fewer is the file's last",
+            f"a piece goes at a multiple of {step} bytes: one with fewer is the file's "
+            f"last",
         );
     }
     if len(r.body) == 0 {

@@ -20,11 +20,16 @@ impl EmptyMedia(**kwargs: any) -> JsxElement {
     attrs: dict[str, any] = {**kwargs};
     variant = kwargs.get("variant") or "default";
     computedClass = cn(
-        _emptyMediaVariants.call(None, {"variant": variant, "className": kwargs.get("className")})
+        _emptyMediaVariants.call(
+            None, {"variant": variant, "className": kwargs.get("className")}
+        ),
     );
-    return <div {...attrs} data-slot="empty-icon" data-variant={variant} className={computedClass}>
-        {kwargs.get("children")}
-    </div>;
+    return <div
+        {...attrs}
+        data-slot="empty-icon"
+        data-variant={variant}
+        className={computedClass}
+    >{kwargs.get("children")}</div>;
 }
 
 impl EmptyTitle(**kwargs: any) -> JsxElement {
