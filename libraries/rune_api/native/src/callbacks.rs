@@ -11,6 +11,18 @@ pub fn accordion_item_on_toggle_tx(b: AccordionItem, f: impl Fn() -> i64 + 'stat
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn alert_dialog_on_close(b: AlertDialog, f: impl Fn() -> i64 + 'static) -> AlertDialog {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn alert_dialog_on_close_tx(b: AlertDialog, f: impl Fn() -> i64 + 'static) -> AlertDialog {
+    b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn alert_dialog_on_key(b: AlertDialog, f: impl Fn(KeyEvent) -> i64 + 'static) -> AlertDialog {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
 pub fn bar_chart_on_hover(b: BarChart, f: impl Fn(Option<usize>) -> i64 + 'static) -> BarChart {
     b.on_hover(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
@@ -203,6 +215,14 @@ pub fn dialog_on_key(b: Dialog, f: impl Fn(KeyEvent) -> i64 + 'static) -> Dialog
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn disclosure_on_toggle(b: Disclosure, f: impl Fn() -> i64 + 'static) -> Disclosure {
+    b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn disclosure_on_toggle_tx(b: Disclosure, f: impl Fn() -> i64 + 'static) -> Disclosure {
+    b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
 pub fn drawer_on_close(b: Drawer, f: impl Fn() -> i64 + 'static) -> Drawer {
     b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
 }
@@ -255,6 +275,10 @@ pub fn find_bar_on_step(b: FindBar, f: impl Fn(bool) -> i64 + 'static) -> FindBa
     b.on_step(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn headless_diff_on_action(b: HeadlessDiff, f: impl Fn(DiffKeyAction) -> i64 + 'static) -> HeadlessDiff {
+    b.on_action(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn hover_card_on_escape(b: HoverCard, f: impl Fn() -> i64 + 'static) -> HoverCard {
     b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -281,6 +305,46 @@ pub fn line_chart_on_hover(b: LineChart, f: impl Fn(Option<usize>) -> i64 + 'sta
 
 pub fn list_item_on_select(b: ListItem, f: impl Fn() -> i64 + 'static) -> ListItem {
     b.on_select(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn listbox_on_active(b: Listbox, f: impl Fn(usize) -> i64 + 'static) -> Listbox {
+    b.on_active(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn listbox_on_active_id(b: Listbox, f: impl Fn(String) -> i64 + 'static) -> Listbox {
+    b.on_active_id(move |app: &mut App, a0| { deliver(app, None, || f(a0.to_string())); })
+}
+
+pub fn listbox_on_active_id_tx(b: Listbox, f: impl Fn(String) -> i64 + 'static) -> Listbox {
+    b.on_active_id_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn listbox_on_active_tx(b: Listbox, f: impl Fn(usize) -> i64 + 'static) -> Listbox {
+    b.on_active_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn listbox_on_choose(b: Listbox, f: impl Fn(usize, String) -> i64 + 'static) -> Listbox {
+    b.on_choose(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn listbox_on_choose_tx(b: Listbox, f: impl Fn(usize, String) -> i64 + 'static) -> Listbox {
+    b.on_choose_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn listbox_on_escape(b: Listbox, f: impl Fn() -> i64 + 'static) -> Listbox {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn markdown_slots_on_link(b: MarkdownSlots, f: impl Fn(String) -> i64 + 'static) -> MarkdownSlots {
+    b.on_link(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn markdown_slots_on_link_secondary(b: MarkdownSlots, f: impl Fn(String, PointerPress) -> i64 + 'static) -> MarkdownSlots {
+    b.on_link_secondary(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn markdown_slots_on_task_toggle(b: MarkdownSlots, f: impl Fn(usize, MarkdownTaskState) -> i64 + 'static) -> MarkdownSlots {
+    b.on_task_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
 }
 
 pub fn menu_on_close(b: Menu, f: impl Fn() -> i64 + 'static) -> Menu {
@@ -432,6 +496,170 @@ pub fn range_slider_on_change_tx(b: RangeSlider, f: impl Fn(RangeHandle, f32, bo
     b.on_change_tx(move |app: &mut App, a0, a1, a2, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1, a2)); })
 }
 
+pub fn rune_kit_checkbox_on_toggle(b: RuneKitCheckbox, f: impl Fn() -> i64 + 'static) -> RuneKitCheckbox {
+    b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_checkbox_on_toggle_tx(b: RuneKitCheckbox, f: impl Fn() -> i64 + 'static) -> RuneKitCheckbox {
+    b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_color_picker_on_alpha_cancel(b: RuneKitColorPicker, f: impl Fn(f32) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_alpha_cancel(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_color_picker_on_alpha_change(b: RuneKitColorPicker, f: impl Fn(f32) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_alpha_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_color_picker_on_alpha_commit(b: RuneKitColorPicker, f: impl Fn(f32) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_alpha_commit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_color_picker_on_cancel(b: RuneKitColorPicker, f: impl Fn(Hsv) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_cancel(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_color_picker_on_change(b: RuneKitColorPicker, f: impl Fn(Hsv) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_color_picker_on_commit(b: RuneKitColorPicker, f: impl Fn(Hsv) -> i64 + 'static) -> RuneKitColorPicker {
+    b.on_commit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_change(b: RuneKitDateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> RuneKitDateField {
+    b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_change_tx(b: RuneKitDateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> RuneKitDateField {
+    b.on_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_commit(b: RuneKitDateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> RuneKitDateField {
+    b.on_commit(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_commit_tx(b: RuneKitDateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> RuneKitDateField {
+    b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_focus_change(b: RuneKitDateField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitDateField {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_field_on_key(b: RuneKitDateField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitDateField {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_date_field_on_paste_rejected(b: RuneKitDateField, f: impl Fn(String) -> i64 + 'static) -> RuneKitDateField {
+    b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_date_picker_on_escape(b: RuneKitDatePicker, f: impl Fn() -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_date_picker_on_range_anchor(b: RuneKitDatePicker, f: impl Fn(DateValue) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_range_anchor(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_picker_on_range_anchor_tx(b: RuneKitDatePicker, f: impl Fn(DateValue) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_range_anchor_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_picker_on_range_cancel(b: RuneKitDatePicker, f: impl Fn() -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_range_cancel(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_date_picker_on_select(b: RuneKitDatePicker, f: impl Fn(DateValue) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_select(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_picker_on_select_range(b: RuneKitDatePicker, f: impl Fn(DateRange) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_select_range(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_picker_on_select_range_tx(b: RuneKitDatePicker, f: impl Fn(DateRange) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_select_range_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_picker_on_select_tx(b: RuneKitDatePicker, f: impl Fn(DateValue) -> i64 + 'static) -> RuneKitDatePicker {
+    b.on_select_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_change(b: RuneKitDateTimeField, f: impl Fn(Option<DateTimeValue>) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_change_tx(b: RuneKitDateTimeField, f: impl Fn(Option<DateTimeValue>) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_commit(b: RuneKitDateTimeField, f: impl Fn(Option<DateTimeValue>) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_commit(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_commit_tx(b: RuneKitDateTimeField, f: impl Fn(Option<DateTimeValue>) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_date_picker_toggle(b: RuneKitDateTimeField, f: impl Fn() -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_date_picker_toggle(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_date_time_field_on_focus_change(b: RuneKitDateTimeField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_date_time_field_on_key(b: RuneKitDateTimeField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_date_time_field_on_paste_rejected(b: RuneKitDateTimeField, f: impl Fn(String) -> i64 + 'static) -> RuneKitDateTimeField {
+    b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_dialog_on_close(b: RuneKitDialog, f: impl Fn() -> i64 + 'static) -> RuneKitDialog {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_dialog_on_close_tx(b: RuneKitDialog, f: impl Fn() -> i64 + 'static) -> RuneKitDialog {
+    b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_dialog_on_key(b: RuneKitDialog, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitDialog {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_hover_card_on_escape(b: RuneKitHoverCard, f: impl Fn() -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_hover_card_on_hover(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_hover(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_hover_card_on_hover_tx(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_hover_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_hover_card_on_trigger_focus(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_trigger_focus(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_hover_card_on_trigger_focus_tx(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_trigger_focus_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_hover_card_on_trigger_hover(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_trigger_hover(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_hover_card_on_trigger_hover_tx(b: RuneKitHoverCard, f: impl Fn(bool) -> i64 + 'static) -> RuneKitHoverCard {
+    b.on_trigger_hover_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn rune_kit_menu_item_on_hover(b: RuneKitMenuItem, f: impl Fn(bool) -> i64 + 'static) -> RuneKitMenuItem {
     b.on_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -452,9 +680,390 @@ pub fn rune_kit_menu_item_on_submenu_tx(b: RuneKitMenuItem, f: impl Fn(bool) -> 
     b.on_submenu_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn rune_kit_menu_on_active(b: RuneKitMenu, f: impl Fn(usize) -> i64 + 'static) -> RuneKitMenu {
+    b.on_active(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_menu_on_active_id(b: RuneKitMenu, f: impl Fn(String) -> i64 + 'static) -> RuneKitMenu {
+    b.on_active_id(move |app: &mut App, a0| { deliver(app, None, || f(a0.to_string())); })
+}
+
+pub fn rune_kit_menu_on_active_id_tx(b: RuneKitMenu, f: impl Fn(String) -> i64 + 'static) -> RuneKitMenu {
+    b.on_active_id_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_menu_on_active_tx(b: RuneKitMenu, f: impl Fn(usize) -> i64 + 'static) -> RuneKitMenu {
+    b.on_active_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_menu_on_choose(b: RuneKitMenu, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitMenu {
+    b.on_choose(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_menu_on_choose_tx(b: RuneKitMenu, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitMenu {
+    b.on_choose_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_menu_on_close(b: RuneKitMenu, f: impl Fn() -> i64 + 'static) -> RuneKitMenu {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_menu_on_close_tx(b: RuneKitMenu, f: impl Fn() -> i64 + 'static) -> RuneKitMenu {
+    b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_number_field_on_change(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_change_text(b: RuneKitNumberField, f: impl Fn(Option<String>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_change_text(move |app: &mut App, a0| { deliver(app, None, || f(a0.map(str::to_string))); })
+}
+
+pub fn rune_kit_number_field_on_change_text_tx(b: RuneKitNumberField, f: impl Fn(Option<String>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_change_text_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string))); })
+}
+
+pub fn rune_kit_number_field_on_change_tx(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_commit(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_commit(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_commit_text(b: RuneKitNumberField, f: impl Fn(Option<String>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_commit_text(move |app: &mut App, a0| { deliver(app, None, || f(a0.map(str::to_string))); })
+}
+
+pub fn rune_kit_number_field_on_commit_text_tx(b: RuneKitNumberField, f: impl Fn(Option<String>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_commit_text_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string))); })
+}
+
+pub fn rune_kit_number_field_on_commit_tx(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_focus_change(b: RuneKitNumberField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_key(b: RuneKitNumberField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_number_field_on_scrub(b: RuneKitNumberField, f: impl Fn(f64, ScrubPhase) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_scrub(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_number_field_on_scrub_text(b: RuneKitNumberField, f: impl Fn(Option<String>, ScrubPhase) -> i64 + 'static) -> RuneKitNumberField {
+    b.on_scrub_text(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1)); })
+}
+
+pub fn rune_kit_popover_on_close(b: RuneKitPopover, f: impl Fn() -> i64 + 'static) -> RuneKitPopover {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_popover_on_close_tx(b: RuneKitPopover, f: impl Fn() -> i64 + 'static) -> RuneKitPopover {
+    b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_radio_group_on_select(b: RuneKitRadioGroup, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitRadioGroup {
+    b.on_select(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_radio_group_on_select_tx(b: RuneKitRadioGroup, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitRadioGroup {
+    b.on_select_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_radio_item_on_select(b: RuneKitRadioItem, f: impl Fn() -> i64 + 'static) -> RuneKitRadioItem {
+    b.on_select(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_radio_item_on_select_tx(b: RuneKitRadioItem, f: impl Fn() -> i64 + 'static) -> RuneKitRadioItem {
+    b.on_select_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_range_slider_on_cancel(b: RuneKitRangeSlider, f: impl Fn() -> i64 + 'static) -> RuneKitRangeSlider {
+    b.on_cancel(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_range_slider_on_cancel_tx(b: RuneKitRangeSlider, f: impl Fn() -> i64 + 'static) -> RuneKitRangeSlider {
+    b.on_cancel_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_range_slider_on_change(b: RuneKitRangeSlider, f: impl Fn(RangeHandle, f32, bool) -> i64 + 'static) -> RuneKitRangeSlider {
+    b.on_change(move |app: &mut App, a0, a1, a2| { deliver(app, None, || f(a0, a1, a2)); })
+}
+
+pub fn rune_kit_range_slider_on_change_tx(b: RuneKitRangeSlider, f: impl Fn(RangeHandle, f32, bool) -> i64 + 'static) -> RuneKitRangeSlider {
+    b.on_change_tx(move |app: &mut App, a0, a1, a2, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1, a2)); })
+}
+
+pub fn rune_kit_select_on_choose(b: RuneKitSelect, f: impl Fn(String) -> i64 + 'static) -> RuneKitSelect {
+    let f = std::rc::Rc::new(f);
+    b.on_choose(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_select_on_close(b: RuneKitSelect, f: impl Fn() -> i64 + 'static) -> RuneKitSelect {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_select_on_close_tx(b: RuneKitSelect, f: impl Fn() -> i64 + 'static) -> RuneKitSelect {
+    b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_select_on_toggle(b: RuneKitSelect, f: impl Fn() -> i64 + 'static) -> RuneKitSelect {
+    b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_select_on_toggle_tx(b: RuneKitSelect, f: impl Fn() -> i64 + 'static) -> RuneKitSelect {
+    b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_slider_on_cancel(b: RuneKitSlider, f: impl Fn() -> i64 + 'static) -> RuneKitSlider {
+    b.on_cancel(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_slider_on_cancel_tx(b: RuneKitSlider, f: impl Fn() -> i64 + 'static) -> RuneKitSlider {
+    b.on_cancel_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_slider_on_change(b: RuneKitSlider, f: impl Fn(f32, bool) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_f64(b: RuneKitSlider, f: impl Fn(f64, bool) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_f64(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_f64_tx(b: RuneKitSlider, f: impl Fn(f64, bool) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_f64_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_phase(b: RuneKitSlider, f: impl Fn(f32, SliderChangePhase) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_phase(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_phase_f64(b: RuneKitSlider, f: impl Fn(f64, SliderChangePhase) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_phase_f64(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_phase_f64_tx(b: RuneKitSlider, f: impl Fn(f64, SliderChangePhase) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_phase_f64_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_phase_tx(b: RuneKitSlider, f: impl Fn(f32, SliderChangePhase) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_phase_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_slider_on_change_tx(b: RuneKitSlider, f: impl Fn(f32, bool) -> i64 + 'static) -> RuneKitSlider {
+    b.on_change_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_switch_on_toggle(b: RuneKitSwitch, f: impl Fn() -> i64 + 'static) -> RuneKitSwitch {
+    b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn rune_kit_switch_on_toggle_tx(b: RuneKitSwitch, f: impl Fn() -> i64 + 'static) -> RuneKitSwitch {
+    b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_tab_strip_on_close(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_close(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_close_tx(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_close_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_drag_cancel(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_drag_cancel(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_drag_cancel_tx(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_drag_cancel_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_drop_onto(b: RuneKitTabStrip, f: impl Fn(TabDropOnto) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_drop_onto(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_tab_strip_on_drop_onto_tx(b: RuneKitTabStrip, f: impl Fn(TabDropOnto) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_drop_onto_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tab_strip_on_middle_press(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_middle_press(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_middle_press_tx(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_middle_press_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_reorder(b: RuneKitTabStrip, f: impl Fn(usize, usize) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_reorder(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1)); })
+}
+
+pub fn rune_kit_tab_strip_on_reorder_tx(b: RuneKitTabStrip, f: impl Fn(usize, usize) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_reorder_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_kit_tab_strip_on_select(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_select(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_select_tx(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_select_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
+}
+
+pub fn rune_kit_tab_strip_on_tear_move(b: RuneKitTabStrip, f: impl Fn(TabTearMove) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_tear_move(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_tab_strip_on_tear_move_tx(b: RuneKitTabStrip, f: impl Fn(TabTearMove) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_tear_move_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tab_strip_on_tear_out(b: RuneKitTabStrip, f: impl Fn(TabTearOut) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_tear_out(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_tab_strip_on_tear_out_tx(b: RuneKitTabStrip, f: impl Fn(TabTearOut) -> i64 + 'static) -> RuneKitTabStrip {
+    b.on_tear_out_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_table_on_cell_select(b: RuneKitTable, f: impl Fn(CellCoord) -> i64 + 'static) -> RuneKitTable {
+    b.on_cell_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_table_on_row_select(b: RuneKitTable, f: impl Fn(String) -> i64 + 'static) -> RuneKitTable {
+    b.on_row_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_table_on_sort(b: RuneKitTable, f: impl Fn(String, Option<SortDir>) -> i64 + 'static) -> RuneKitTable {
+    b.on_sort(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn rune_kit_text_field_on_blur(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
+    b.on_blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_text_field_on_change(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
+    b.on_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_text_field_on_focus_change(b: RuneKitTextField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTextField {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_text_field_on_key(b: RuneKitTextField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitTextField {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_text_field_on_selection(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
+    b.on_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_text_field_on_submit(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
+    b.on_submit(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_time_field_on_change(b: RuneKitTimeField, f: impl Fn(Option<TimeValue>) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_change_tx(b: RuneKitTimeField, f: impl Fn(Option<TimeValue>) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_commit(b: RuneKitTimeField, f: impl Fn(Option<TimeValue>) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_commit(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_commit_tx(b: RuneKitTimeField, f: impl Fn(Option<TimeValue>) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_focus_change(b: RuneKitTimeField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_key(b: RuneKitTimeField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_time_field_on_paste_rejected(b: RuneKitTimeField, f: impl Fn(String) -> i64 + 'static) -> RuneKitTimeField {
+    b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_toast_on_escape(b: RuneKitToast, f: impl Fn() -> i64 + 'static) -> RuneKitToast {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_toast_on_focus_within_change(b: RuneKitToast, f: impl Fn(bool) -> i64 + 'static) -> RuneKitToast {
+    b.on_focus_within_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_toast_on_hover_change(b: RuneKitToast, f: impl Fn(bool) -> i64 + 'static) -> RuneKitToast {
+    b.on_hover_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_toast_region_on_focus_within_change(b: RuneKitToastRegion, f: impl Fn(bool) -> i64 + 'static) -> RuneKitToastRegion {
+    b.on_focus_within_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_toast_region_on_hover_change(b: RuneKitToastRegion, f: impl Fn(bool) -> i64 + 'static) -> RuneKitToastRegion {
+    b.on_hover_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tooltip_on_content_hover(b: RuneKitTooltip, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTooltip {
+    b.on_content_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tooltip_on_escape(b: RuneKitTooltip, f: impl Fn() -> i64 + 'static) -> RuneKitTooltip {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_tooltip_on_trigger_focus(b: RuneKitTooltip, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTooltip {
+    b.on_trigger_focus(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tooltip_on_trigger_hover(b: RuneKitTooltip, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTooltip {
+    b.on_trigger_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_tree_on_activate(b: RuneKitTree, f: impl Fn(String) -> i64 + 'static) -> RuneKitTree {
+    b.on_activate(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_tree_on_select(b: RuneKitTree, f: impl Fn(String) -> i64 + 'static) -> RuneKitTree {
+    b.on_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_tree_on_toggle(b: RuneKitTree, f: impl Fn(String, bool) -> i64 + 'static) -> RuneKitTree {
+    b.on_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
 pub fn segmented_control_on_pick(b: SegmentedControl, f: impl Fn(usize) -> i64 + 'static) -> SegmentedControl {
     let f = std::rc::Rc::new(f);
     b.on_pick(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn segmented_item_on_select(b: SegmentedItem, f: impl Fn() -> i64 + 'static) -> SegmentedItem {
+    b.on_select(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn segmented_item_on_select_tx(b: SegmentedItem, f: impl Fn() -> i64 + 'static) -> SegmentedItem {
+    b.on_select_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn segmented_on_select(b: Segmented, f: impl Fn(usize, String) -> i64 + 'static) -> Segmented {
+    b.on_select(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn segmented_on_select_tx(b: Segmented, f: impl Fn(usize, String) -> i64 + 'static) -> Segmented {
+    b.on_select_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
 }
 
 pub fn select_on_choose(b: Select, f: impl Fn(String) -> i64 + 'static) -> Select {
@@ -576,6 +1185,14 @@ pub fn switch_on_toggle(b: Switch, f: impl Fn() -> i64 + 'static) -> Switch {
 
 pub fn switch_on_toggle_tx(b: Switch, f: impl Fn() -> i64 + 'static) -> Switch {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn tabs_on_select(b: Tabs, f: impl Fn(usize, String) -> i64 + 'static) -> Tabs {
+    b.on_select(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
+}
+
+pub fn tabs_on_select_tx(b: Tabs, f: impl Fn(usize, String) -> i64 + 'static) -> Tabs {
+    b.on_select_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1.to_string())); })
 }
 
 pub fn text_area_on_blur(b: TextArea, f: impl Fn() -> i64 + 'static) -> TextArea {
@@ -744,6 +1361,14 @@ pub fn toast_on_focus_within_change(b: Toast, f: impl Fn(bool) -> i64 + 'static)
 
 pub fn toast_on_hover_change(b: Toast, f: impl Fn(bool) -> i64 + 'static) -> Toast {
     b.on_hover_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn toggle_on_toggle(b: Toggle, f: impl Fn() -> i64 + 'static) -> Toggle {
+    b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn toggle_on_toggle_tx(b: Toggle, f: impl Fn() -> i64 + 'static) -> Toggle {
+    b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
 pub fn tooltip_on_escape(b: Tooltip, f: impl Fn() -> i64 + 'static) -> Tooltip {

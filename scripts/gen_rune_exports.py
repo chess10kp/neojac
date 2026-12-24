@@ -8,12 +8,16 @@ before it, then the module path when that still clashes.
 
     neojac python -I scripts/gen_rune_exports.py [--check]
 
-It first documents the crate and every crate it depends on (neojac cargo doc, with rustdoc's JSON output) with
-the features the crate's manifest gives its dependencies, so the JSON matches what the program builds, but
-without the crate's default features, which add only debug tooling. That matters twice: Rune re-exports
-whole modules of its internal crates with glob imports (pub use rune_shell::clipboard::*), which rustdoc's
-JSON cannot expand, so the generator follows each glob into that crate's own JSON; and a crate built alone
-with -p would take its own default features.
+It first documents every crate the native crate depends on (neojac cargo doc, with rustdoc's JSON output),
+for each target neojac builds native apps for, through a package that has the crate's dependencies and
+lockfile and nothing else: each dependency gets the features the program builds it with (documented alone
+with -p, it would take its own default features), and the crate, whose exports this writes, need not compile
+for a target yet. Linux's JSON is the API; an export or adapter another target lacks carries a cfg naming the
+targets that have it.
+
+Rune re-exports whole modules of its internal crates, by glob (pub use rune_shell::clipboard::*), which
+rustdoc's JSON cannot expand, and by name (pub use rune_headless as headless), so the generator follows each
+into that crate's own JSON.
 
 Rune's builders take handlers generic over the application state, as in
 Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)). Attached directly from Jac, such a handler would
@@ -31,6 +35,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 
 KINDS = {"struct", "enum", "union", "trait", "function", "constant", "static", "type_alias"}
 # Modules that exist only in a debug build, or with Rune's devtools feature: rune_devtools gates rewind on
@@ -39,16 +44,21 @@ DEBUG_ONLY = {"rewind"}
 CRATE = Path(__file__).resolve().parent.parent / "libraries" / "rune_api" / "native"
 # The crate each documented package is reached through, and the prefix its clashing names take.
 SOURCES = (("rune", "rune", "Rune"), ("rune_kit_core", "rune_kit", "RuneKit"))
+# The targets neojac builds native apps for, by their target_os. Linux, where CI compares the exports, is
+# first: its JSON is the API.
+TARGETS = {"linux": "x86_64-unknown-linux-gnu", "macos": "aarch64-apple-darwin", "windows": "x86_64-pc-windows-gnullvm"}
 
 
 def own_names():
-    """Names the native crate's own sources already define or publicly re-export at its root."""
+    """Names the native crate's own sources already define or publicly re-export at its root: its
+    modules' public items, and every item of lib.rs, a private one of which would hide an export."""
     names = set()
     for path in sorted((CRATE / "src").glob("*.rs")):
         if path.name in ("exports.rs", "callbacks.rs"):
             continue
         text = path.read_text()
-        for match in re.finditer(r"^pub (?:unsafe )?(?:fn|struct|enum|const|type|static|trait|mod) ([A-Za-z0-9_]+)", text, re.M):
+        visibility = r"(?:pub(?:\([^)]*\))? )?" if path.name == "lib.rs" else "pub "
+        for match in re.finditer(rf"^{visibility}(?:unsafe )?(?:fn|struct|enum|const|type|static|trait|mod) ([A-Za-z0-9_]+)", text, re.M):
             names.add(match.group(1))
         for match in re.finditer(r"^pub use rune(?:_kit)?(?:::\w+)*::\{([^}]*)\};", text, re.M):
             names.update(part.strip().split(" as ")[-1] for part in match.group(1).split(",") if part.strip())
@@ -61,11 +71,13 @@ def hidden(item):
     return any("doc(hidden)" in str(attr).replace(" ", "") for attr in item.get("attrs", []))
 
 
-def reachable(doc, crate_doc):
-    """Every public item the crate's public paths name: (path in the crate, kind, canonical key).
+def public_paths(doc, crate_doc):
+    """Every public path of the crate that names an item: {canonical key: [(late, path, kind)]}.
 
     A glob import (pub use other_crate::module::*) is followed into that crate's own JSON, which
-    crate_doc(name) returns, so the items it brings in are named by the path they have here."""
+    crate_doc(name) returns, so the items it brings in are named by the path they have here. So is a
+    module re-exported by name (pub use rune_headless as headless), unless hidden: a path through one is
+    late, so that what is named without it keeps that name."""
     found, active = {}, set()
 
     def kind_of(d, ident):
@@ -78,27 +90,25 @@ def reachable(doc, crate_doc):
         entry = d["paths"].get(str(ident))
         return "::".join(entry["path"]) if entry else f"local:{ident}:{name}"
 
-    def follow(d, use, prefix):
-        """Walk the module a glob import names, whichever crate it is in."""
+    def module_of(d, use):
+        """(JSON, id) of the module an import names, whichever crate it is in; None if it names none."""
         key = str(use["id"])
         if key in d["index"]:
-            if kind_of(d, key) == "module":
-                walk(d, key, prefix)
-            return
+            return (d, key) if kind_of(d, key) == "module" else None
         entry = d["paths"].get(key)
-        if not entry or entry["kind"] != "module":
-            return
+        if not entry or entry["kind"] != "module" or entry["path"][0] in ("std", "core", "alloc"):
+            return None
         other = crate_doc(entry["path"][0])
         if len(entry["path"]) == 1:
-            walk(other, other["root"], prefix)
-            return
-        for ident, there in other["paths"].items():
-            if there["path"] == entry["path"] and there["kind"] == "module":
-                walk(other, ident, prefix)
-                return
-        sys.exit(f"{'::'.join(entry['path'])} is not in the JSON of {entry['path'][0]}")
+            return other, str(other["root"])
+        for there, module in other["paths"].items():
+            if module["path"] == entry["path"] and module["kind"] == "module" and there in other["index"]:
+                return other, there
+        if use["is_glob"]:
+            sys.exit(f"{'::'.join(entry['path'])} is not in the JSON of {entry['path'][0]}")
+        return None  # rustdoc strips a hidden module, and what is inside one
 
-    def walk(d, module, prefix):
+    def walk(d, module, prefix, late):
         mark = (id(d), str(module))
         if mark in active:  # a glob that names a module still being walked: a cycle
             return
@@ -109,33 +119,58 @@ def reachable(doc, crate_doc):
             kind = next(iter(inner))
             if kind == "module":
                 if item.get("visibility") == "public" and not hidden(item):
-                    walk(d, ident, prefix + [item["name"]])
+                    walk(d, ident, prefix + [item["name"]], late)
             elif kind == "use":
                 use = inner["use"]
                 if item.get("visibility") != "public":
                     continue
+                target = module_of(d, use)
                 if use["is_glob"]:
-                    follow(d, use, prefix)
+                    if target:
+                        walk(*target, prefix, late)
+                    continue
+                if target:
+                    other, there = target
+                    if not hidden(item) and not hidden(other["index"][there]):
+                        walk(other, there, prefix + [use["name"]], True)
                     continue
                 if kind_of(d, use["id"]) not in KINDS:
                     continue
                 if str(use["id"]) in d["index"] and hidden(d["index"][str(use["id"])]):
                     continue
                 path = prefix + [use["name"]]
-                found.setdefault(canonical(d, use["id"], use["name"]), []).append((path, kind_of(d, use["id"])))
+                found.setdefault(canonical(d, use["id"], use["name"]), []).append((late, path, kind_of(d, use["id"])))
             elif kind in KINDS and item.get("visibility") == "public" and not hidden(item):
                 path = prefix + [item["name"]]
-                found.setdefault(canonical(d, ident, item["name"]), []).append((path, kind))
+                found.setdefault(canonical(d, ident, item["name"]), []).append((late, path, kind))
         active.discard(mark)
 
-    walk(doc, doc["root"], [])
-    # One path per item: the shortest, then the alphabetically first. Debug-only items are no API.
-    return [
-        (min(paths_, key=lambda p: (len(p[0]), p[0])), key)
-        for key, paths_ in found.items()
-        if not any(part in DEBUG_ONLY for path, _ in paths_ for part in path[:-1])
-        and not any(f"::{name}::" in key for name in DEBUG_ONLY)
-    ]
+    walk(doc, doc["root"], [], False)
+    return found
+
+
+def reachable(doc, crate_doc):
+    """Every public item the crate's public paths name: (path in the crate, kind, canonical key, late)."""
+    out = []
+    for key, paths in public_paths(doc, crate_doc).items():
+        # Debug-only items are no API.
+        if any(part in DEBUG_ONLY for _, path, _ in paths for part in path[:-1]) or any(f"::{name}::" in key for name in DEBUG_ONLY):
+            continue
+        # One path per item: one that needs no module re-exported by name, then the shortest, then the
+        # alphabetically first.
+        late, path, kind = min(paths, key=lambda p: (p[0], len(p[1]), p[1]))
+        out.append((path, kind, key, late))
+    return out
+
+
+def paths_of(docs, crate_doc):
+    """Every public (crate it is reached through, path) a target's JSON names."""
+    return {
+        (via, tuple(path))
+        for package, via, _ in SOURCES
+        for paths in public_paths(docs[package], crate_doc).values()
+        for _, path, _ in paths
+    }
 
 
 def camel(parts):
@@ -158,12 +193,17 @@ def resolve(docs, crate_doc):
     taken = own_names()
     rows = []
     for package, via, prefix in SOURCES:
-        for (path, kind), key in reachable(docs[package], crate_doc):
-            rows.append((via, prefix, path, kind, key))
-    # Root items first, then by path, so a bare name goes to the most prominent item.
-    rows.sort(key=lambda r: (len(r[2]), r[0] != "rune", r[2]))
-    out, used = [], set(taken)
-    for via, prefix, path, kind, key in rows:
+        for path, kind, key, late in reachable(docs[package], crate_doc):
+            rows.append((late, via, prefix, path, kind, key))
+    # What needs no module re-exported by name goes first, so it keeps the name it has; then root items,
+    # then by path, so a bare name goes to the most prominent item.
+    rows.sort(key=lambda r: (r[0], len(r[3]), r[1] != "rune", r[3]))
+    out, used, exported = [], set(taken), set()
+    for late, via, prefix, path, kind, key in rows:
+        if late and key in exported:  # the other crate already exports it
+            continue
+        if not key.startswith("local:"):
+            exported.add(key)
         name, module = path[-1], path[:-1]
         choice = None
         for candidate in [name] + alias_for(name, kind, prefix, module):
@@ -180,13 +220,25 @@ def resolve(docs, crate_doc):
     return out
 
 
-def build(docs, crate_doc, adapters=()):
-    lines = [
-        f"pub use {'::'.join([via] + path)}" + ("" if choice == path[-1] else f" as {choice}") + ";"
-        for via, path, kind, key, choice in resolve(docs, crate_doc)
-    ]
-    lines += [f"pub use crate::callbacks::{name};" for name in adapters]
-    return sorted(lines)
+def cfg(on, targets):
+    """The attribute, and the space after it, that keeps an item to those of `targets` in `on`."""
+    if len(on) == len(targets):
+        return ""
+    names = ", ".join(f'target_os = "{target}"' for target in on)
+    return f"#[cfg({names})] " if len(on) == 1 else f"#[cfg(any({names}))] "
+
+
+def build(docs, crate_doc, adapters=(), elsewhere=None):
+    """The lines of exports.rs: each item of Linux's JSON, and each of `adapters`, (name, cfg attribute).
+    `elsewhere` is {target_os: paths_of its JSON}: an item a target lacks gets a cfg."""
+    elsewhere = elsewhere or {}
+    targets = ["linux", *elsewhere]
+    lines = [f"{attr}pub use crate::callbacks::{name};" for name, attr in adapters]
+    for via, path, kind, key, choice in resolve(docs, crate_doc):
+        on = ["linux"] + [target for target, paths in elsewhere.items() if (via, tuple(path)) in paths]
+        rename = "" if choice == path[-1] else f" as {choice}"
+        lines.append(cfg(on, targets) + f"pub use {'::'.join([via] + path)}{rename};")
+    return sorted(lines, key=lambda line: line[line.index("pub use ") :])
 
 
 PRIMITIVES = {"bool", "char", "f32", "f64", "i8", "i16", "i32", "i64", "isize", "u8", "u16", "u32", "u64", "usize"}
@@ -347,23 +399,38 @@ def callbacks(docs, crate_doc, resolved):
     return sorted(out.items())
 
 
-def rustdoc():
-    """The directory of the rustdoc JSON of the crate and every crate it depends on, documented now."""
+def document():
+    """Documents, for each of TARGETS, what the native crate depends on, and returns the Cargo target
+    directory holding the JSON. A package with the crate's dependencies and lockfile stands in for it."""
     neojac = os.environ.get("NEOJAC_EXE") or shutil.which("neojac")
     if not neojac:
         sys.exit("no neojac: run this as `neojac python -I scripts/gen_rune_exports.py`")
-    env = dict(os.environ, RUSTC_BOOTSTRAP="1", RUSTDOCFLAGS="-Z unstable-options --output-format json")
-    subprocess.run([neojac, "cargo", "doc", "--lib", "--no-default-features"], cwd=CRATE, env=env, check=True)
-    return CRATE / "target" / "doc"
+    scan = CRATE / "target" / "export-scan"
+    (scan / "src").mkdir(parents=True, exist_ok=True)
+    (scan / "src" / "lib.rs").write_text("")
+    dependencies = tomllib.loads((CRATE / "Cargo.toml").read_text())["dependencies"]
+    tables = [
+        f"{name} = {{ {', '.join(f'{key} = {json.dumps(value)}' for key, value in spec.items())} }}\n"
+        for name, spec in dependencies.items()
+    ]
+    (scan / "Cargo.toml").write_text(
+        '[package]\nname = "rune_export_scan"\nversion = "0.0.0"\nedition = "2024"\n\n[workspace]\n\n'
+        "[dependencies]\n" + "".join(tables)
+    )
+    shutil.copyfile(CRATE / "Cargo.lock", scan / "Cargo.lock")
+    env = dict(
+        os.environ,
+        RUSTC_BOOTSTRAP="1",
+        RUSTDOCFLAGS="-Z unstable-options --output-format json",
+        CARGO_TARGET_DIR=str(CRATE / "target"),
+    )
+    for triple in TARGETS.values():
+        subprocess.run([neojac, "cargo", "doc", "--lib", "--target", triple], cwd=scan, env=env, check=True)
+    return CRATE / "target"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--doc", type=Path, help="directory of the rustdoc JSON; by default the crate is documented first")
-    parser.add_argument("--check", action="store_true", help="fail when exports.rs is not what the JSON gives")
-    args = parser.parse_args()
-    doc_dir = args.doc or rustdoc()
-    docs = {package: json.loads((doc_dir / f"{package}.json").read_text()) for package, _, _ in SOURCES}
+def load(doc_dir):
+    """The JSON in `doc_dir` of each crate of SOURCES, and crate_doc(name) for any other's."""
     cache = {}
 
     def crate_doc(name, required=True):
@@ -376,18 +443,39 @@ def main():
             cache[name] = json.loads(path.read_text())
         return cache[name]
 
+    return {package: crate_doc(package) for package, _, _ in SOURCES}, crate_doc
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--docs", type=Path, help="a Cargo target directory with each target's rustdoc JSON; by default the dependencies are documented first")
+    parser.add_argument("--check", action="store_true", help="fail when exports.rs is not what the JSON gives")
+    args = parser.parse_args()
+    target_dir = args.docs or document()
+    scans = {target: load(target_dir / triple / "doc") for target, triple in TARGETS.items()}
+    docs, crate_doc = scans["linux"]
+    resolved = resolve(docs, crate_doc)
+    # Linux's adapters are the API; a target has those it would write the same.
+    written = {target: dict(callbacks(*scan, resolved)) for target, scan in scans.items()}
+    adapters = [
+        (name, source, cfg([target for target in TARGETS if written[target].get(name) == source], TARGETS))
+        for name, source in written["linux"].items()
+    ]
+    elsewhere = {target: paths_of(*scan) for target, scan in scans.items() if target != "linux"}
+
     header = (
         "// Generated by scripts/gen_rune_exports.py from Rune's rustdoc JSON. Do not edit.\n"
-        "// Every public item of rune and rune_kit, re-exported so Jac can import it.\n"
+        "// Every public item of rune and rune_kit on Linux, re-exported so Jac can import it; a cfg keeps one\n"
+        "// to the targets that have it.\n"
         "#![allow(unused_imports, deprecated)]\n"
     )
-    adapters = callbacks(docs, crate_doc, resolve(docs, crate_doc))
     files = {
-        "exports.rs": header + "\n".join(build(docs, crate_doc, [name for name, _ in adapters])) + "\n",
+        "exports.rs": header + "\n".join(build(docs, crate_doc, [(name, attr) for name, _, attr in adapters], elsewhere)) + "\n",
         "callbacks.rs": (
             "// Generated by scripts/gen_rune_exports.py from Rune's rustdoc JSON. Do not edit.\n"
             "// Rune builder handlers with the state fixed to App, so Jac can pass a function.\n"
-            "#![allow(deprecated)]\nuse super::*;\n\n" + "\n".join(source for _, source in adapters)
+            "#![allow(deprecated)]\nuse super::*;\n\n"
+            + "\n".join((f"{attr.rstrip()}\n" if attr else "") + source for _, source, attr in adapters)
         ),
     }
     if args.check:

@@ -122,8 +122,10 @@ neojac python -I scripts/gen_rune_exports.py                  # add --check to o
 (cd libraries/rune_api/native && neojac cargo check --release --lib)   # the exports must hold in a release build
 ```
 
-The generator documents the crate and everything it depends on with the features of its manifest, and
-reads the JSON of Rune's internal crates too, because Rune re-exports whole modules of them with globs.
+The generator documents everything the crate depends on, with the features of its manifest, for Linux,
+macOS and Windows, and reads the JSON of Rune's internal crates too, because Rune re-exports whole modules
+of them, by glob and by name. Linux's JSON decides what is exported; an item another platform lacks, such
+as `rune::wgpu::vulkan`, is kept by a `cfg` to the platforms that have it.
 
 The JSON comes from a debug build, so the release check catches an item Rune builds only in debug. Add its
 module to `DEBUG_ONLY` in the generator (`rewind` is there today).
@@ -188,6 +190,10 @@ The crate builds in place against Rune at a pinned revision, with no patch:
 cd examples/rune_todo
 neojac build --release todo -o todo
 ```
+
+On macOS, name the Xcode SDK, whose frameworks (Metal, QuartzCore and others) neojac's own stubs do not
+cover: `SDKROOT=$(xcrun --show-sdk-path) neojac build --release todo -o todo`. A build for macOS from
+another platform, with no SDK, fails to link.
 
 ## Check an app with no display
 
