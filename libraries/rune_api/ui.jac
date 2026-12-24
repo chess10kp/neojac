@@ -1,89 +1,66 @@
 """Components for a Rune window, written as JSX tags that return views."""
 
-import from native_runtime.native_ui {
-    NativeRoot,
-    Frame,
-    Cell,
-    component,
-    state_cell,
-    lazy_cell,
-    effect,
-    dispatch,
-}
-import from native_runtime.native_collections {
-    ListState,
-    MapState,
-    list_state,
-    map_state,
+import from native_runtime { NativeRoot, Hooks, component, dispatch }
+
+obj WindowHooks(Hooks) {
+    def text_box(name: str, initial: str = "") -> EditorId;
 }
 
-obj Stamp {
-    has live: NativeRoot | None = None,
-        token: int = 0,
+obj Render {
+    has ui: NativeRoot,
+        token: int,
+        kit: Kit,
         parents: list[str] = [];
+
+    def guard(handler: Callable[[], None]) -> Callable[[], int];
+
+    def __enter__ -> Render;
+
+    def __exit__(exc_type: any, exc: any, trace: any) -> bool;
 }
 
-glob kit: Kit = Kit.neutral(True),
-     stamp: Stamp = Stamp();
+glob rendering: Render | None = None;
 
 obj Style {
-    has width: f32 = 0.0,
-        height: f32 = 0.0,
-        grow: f32 = 0.0,
-        padding: f32 = 0.0,
-        pad_x: f32 = 0.0,
-        pad_y: f32 = 0.0,
-        gap: f32 = 0.0,
-        radius: f32 = 0.0,
-        size: f32 = 0.0,
-        weight: f32 = 400.0,
+    has width: float | None = None,
+        height: float | None = None,
+        grow: float | None = None,
+        padding: float | None = None,
+        pad_x: float | None = None,
+        pad_y: float | None = None,
+        gap: float | None = None,
+        radius: float | None = None,
+        size: float | None = None,
+        weight: float | None = None,
         center: bool = False,
         middle: bool = False,
         fill: Color | None = None,
         color: Color | None = None,
         hover: Color | None = None;
 
-    def apply(element: El) -> El;
+    def apply(element: El, kit: Kit) -> El;
 }
 
-def styled(element: El, style: Style | None, id: str) -> El;
+def styled(element: El, style: Style | None, id: str, kit: Kit) -> El;
 
 def nothing;
 
-obj Hooks {
-    has live: NativeRoot,
-        frame: Frame;
-
-    def state[T](name: str, initial: T) -> Cell[T];
-
-    def list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T];
-
-    def map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T];
-
-    def effect(
-        name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
-    );
-
-    def text_box(name: str, initial: str = "") -> EditorId;
-}
-
 obj Scope {
-    has kind: str,
+    has render: Render,
+        kind: str,
         id: str;
 
-    def __enter__ -> Hooks;
+    def __enter__ -> WindowHooks;
 
     def __exit__(exc_type: any, exc: any, trace: any) -> bool;
 }
 
 def use(kind: str, id: str = "") -> Scope;
 
-def guard(handler: Callable[[], None]) -> Callable[[], int];
-
 obj View {
-    def el -> El;
+    def el(render: Render) -> El;
 
-    def place(scene: ComponentScene) -> ComponentScene;
+    def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
 
 obj BoxView(View) {
@@ -93,54 +70,54 @@ obj BoxView(View) {
         style: Style | None,
         id: str;
 
-    def base -> El;
+    def base(render: Render) -> El;
 
-    override def el -> El;
+    override def el(render: Render) -> El;
 
-    override def place(scene: ComponentScene) -> ComponentScene;
+    override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
 
 obj TextView(View) {
     has content: str,
         style: Style | None;
 
-    override def el -> El;
+    override def el(render: Render) -> El;
 }
 
 obj ButtonView(View) {
     has label: str,
         id: str,
         style: Style | None,
-        press: Callable[[], int];
+        press: Callable[[], None];
 
-    override def el -> El;
+    override def el(render: Render) -> El;
 }
 
 obj PressableView(BoxView) {
-    has press: Callable[[], int];
+    has press: Callable[[], None];
 
-    override def el -> El;
+    override def el(render: Render) -> El;
 
-    override def place(scene: ComponentScene) -> ComponentScene;
+    override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
 
 obj TextBoxView(View) {
     has box: EditorId,
         label: str,
         id: str,
-        changed: Callable[[], int],
-        submit: Callable[[], int];
+        changed: Callable[[], None],
+        submit: Callable[[], None];
 
-    override def place(scene: ComponentScene) -> ComponentScene;
+    override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
 
 obj CodeView(View) {
     has box: EditorId,
         label: str,
         id: str,
-        changed: Callable[[], int];
+        changed: Callable[[], None];
 
-    override def place(scene: ComponentScene) -> ComponentScene;
+    override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
 
 obj LazyListView(View) {
@@ -149,11 +126,38 @@ obj LazyListView(View) {
         row_height: f32,
         follow_end: bool,
         row_id: Callable[[int], int],
-        item: Callable[[int], View],
-        live: NativeRoot | None,
-        token: int;
+        item: Callable[[int], View];
 
-    override def place(scene: ComponentScene) -> ComponentScene;
+    override def place(scene: ComponentScene, render: Render) -> ComponentScene;
+}
+
+obj SidebarView(View) {
+    has title: str,
+        children: list[View],
+        footer: list[View],
+        style: Style | None;
+
+    override def el(render: Render) -> El;
+}
+
+obj SidebarItemView(View) {
+    has label: str,
+        id: str,
+        press: Callable[[], None],
+        selected: bool,
+        badge: str,
+        depth: int;
+
+    override def el(render: Render) -> El;
+}
+
+obj SidebarSectionView(View) {
+    has title: str,
+        children: list[View],
+        collapsed: bool,
+        toggle: Callable[[], None];
+
+    override def el(render: Render) -> El;
 }
 
 type Children = View | list[View];
@@ -203,18 +207,34 @@ def LazyList(
     follow_end: bool = False,
 ) -> View;
 
+def Sidebar(
+    children: Children,
+    title: str = "",
+    footer: Children = [],
+    style: Style | None = None,
+) -> View;
+
+def SidebarItem(
+    label: str,
+    on_press: Callable[[], None],
+    id: str = "",
+    selected: bool = False,
+    badge: str = "",
+    depth: int = 0,
+) -> View;
+
+def SidebarSection(
+    title: str, children: Children, collapsed: bool, on_toggle: Callable[[], None]
+) -> View;
+
 def text_of(box: EditorId) -> str;
 
 def set_text(box: EditorId, content: str);
-
-def mount(view: View) -> ComponentScene;
-
-def never -> bool;
 
 def run_app(
     app: Callable[[], View],
     title: str = "Jac/Rune",
     width: f32 = 320.0,
     height: f32 = 240.0,
-    until: Callable[[], bool] = never,
+    kit: Kit = Kit.neutral(True),
 );

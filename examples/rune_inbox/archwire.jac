@@ -10,7 +10,6 @@ graph spaces {
 graph import {
     model ++> main {
         Inbox,
-        Channel,
         Post,
         open_inbox,
         channels,

@@ -9,10 +9,11 @@ before it, then the module path when that still clashes.
     neojac python -I scripts/gen_rune_exports.py [--check]
 
 It first documents the crate and every crate it depends on (neojac cargo doc, with rustdoc's JSON output) with
-the features of the crate's manifest, so the JSON matches what the program builds. That matters twice: Rune
-re-exports whole modules of its internal crates with glob imports (pub use rune_shell::clipboard::*), which
-rustdoc's JSON cannot expand, so the generator follows each glob into that crate's own JSON; and a crate
-built alone with -p would take its own default features.
+the features the crate's manifest gives its dependencies, so the JSON matches what the program builds, but
+without the crate's default features, which add only debug tooling. That matters twice: Rune re-exports
+whole modules of its internal crates with glob imports (pub use rune_shell::clipboard::*), which rustdoc's
+JSON cannot expand, so the generator follows each glob into that crate's own JSON; and a crate built alone
+with -p would take its own default features.
 
 Rune's builders take handlers generic over the application state, as in
 Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)). Attached directly from Jac, such a handler would
@@ -144,7 +145,6 @@ def camel(parts):
 def alias_for(name, kind, prefix, module):
     """The names to try, in order, when `name` is taken."""
     if kind in ("function", "static"):
-        low = prefix.lower().replace("rune", "rune_") .rstrip("_") if prefix != "Rune" else "rune"
         base = "rune_kit" if prefix == "RuneKit" else "rune"
         return [f"{base}_{name}", f"{base}_{'_'.join(module + [name])}"]
     if kind == "constant":
@@ -353,7 +353,7 @@ def rustdoc():
     if not neojac:
         sys.exit("no neojac: run this as `neojac python -I scripts/gen_rune_exports.py`")
     env = dict(os.environ, RUSTC_BOOTSTRAP="1", RUSTDOCFLAGS="-Z unstable-options --output-format json")
-    subprocess.run([neojac, "cargo", "doc", "--lib"], cwd=CRATE, env=env, check=True)
+    subprocess.run([neojac, "cargo", "doc", "--lib", "--no-default-features"], cwd=CRATE, env=env, check=True)
     return CRATE / "target" / "doc"
 
 

@@ -97,7 +97,7 @@ fn editor_retained_by_cloned_element_then_swept() {
     let mut app = App::default();
     adopt_drafts(&mut app);
     let input = scene_text_box(ComponentScene::new(rune::col()), &id, "field", "Name", || 1, || 1)
-        .render(&app.editors);
+        .render(&app.editors, &app.kit);
     let clone = input.clone();
     drop(input);
     drop(id);
@@ -158,4 +158,19 @@ fn component_window_rejects_replayed_revision_and_bad_ack() {
         assert_eq!(rt.state.component_revision.get(), -1);
         assert!(rt.find("stale").is_none());
     }
+}
+
+#[test]
+fn the_window_paints_with_its_theme() {
+    let painted = |dark| {
+        let id = text_box("typed");
+        let scene = scene_text_box(ComponentScene::new(rune::col().w_full().h_full()), &id, "in", "Name", || 1, || 1)
+            .child(rune::text("unstyled"));
+        let mut app = App { scene: Some(scene), kit: Kit::neutral(dark), ..App::default() };
+        adopt_drafts(&mut app);
+        let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+        rt.frame(0.);
+        rt.instances.iter().map(|i| i.fill).collect::<Vec<_>>()
+    };
+    assert_ne!(painted(true), painted(false));
 }

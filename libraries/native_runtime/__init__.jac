@@ -22,6 +22,32 @@ obj Cell[T] {
     has reactive: bool;
 }
 
+obj ListValue[T] {
+    has:priv sample: T,
+             kind: any,
+             items: list[T];
+}
+
+obj ListState[T] {
+    has:priv cell: Cell[ListValue[T]];
+    def read -> list[T];
+    def write(items: list[T]);
+    def append(item: T);
+}
+
+obj MapValue[T] {
+    has:priv sample: T,
+             kind: any,
+             items: dict[str, any];
+}
+
+obj MapState[T] {
+    has:priv cell: Cell[MapValue[T]];
+    def read -> dict[str, T];
+    def write(items: dict[str, T]);
+    def put(key: str, item: T);
+}
+
 obj Effect {
     has deps: list[any],
         enter: Callable[[], Callable[[], None] | None],
@@ -58,6 +84,27 @@ obj NativeRoot {
         waiting: list[Waiting] = [];
 }
 
+obj Hooks {
+    has ui: NativeRoot,
+        frame: Frame;
+
+    def state[T](name: str, initial: T) -> Cell[T];
+
+    def lazy[T](name: str, make: Callable[[], T]) -> Cell[T];
+
+    def list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T];
+
+    def map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T];
+
+    def effect(
+        name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
+    );
+
+    def layout_effect(
+        name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
+    );
+}
+
 def native_root -> NativeRoot;
 
 def ensure_ui(ok: bool, why: str);
@@ -76,33 +123,15 @@ def:priv kept_cell(ui: NativeRoot, frame: Frame, name: str) -> any;
 
 def:priv new_cell[T](frame: Frame, name: str, value: T, reactive: bool) -> Cell[T];
 
-def hook_cell[T](
+def:priv hook_cell[T](
     ui: NativeRoot, frame: Frame, name: str, initial: T, reactive: bool
 ) -> Cell[T];
 
-def state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T];
+def:priv list_value[T](sample: T, items: list[T]) -> ListValue[T];
 
-def lazy_cell[T](
-    ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
-) -> Cell[T];
+def:priv map_value[T](sample: T, items: dict[str, T]) -> MapValue[T];
 
-def effect(
-    ui: NativeRoot,
-    frame: Frame,
-    name: str,
-    deps: list[any],
-    enter: Callable[[], Callable[[], None] | None],
-);
-
-def layout_effect(
-    ui: NativeRoot,
-    frame: Frame,
-    name: str,
-    deps: list[any],
-    enter: Callable[[], Callable[[], None] | None],
-);
-
-def place_effect(
+def:priv place_effect(
     ui: NativeRoot,
     frame: Frame,
     name: str,
@@ -133,4 +162,5 @@ obj Access {
 }
 
 def make_access(owner: Lifetime, initial: any, reactive: bool) -> Access;
+
 def poll_view(ui: NativeRoot, publish: Callable[[int], None]) -> int;

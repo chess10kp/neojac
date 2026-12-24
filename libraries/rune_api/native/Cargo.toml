@@ -8,6 +8,13 @@ edition = "2024"
 [lib]
 crate-type = ["rlib"]
 
+[features]
+default = ["headless"]
+# Rune's agent flags (--script, --tree, --snap) in debug builds, which the window checks drive;
+# release builds parse none of them. The export generator documents the crate without it, so it adds
+# nothing to the API Jac sees.
+headless = ["rune/devtools"]
+
 [dependencies.rune]
 git = "https://github.com/anomalyco/rune"
 rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"

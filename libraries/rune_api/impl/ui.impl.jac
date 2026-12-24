@@ -1,28 +1,28 @@
-impl Style.apply(element: El) -> El {
+impl Style.apply(element: El, kit: Kit) -> El {
     out = element;
-    if self.width > 0.0 {
-        out = out.w(self.width);
+    if self.width is not None {
+        out = out.w(f32(self.width));
     }
-    if self.height > 0.0 {
-        out = out.h(self.height);
+    if self.height is not None {
+        out = out.h(f32(self.height));
     }
-    if self.grow > 0.0 {
-        out = out.grow(self.grow).min_w(0.0).min_h(0.0);
+    if self.grow is not None {
+        out = out.grow(f32(self.grow)).min_w(0.0).min_h(0.0);
     }
-    if self.padding > 0.0 {
-        out = out.padding(self.padding);
+    if self.padding is not None {
+        out = out.padding(f32(self.padding));
     }
-    if self.pad_x > 0.0 {
-        out = out.px(self.pad_x);
+    if self.pad_x is not None {
+        out = out.px(f32(self.pad_x));
     }
-    if self.pad_y > 0.0 {
-        out = out.py(self.pad_y);
+    if self.pad_y is not None {
+        out = out.py(f32(self.pad_y));
     }
-    if self.gap > 0.0 {
-        out = out.gap(self.gap);
+    if self.gap is not None {
+        out = out.gap(f32(self.gap));
     }
-    if self.radius > 0.0 {
-        out = out.radius(self.radius);
+    if self.radius is not None {
+        out = out.radius(f32(self.radius));
     }
     if self.center {
         out = out.items_center();
@@ -30,8 +30,11 @@ impl Style.apply(element: El) -> El {
     if self.middle {
         out = out.justify_center();
     }
-    if self.size > 0.0 {
-        out = out.font(TextStyle.new(self.size, self.weight));
+    if self.size is not None or self.weight is not None {
+        themed = kit.ty.ui;
+        size = themed.size if self.size is None else f32(self.size);
+        weight = themed.weight if self.weight is None else f32(self.weight);
+        out = out.font(TextStyle.new(size, weight));
     }
     fill = self.fill;
     if fill is not None {
@@ -48,10 +51,10 @@ impl Style.apply(element: El) -> El {
     return out;
 }
 
-impl styled(element: El, style: Style | None, id: str) -> El {
+impl styled(element: El, style: Style | None, id: str, kit: Kit) -> El {
     out = element;
     if style is not None {
-        out = style.apply(out);
+        out = style.apply(out, kit);
     }
     if id != "" {
         out = out.key(id);
@@ -61,85 +64,69 @@ impl styled(element: El, style: Style | None, id: str) -> El {
 
 impl nothing {}
 
-impl Hooks.state[T](name: str, initial: T) -> Cell[T] {
-    return state_cell(self.live, self.frame, name, initial);
-}
-
-impl Hooks.effect(
-    name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
-) {
-    effect(self.live, self.frame, name, deps, enter);
-}
-
-impl Hooks.list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T] {
-    return list_state(self.live, self.frame, name, sample, initial);
-}
-
-impl Hooks.map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T] {
-    return map_state(self.live, self.frame, name, sample, initial);
-}
-
-impl Hooks.text_box(name: str, initial: str = "") -> EditorId {
-    box = lazy_cell(
-        self.live,
-        self.frame,
-        "box:" + name,
-        lambda -> EditorId { return text_box(initial); },
-    );
+impl WindowHooks.text_box(name: str, initial: str = "") -> EditorId {
+    box = self.lazy("box:" + name, lambda -> EditorId { return text_box(initial); });
     return box.read().clone();
 }
 
-impl use(kind: str, id: str = "") -> Scope {
-    return Scope(kind=kind, id=id);
-}
-
-impl Scope.__enter__ -> Hooks {
-    now = stamp.live;
-    if now is None {
-        raise RuntimeError("use() works only while run_app is rendering");
-    }
-    parent = stamp.parents[-1] if len(stamp.parents) > 0 else "";
-    frame = component(now, self.kind, self.id, parent);
-    stamp.parents.append(frame.identity);
-    return Hooks(live=now, frame=frame);
-}
-
-impl Scope.__exit__(exc_type: any, exc: any, trace: any) -> bool {
-    stamp.parents.pop();
-    return False;
-}
-
-impl guard(handler: Callable[[], None]) -> Callable[[], int] {
-    now = stamp.live;
-    token = stamp.token;
-    if now is None {
-        raise RuntimeError("handlers can only be made while run_app is rendering");
-    }
+impl Render.guard(handler: Callable[[], None]) -> Callable[[], int] {
+    ui = self.ui;
+    token = self.token;
     return lambda -> int {
         return dispatch(
-            now,
+            ui,
             token,
             lambda -> int {
                 handler();
-                now.schedule.dirty = True;
                 return 1;
             },
         );
     };
 }
 
-impl View.el -> El {
+impl Render.__enter__ -> Render {
+    rendering = self;
+    return self;
+}
+
+impl Render.__exit__(exc_type: any, exc: any, trace: any) -> bool {
+    rendering = None;
+    return False;
+}
+
+impl use(kind: str, id: str = "") -> Scope {
+    now = rendering;
+    if now is None {
+        raise RuntimeError("use() works only while run_app is rendering");
+    }
+    return Scope(render=now, kind=kind, id=id);
+}
+
+impl Scope.__enter__ -> WindowHooks {
+    parents = self.render.parents;
+    parent = parents[-1] if len(parents) > 0 else "";
+    frame = component(self.render.ui, self.kind, self.id, parent);
+    parents.append(frame.identity);
+    return WindowHooks(ui=self.render.ui, frame=frame);
+}
+
+impl Scope.__exit__(exc_type: any, exc: any, trace: any) -> bool {
+    self.render.parents.pop();
+    return False;
+}
+
+impl View.el(render: Render) -> El {
     raise RuntimeError(
-        "this view needs a window scene, so it cannot be inside a pressable or a list "
-        "row",
+        "this view needs a window scene, so it cannot be inside a pressable, a list "
+        "row or a sidebar",
     );
 }
 
-impl View.place(scene: ComponentScene) -> ComponentScene {
-    return scene.child(self.el());
+impl View.place(scene: ComponentScene, render: Render) -> ComponentScene {
+    return scene.child(self.el(render));
 }
 
-impl BoxView.base -> El {
+impl BoxView.base(render: Render) -> El {
     out = col();
     if self.across {
         out = row();
@@ -147,57 +134,61 @@ impl BoxView.base -> El {
     if self.scrolls {
         out = out.scroll(ScrollSpec(stick_bottom=False)).min_h(0.0);
     }
-    return styled(out, self.style, self.id);
+    return styled(out, self.style, self.id, render.kit);
 }
 
-impl BoxView.el -> El {
-    tree = self.base();
+impl BoxView.el(render: Render) -> El {
+    tree = self.base(render);
     for child in self.children {
-        tree = tree.child(child.el());
+        tree = tree.child(child.el(render));
     }
     return tree;
 }
 
-impl BoxView.place(scene: ComponentScene) -> ComponentScene {
-    inner = ComponentScene.new(self.base());
+impl BoxView.place(scene: ComponentScene, render: Render) -> ComponentScene {
+    inner = ComponentScene.new(self.base(render));
     for child in self.children {
-        inner = child.place(inner);
+        inner = child.place(inner, render);
     }
     return scene.branch(inner);
 }
 
-impl TextView.el -> El {
-    return styled(text(self.content).wrap(), self.style, "");
+impl TextView.el(render: Render) -> El {
+    return styled(text(self.content).wrap(), self.style, "", render.kit);
 }
 
-impl ButtonView.el -> El {
+impl ButtonView.el(render: Render) -> El {
+    button = RuneButton.new(self.label).build(render.kit);
     return on_press(
-        styled(RuneButton.new(self.label).build(kit), self.style, self.id), self.press
+        styled(button, self.style, self.id, render.kit), render.guard(self.press)
     );
 }
 
-impl PressableView.el -> El {
-    return on_press(super.el(), self.press);
+impl PressableView.el(render: Render) -> El {
+    return on_press(super.el(render), render.guard(self.press));
 }
 
-impl PressableView.place(scene: ComponentScene) -> ComponentScene {
-    return scene.child(self.el());
+impl PressableView.place(scene: ComponentScene, render: Render) -> ComponentScene {
+    return scene.child(self.el(render));
 }
 
-impl TextBoxView.place(scene: ComponentScene) -> ComponentScene {
+impl TextBoxView.place(scene: ComponentScene, render: Render) -> ComponentScene {
     return scene_text_box(
-        scene, self.box, self.id, self.label, self.changed, self.submit
+        scene,
+        self.box,
+        self.id,
+        self.label,
+        render.guard(self.changed),
+        render.guard(self.submit),
     );
 }
 
-impl CodeView.place(scene: ComponentScene) -> ComponentScene {
-    return scene_code(scene, self.box, self.id, self.label, self.changed);
+impl CodeView.place(scene: ComponentScene, render: Render) -> ComponentScene {
+    return scene_code(scene, self.box, self.id, self.label, render.guard(self.changed));
 }
 
-impl LazyListView.place(scene: ComponentScene) -> ComponentScene {
+impl LazyListView.place(scene: ComponentScene, render: Render) -> ComponentScene {
     build = self.item;
-    now = self.live;
-    token = self.token;
     return scene_list(
         scene,
         self.id,
@@ -205,11 +196,42 @@ impl LazyListView.place(scene: ComponentScene) -> ComponentScene {
         self.row_height,
         self.follow_end,
         self.row_id,
-        lambda (at: int) -> El {
-            stamp.live = now;
-            stamp.token = token;
-            return build(at).el();
-        },
+        lambda (at: int) -> El { return build(at).el(render); },
+    );
+}
+
+impl SidebarView.el(render: Render) -> El {
+    side = KitSidebar.new();
+    if self.title != "" {
+        side = side.header(SidebarHeader.new(self.title).build(render.kit));
+    }
+    for child in self.children {
+        side = side.child(child.el(render));
+    }
+    for child in self.footer {
+        side = side.footer(child.el(render));
+    }
+    frame = col().w(200.0).h_full().fill(render.kit.c.layer_01);
+    return styled(frame, self.style, "", render.kit).child(side.build(render.kit));
+}
+
+impl SidebarItemView.el(render: Render) -> El {
+    item = SidebarRow.new(self.label).selected(self.selected).depth(u8(self.depth));
+    if self.badge != "" {
+        item = item.badge(self.badge);
+    }
+    return sidebar_row_on_select(item, render.guard(self.press)).build(render.kit).key(
+        self.id
+    );
+}
+
+impl SidebarSectionView.el(render: Render) -> El {
+    section = KitSidebarSection.new(self.title).collapsed(self.collapsed);
+    for child in self.children {
+        section = section.row(child.el(render));
+    }
+    return sidebar_section_on_toggle(section, render.guard(self.toggle)).build(
+        render.kit
     );
 }
 
@@ -247,7 +269,7 @@ impl Text(content: str, style: Style | None = None) -> View {
 impl Button(
     text: str, on_press: Callable[[], None], id: str = "", style: Style | None = None
 ) -> View {
-    return ButtonView(label=text, id=id or text, style=style, press=guard(on_press));
+    return ButtonView(label=text, id=id or text, style=style, press=on_press);
 }
 
 impl Pressable(
@@ -263,7 +285,7 @@ impl Pressable(
         scrolls=False,
         style=style,
         id=id,
-        press=guard(on_press),
+        press=on_press,
     );
 }
 
@@ -275,18 +297,14 @@ impl TextBox(
     on_submit: Callable[[], None] = nothing,
 ) -> View {
     return TextBoxView(
-        box=box,
-        label=label,
-        id=id or label,
-        changed=guard(on_change),
-        submit=guard(on_submit),
+        box=box, label=label, id=id or label, changed=on_change, submit=on_submit
     );
 }
 
 impl CodeEditor(
     box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing
 ) -> View {
-    return CodeView(box=box, label=label, id=id, changed=guard(on_change));
+    return CodeView(box=box, label=label, id=id, changed=on_change);
 }
 
 impl LazyList(
@@ -304,8 +322,43 @@ impl LazyList(
         follow_end=follow_end,
         row_id=row_id,
         item=item,
-        live=stamp.live,
-        token=stamp.token,
+    );
+}
+
+impl Sidebar(
+    children: Children,
+    title: str = "",
+    footer: Children = [],
+    style: Style | None = None,
+) -> View {
+    return SidebarView(
+        title=title, children=as_list(children), footer=as_list(footer), style=style
+    );
+}
+
+impl SidebarItem(
+    label: str,
+    on_press: Callable[[], None],
+    id: str = "",
+    selected: bool = False,
+    badge: str = "",
+    depth: int = 0,
+) -> View {
+    return SidebarItemView(
+        label=label,
+        id=id or label,
+        press=on_press,
+        selected=selected,
+        badge=badge,
+        depth=depth,
+    );
+}
+
+impl SidebarSection(
+    title: str, children: Children, collapsed: bool, on_toggle: Callable[[], None]
+) -> View {
+    return SidebarSectionView(
+        title=title, children=as_list(children), collapsed=collapsed, toggle=on_toggle
     );
 }
 
@@ -317,28 +370,19 @@ impl set_text(box: EditorId, content: str) {
     box_set(box, content);
 }
 
-impl mount(view: View) -> ComponentScene {
-    return view.place(ComponentScene.new(col().w_full().h_full()));
-}
-
-impl never -> bool {
-    return False;
-}
-
 impl run_app(
     app: Callable[[], View],
     title: str = "Jac/Rune",
     width: f32 = 320.0,
     height: f32 = 240.0,
-    until: Callable[[], bool] = never,
+    kit: Kit = Kit.neutral(True),
 ) {
-    window_setup(title, width, height);
+    window_setup(title, width, height, kit);
     run_scene_component(
         lambda (now: NativeRoot, token: int) -> ComponentScene {
-            stamp.live = now;
-            stamp.token = token;
-            return mount(app());
+            with Render(ui=now, token=token, kit=kit) as render {
+                return app().place(ComponentScene.new(col().w_full().h_full()), render);
+            }
         },
-        until,
     );
 }

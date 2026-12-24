@@ -2,16 +2,14 @@ impl Item(name: str) -> View {
     with use("Item", name) as me {
         done = me.state("done", 0);
         caption = name + ":" + str(done.read());
-        if testing {
-            me.effect(
-                "audit",
-                [caption],
-                lambda -> Callable[[], None] {
-                    history.append("+" + caption);
-                    return lambda { history.append("-" + caption); };
-                },
-            );
-        }
+        me.effect(
+            "log",
+            [caption],
+            lambda -> Callable[[], None] {
+                print("+" + caption);
+                return lambda { print("-" + caption); };
+            },
+        );
         return <Button
             text={caption}
             id={"item:" + name}

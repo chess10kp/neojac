@@ -64,9 +64,15 @@ impl Counter(id: str = "") -> View {
 | `TextBox` | One line of text, with `on_change` and `on_submit` (Enter) |
 | `CodeEditor` | A code editor that fills its space |
 | `LazyList` | A long list that builds only the rows on screen |
+| `Sidebar`, `SidebarItem`, `SidebarSection` | A Kit sidebar with a title and footer, its selectable rows (with a badge or an indent), and a collapsible group of them |
 
-`Style` sets size, spacing, colour, corner radius and type. Rune's own values, such as `oklch` for a
-colour, are imported from `rune_api.native`.
+`Style` sets size, spacing, colour, corner radius and type. What it leaves unset stays as the element
+has it; a `size` or `weight` alone takes the other from the theme. Rune's own values, such as `oklch`
+for a colour, are imported from `rune_api.native`.
+
+**Theme.** `run_app` takes a Rune `Kit`, which themes the widgets, the text no style colours, and the
+page behind the components. It is dark by default; `run_app(..., kit=Kit.neutral(False))` is light,
+with `Kit` imported from `rune_api.native`.
 
 - **Redraw.** The screen redraws after every handler, so app data can be ordinary variables.
 - **Components.** `with use(kind, id) as me` gives a component its hooks. It is known by its kind and
@@ -77,19 +83,22 @@ colour, are imported from `rune_api.native`.
   read with `read` and set with `write`; a list also has `append`, a map `put`. A hook is known by its
   name and lives while each render asks for it, so a component may ask for different names each time.
 - **Effects.** `me.effect(name, deps, enter)` runs `enter` once its revision commits, and again when
-  `deps` change. `enter` returns a cleanup, or nothing.
+  `deps` change. `enter` returns a cleanup, or nothing. `me.layout_effect` waits until the revision is
+  on screen.
 - **Text boxes.** `me.text_box(name, initial)` is a handle to a box. Read it with `text_of`, set it with
   `set_text`. For a box per item, ask for each item's box on every render, as rune_chat does for its
   channels.
-- **List rows** are built during layout. A row can show and press, but cannot call `use` or hold a
-  `TextBox`. `row_id` must give each item the same number every time.
+- **Rows** of a `LazyList` are built during layout, so a row cannot call `use`, and `row_id` must give
+  each item the same number every time. A list row, a pressable and a sidebar can show and press, but
+  cannot hold a `TextBox`, a `CodeEditor` or a `LazyList`.
 
 **The binding.** A native space with no `ui` binding reads JSX as HTML markup: a nested child is
 `Markup` (E1053), and `key` and `ref` are refused on a tag (E1644). The
 [rune](../../abstractions/ui/rune) binding makes the space check each tag against the signature of the
-component it calls. One nested tag is a `View`, several are a list, and `Column`, `Row` and `Pressable`
-take either. A list built in a loop is the only child: `<Column>{items}</Column>`. A neojac before
-0.8.0 does not read the selection, so nested tags are E1053 there.
+component it calls. One nested tag is a `View`, several are a list, and `Column`, `Row`, `Pressable`
+and the sidebar's components take either. A list built in a loop is the only child:
+`<Column>{items}</Column>`. A neojac before 0.8.0 does not read the selection, so nested tags are E1053
+there.
 
 The binding supplies no lowercase tags: the components are capitalised tags that call functions.
 
@@ -145,9 +154,9 @@ publishes it to Rune, in Rune's `poll` callback. So effects start without waitin
 and a hidden window's effects run. Every effect of a commit runs; the first exception one raised then
 closes the window and comes out of `run_app`.
 
-- The runtime also has `layout_effect`, which starts when its revision is on screen, for code that reads
-  layout, focuses or scrolls: Rune tells Jac which revision it shows, as an empty marker element keyed by
-  the revision mounts, and a hidden window starts them when it is shown. Hooks offer `effect` alone.
+- A layout effect suits code that reads layout, focuses or scrolls: Rune tells Jac which revision it
+  shows, as an empty marker element keyed by the revision mounts, and a hidden window starts them when
+  it is shown.
 - A handler of the shown revision and of the newest one both run, so a click is not lost while a new
   revision lands. A write to a cell of a removed component does nothing.
 - A visible window shows a revision before Jac renders the next, so it renders at most once per frame.
@@ -179,6 +188,21 @@ The crate builds in place against Rune at a pinned revision, with no patch:
 cd examples/rune_todo
 neojac build --release todo -o todo
 ```
+
+## Check an app with no display
+
+A debug build takes Rune's agent flags, so an app runs headless: `./todo --tree tree.json` writes every
+element with its id, text and rectangle, `--snap shot.png` draws it, and `--script steps.json` taps and
+types by element id. A release build takes none of them.
+
+```sh
+neojac build todo -o todo
+./todo --tree tree.json --snap shot.png
+```
+
+`scripts/verify_rune_windows.py` drives the four examples this way and checks what they show and print.
+
+## Tests
 
 `neojac test` here runs this library's Jac tests, `neojac cargo test --lib` in `native/` the Rust
 tests, and `neojac test` in `../native_runtime` the runtime's. The release check leaves out what

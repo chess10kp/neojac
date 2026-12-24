@@ -20,23 +20,19 @@ impl map_value[T](sample: T, items: dict[str, T]) -> MapValue[T] {
     return MapValue[T](sample=sample, kind=type(sample), items=copy);
 }
 
-impl list_state[T](
-    ui: NativeRoot, frame: Frame, name: str, sample: T, initial: list[T]
-) -> ListState[T] {
-    cell = hook_cell(ui, frame, name, list_value(sample, initial), True);
+impl Hooks.list_state[T](name: str, sample: T, initial: list[T]) -> ListState[T] {
+    cell = hook_cell(self.ui, self.frame, name, list_value(sample, initial), True);
     if cell.read().kind != type(sample) {
-        frame.cells.pop(name);
+        self.frame.cells.pop(name);
         raise RuntimeError("changed list type");
     }
     return ListState[T](cell=cell);
 }
 
-impl map_state[T](
-    ui: NativeRoot, frame: Frame, name: str, sample: T, initial: dict[str, T]
-) -> MapState[T] {
-    cell = hook_cell(ui, frame, name, map_value(sample, initial), True);
+impl Hooks.map_state[T](name: str, sample: T, initial: dict[str, T]) -> MapState[T] {
+    cell = hook_cell(self.ui, self.frame, name, map_value(sample, initial), True);
     if cell.read().kind != type(sample) {
-        frame.cells.pop(name);
+        self.frame.cells.pop(name);
         raise RuntimeError("changed map type");
     }
     return MapState[T](cell=cell);

@@ -27,8 +27,9 @@ What it leaves out, it says, each with the reason.
 What compiles Rune it leaves to `--rune`, which the Rune check workflow runs on
 a pull request that touches it: the modules and tests of libraries/rune_api, the
 Rust tests of its crate, whether its committed Rust exports are the ones its
-generator writes, and each example that declares that library: `neojac check` of
-its spaces and `neojac build` of its apps.
+generator writes, each example that declares that library (`neojac check` of
+its spaces and `neojac build` of its apps), and the window checks, which drive
+those examples with no display.
 
 What it does not reach: the directory NEOJAC_CARRIED names holds the pages and
 nothing else, so everything but the pages is the release's. A package's modules
@@ -246,6 +247,14 @@ def planned(n, rune):
             left.append((f"{d}: its tests", TESTS_LEFT_OUT[d]))
         else:
             out.append(Job(f"{d}: neojac test", d, ["test"], rune=d == RUNE))
+    out.append(
+        Job(
+            "windows: the Rune examples, driven headless",
+            ".",
+            ["python", "-I", "scripts/verify_rune_windows.py"],
+            rune=True,
+        )
+    )
     if rune:
         return [job for job in out if job.rune], [], unplanned
     left += [(job.what, BUILDS_RUNE) for job in out if job.rune]

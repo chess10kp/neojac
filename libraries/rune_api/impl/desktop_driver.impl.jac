@@ -1,6 +1,4 @@
-impl run_scene_component(
-    view: Callable[[NativeRoot, int], ComponentScene], should_close: Callable[[], bool]
-) {
+impl run_scene_component(view: Callable[[NativeRoot, int], ComponentScene]) {
     ui = native_root();
     errors: list[Exception] = [];
     shown = lambda (revision: int) -> int {
@@ -20,9 +18,6 @@ impl run_scene_component(
     };
     poll = lambda -> int {
         try {
-            if should_close() {
-                return -1;
-            }
             return poll_view(ui, publish);
         } except Exception as error {
             errors.append(error);

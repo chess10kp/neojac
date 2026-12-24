@@ -58,26 +58,24 @@ pub(crate) struct BoxSpec {
     pub(crate) id: EditorId,
     key: String,
     label: String,
-    kit: Box<Kit>,
     kind: FieldKind,
     changed: Option<Handler>,
     submit: Option<Handler>,
 }
 
 impl BoxSpec {
-    pub(crate) fn plain(id: &EditorId, key: impl Into<String>, label: impl Into<String>, kit: &Kit, kind: FieldKind) -> Self {
+    pub(crate) fn plain(id: &EditorId, key: impl Into<String>, label: impl Into<String>, kind: FieldKind) -> Self {
         BoxSpec {
             id: id.clone(),
             key: key.into(),
             label: label.into(),
-            kit: Box::new(kit.clone()),
             kind,
             changed: None,
             submit: None,
         }
     }
 
-    pub(crate) fn render(&self, editors: &Editors) -> El {
+    pub(crate) fn render(&self, editors: &Editors, kit: &Kit) -> El {
         let edit = &editors.get(&self.id).unwrap().edit;
         let access = self.id.clone();
         let change = self.id.clone();
@@ -103,7 +101,7 @@ impl BoxSpec {
                         true
                     });
                 }
-                input.build(&self.kit)
+                input.build(kit)
             }
             // The editor is as tall as its text, so a scrolling box fills the space around it.
             FieldKind::Code => {
@@ -111,7 +109,7 @@ impl BoxSpec {
                     .placeholder(self.label.clone())
                     .on_edit::<App>(lend_edit)
                     .on_change::<App>(edited)
-                    .build(&self.kit)
+                    .build(kit)
                     .grow(1.0)
                     .key(self.key.clone());
                 return rune::col()
@@ -145,7 +143,7 @@ pub fn scene_text_box(
     changed: impl Fn() -> i64 + 'static,
     submit: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
-    let mut field = BoxSpec::plain(id, key, label, &Kit::neutral(true), FieldKind::Line);
+    let mut field = BoxSpec::plain(id, key, label, FieldKind::Line);
     field.changed = Some(std::rc::Rc::new(changed));
     field.submit = Some(std::rc::Rc::new(submit));
     scene_field(scene, field)
@@ -159,7 +157,7 @@ pub fn scene_code(
     label: impl Into<String>,
     changed: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
-    let mut field = BoxSpec::plain(id, key, label, &Kit::neutral(true), FieldKind::Code);
+    let mut field = BoxSpec::plain(id, key, label, FieldKind::Code);
     field.changed = Some(std::rc::Rc::new(changed));
     scene_field(scene, field)
 }

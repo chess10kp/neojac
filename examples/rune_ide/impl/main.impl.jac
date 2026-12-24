@@ -3,44 +3,33 @@ impl changed(path: str, box: EditorId) -> bool {
 }
 
 impl FileItem(
-    path: str, label: str, look: Style, on_open: Callable[[str], None]
+    path: str, active: str, on_open: Callable[[str], None], depth: int = 0
 ) -> View {
-    return <Pressable
+    return <SidebarItem
+        label={path.split("/")[-1]}
         id={"file:" + path}
-        style={look}
+        selected={path == active}
+        depth={depth}
         on_press={lambda { on_open(path); }}
-    ><Text content={label} /></Pressable>;
+    />;
 }
 
-impl Folder(name: str, on_open: Callable[[str], None]) -> View {
+impl Folder(name: str, active: str, on_open: Callable[[str], None]) -> View {
     with use("Folder", name) as me {
         open = me.state("open", True);
-        mark = "- ";
-        if not open.read() {
-            mark = "+ ";
-        }
-        items: list[View] = [
-            <Pressable
-                id={"folder:" + name}
-                style={leaf}
-                on_press={lambda { open.write(not open.read()); }}
-            ><Text content={mark + name} /></Pressable>,
-        ];
-        if open.read() {
-            for path in saved {
-                if path.startswith(name + "/") {
-                    items.append(
-                        <FileItem
-                            path={path}
-                            label={path[len(name) + 1:]}
-                            look={nested}
-                            on_open={on_open}
-                        />,
-                    );
-                }
+        files: list[View] = [];
+        for path in saved {
+            if path.startswith(name + "/") {
+                files.append(
+                    <FileItem path={path} active={active} on_open={on_open} depth={1} />
+                );
             }
         }
-        return <Column>{items}</Column>;
+        return <SidebarSection
+            title={name}
+            collapsed={not open.read()}
+            on_toggle={lambda { open.write(not open.read()); }}
+        >{files}</SidebarSection>;
     }
 }
 
@@ -48,10 +37,9 @@ impl FindBar(source: EditorId) -> View {
     with use("FindBar") as me {
         needle = me.text_box("needle");
         typed = text_of(needle);
-        hits = "type to search";
-        if typed != "" {
-            hits = f"{len(text_of(source).split(typed)) - 1} matches";
-        }
+        hits = f"{len(text_of(source).split(typed)) - 1} matches"
+            if typed != ""
+            else "type to search";
         return <Row style={find_bar}>
             <Column style={find_field}>
                 <TextBox box={needle} label="Find" id="find" />
@@ -77,11 +65,7 @@ impl App -> View {
         close_tab = lambda (target: str) {
             tabs.remove(target);
             if active.read() == target {
-                next_tab = "";
-                if len(tabs) > 0 {
-                    next_tab = tabs[len(tabs) - 1];
-                }
-                active.write(next_tab);
+                active.write(tabs[-1] if len(tabs) > 0 else "");
             }
         };
         save = lambda {
@@ -94,26 +78,22 @@ impl App -> View {
 
         bar: list[View] = [];
         for name in tabs {
-            look = tab;
-            if name == path {
-                look = front;
-            }
-            title = name;
-            if changed(name, buffers[name]) {
-                title = name + " *";
-            }
             bar.append(
                 <Pressable
                     id={"tab:" + name}
-                    style={look}
-                    on_press={chooser(open_file, name)}
-                ><Text content={title} /></Pressable>,
+                    style={front if name == path else tab}
+                    on_press={lambda { open_file(name); }}
+                >
+                    <Text
+                        content={name + " *" if changed(name, buffers[name]) else name}
+                    />
+                </Pressable>,
             );
             bar.append(
                 <Pressable
                     id={"close:" + name}
                     style={closer}
-                    on_press={chooser(close_tab, name)}
+                    on_press={lambda { close_tab(name); }}
                 ><Text content="x" /></Pressable>,
             );
         }
@@ -127,11 +107,11 @@ impl App -> View {
         );
         bar.append(<Button text="Save" id="save" on_press={save} />);
 
-        main_part: list[View] = [<Row style={strip}>{bar}</Row>];
+        main_part: list[View] = [<Row style={strip} id="tabs">{bar}</Row>];
         note = "no file open";
         if path == "" {
             main_part.append(
-                <Column style={editor_area}>
+                <Column style={editor_area} id="empty">
                     <Text content="Choose a file on the left." />
                 </Column>,
             );
@@ -140,7 +120,7 @@ impl App -> View {
                 main_part.append(<FindBar source={buffers[path]} />);
             }
             main_part.append(
-                <Column style={editor_area}>
+                <Column style={editor_area} id="editor">
                     <CodeEditor
                         box={buffers[path]}
                         label="Empty file"
@@ -148,31 +128,18 @@ impl App -> View {
                     />
                 </Column>,
             );
-            state = "saved";
-            if changed(path, buffers[path]) {
-                state = "modified";
-            }
+            state = "modified" if changed(path, buffers[path]) else "saved";
             note = f"{path}  |  {len(text_of(buffers[path]).split(chr(10)))} lines  |  "
                 f"{state}";
         }
-        main_part.append(<Row style={status}><Text content={note} /></Row>);
+        main_part.append(<Row style={status} id="status"><Text content={note} /></Row>);
 
-        return <Row style={window}>
-            <Column style={tree}>
-                <Text content="EXPLORER" style={heading} />
-                <Folder name="src" on_open={open_file} />
-                <FileItem
-                    path="README.md"
-                    label="README.md"
-                    look={leaf}
-                    on_open={open_file}
-                />
-            </Column>
-            <Column style={work}>{main_part}</Column>
+        return <Row style={stretch}>
+            <Sidebar title="EXPLORER">
+                <Folder name="src" active={path} on_open={open_file} />
+                <FileItem path="README.md" active={path} on_open={open_file} />
+            </Sidebar>
+            <Column style={stretch}>{main_part}</Column>
         </Row>;
     }
-}
-
-impl chooser(action: Callable[[str], None], name: str) -> Callable[[], None] {
-    return lambda { action(name); };
 }

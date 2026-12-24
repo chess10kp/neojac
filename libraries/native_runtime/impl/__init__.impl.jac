@@ -99,44 +99,34 @@ impl hook_cell[T](
     return prior;
 }
 
-impl state_cell[T](ui: NativeRoot, frame: Frame, name: str, initial: T) -> Cell[T] {
+impl Hooks.state[T](name: str, initial: T) -> Cell[T] {
     ensure_ui(
         isinstance(initial, (int, float, str, bool)), "state requires immutable scalar"
     );
-    return hook_cell(ui, frame, name, initial, True);
+    return hook_cell(self.ui, self.frame, name, initial, True);
 }
 
-impl lazy_cell[T](
-    ui: NativeRoot, frame: Frame, name: str, make: Callable[[], T]
-) -> Cell[T] {
-    kept = kept_cell(ui, frame, name);
+impl Hooks.lazy[T](name: str, make: Callable[[], T]) -> Cell[T] {
+    kept = kept_cell(self.ui, self.frame, name);
     if kept is None {
-        return new_cell(frame, name, make(), False);
+        return new_cell(self.frame, name, make(), False);
     }
     prior: Cell[T] = kept;
     ensure_ui(not prior.reactive, "changed cell type");
-    frame.cells[name] = prior;
+    self.frame.cells[name] = prior;
     return prior;
 }
 
-impl effect(
-    ui: NativeRoot,
-    frame: Frame,
-    name: str,
-    deps: list[any],
-    enter: Callable[[], Callable[[], None] | None],
+impl Hooks.effect(
+    name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
 ) {
-    place_effect(ui, frame, name, deps, enter, False);
+    place_effect(self.ui, self.frame, name, deps, enter, False);
 }
 
-impl layout_effect(
-    ui: NativeRoot,
-    frame: Frame,
-    name: str,
-    deps: list[any],
-    enter: Callable[[], Callable[[], None] | None],
+impl Hooks.layout_effect(
+    name: str, deps: list[any], enter: Callable[[], Callable[[], None] | None]
 ) {
-    place_effect(ui, frame, name, deps, enter, True);
+    place_effect(self.ui, self.frame, name, deps, enter, True);
 }
 
 impl place_effect(
@@ -319,7 +309,9 @@ impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
     s.busy = True;
     s.feedback = 0;
     try {
-        return handler();
+        answer = handler();
+        s.dirty = True;
+        return answer;
     } finally {
         s.busy = False;
     }

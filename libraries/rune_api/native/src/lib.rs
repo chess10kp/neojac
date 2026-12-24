@@ -28,18 +28,21 @@ pub struct App {
     scene: Option<ComponentScene>,
     editors: Editors,
     installation: std::rc::Rc<RefCell<Option<Installation>>>,
+    /// The theme of the window's text boxes, default text colour and page.
+    kit: Kit,
     pub received: i64,
 }
 
 impl Default for App {
     fn default() -> Self {
-        App { component_revision: Default::default(), component_poll: None, scene: None, editors: Editors::default(), installation: Default::default(), received: -1 }
+        App { component_revision: Default::default(), component_poll: None, scene: None, editors: Editors::default(), installation: Default::default(), kit: Kit::neutral(true), received: -1 }
     }
 }
 
-fn view_app(state: &App, _cx: &mut Cx<App>) -> El {
+fn view_app(state: &App, cx: &mut Cx<App>) -> El {
+    cx.foreground(state.kit.c.text_base);
     let scene = match &state.scene {
-        Some(scene) => scene.render(&state.editors),
+        Some(scene) => scene.render(&state.editors, &state.kit).fill(state.kit.c.page),
         None => rune::el::el(),
     };
     match revision_marker(state) {
@@ -151,7 +154,7 @@ fn window_init() -> App {
     let (tree, poll) = PENDING_WINDOW
         .with(|pending| pending.borrow_mut().take())
         .expect("stage_component_window prepares a scene before the window opens");
-    let mut app = App { component_poll: Some(poll), ..App::default() };
+    let mut app = App { component_poll: Some(poll), kit: window_frame().2, ..App::default() };
     tree.install(&mut app);
     adopt_drafts(&mut app);
     app
@@ -198,17 +201,17 @@ pub fn stage_component_window(scene: ComponentScene, revision: i64, shown: impl 
 }
 
 thread_local! {
-    static WINDOW_FRAME: RefCell<(String, (f32, f32))> =
-        RefCell::new(("Jac/Rune".to_string(), (320.0, 240.0)));
+    static WINDOW_FRAME: RefCell<(String, (f32, f32), Kit)> =
+        RefCell::new(("Jac/Rune".to_string(), (320.0, 240.0), Kit::neutral(true)));
 }
 
-/// Sets the title and size of the next window.
-pub fn window_setup(title: impl Into<String>, width: f32, height: f32) {
-    let frame = (title.into(), (width.max(1.0), height.max(1.0)));
+/// Sets the title, size and theme of the next window.
+pub fn window_setup(title: impl Into<String>, width: f32, height: f32, kit: &Kit) {
+    let frame = (title.into(), (width.max(1.0), height.max(1.0)), kit.clone());
     WINDOW_FRAME.with(|slot| *slot.borrow_mut() = frame);
 }
 
-pub(crate) fn window_frame() -> (String, (f32, f32)) {
+pub(crate) fn window_frame() -> (String, (f32, f32), Kit) {
     WINDOW_FRAME.with(|slot| slot.borrow().clone())
 }
 
@@ -227,7 +230,7 @@ pub fn run_staged_window() {
     }
     let _cleanup = WindowCleanup;
     rune::orderly_exit();
-    let (title, size) = window_frame();
+    let (title, size, _) = window_frame();
     let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(window_poll);
     rune::App::new(spec).run();
@@ -317,14 +320,14 @@ impl ComponentScene {
         self
     }
 
-    fn render(&self, editors: &Editors) -> El {
+    fn render(&self, editors: &Editors, kit: &Kit) -> El {
         let mut tree = self.base.clone();
         for child in &self.children {
             tree = tree.child(match child {
                 SceneChild::Static(el) => el.clone(),
-                SceneChild::Branch(branch) => branch.render(editors),
+                SceneChild::Branch(branch) => branch.render(editors, kit),
                 SceneChild::List(list) => list.render(),
-                SceneChild::Input(field) => field.render(editors),
+                SceneChild::Input(field) => field.render(editors, kit),
             });
         }
         tree

@@ -19,30 +19,14 @@ impl send(channel: str, box: EditorId) {
     }
 }
 
-impl ChannelItem(name: str, active: bool, on_pick: Callable[[], None]) -> View {
-    look = idle;
-    if active {
-        look = chosen;
-    }
-    return <Pressable id={"channel:" + name} style={look} on_press={on_pick}>
-        <Text content={"# " + name} />
-    </Pressable>;
-}
-
 impl UserBar -> View {
     with use("UserBar") as me {
         muted = me.state("muted", False);
-        label = "Mute";
-        status = "you: online";
-        if muted.read() {
-            label = "Unmute";
-            status = "you: muted";
-        }
         return <Row style={user_bar}>
-            <Text content={status} style={words} />
+            <Text content={"you: muted" if muted.read() else "you: online"} />
             <Spacer />
             <Button
-                text={label}
+                text={"Unmute" if muted.read() else "Mute"}
                 id="mute"
                 on_press={lambda { muted.write(not muted.read()); }}
             />
@@ -51,10 +35,6 @@ impl UserBar -> View {
 }
 
 impl Entry(message: Message) -> View {
-    mark = "+1";
-    if message.likes > 0 {
-        mark = f"+1  {message.likes}";
-    }
     return <Column style={entry_style}>
         <Row style={byline}>
             <Text content={message.author} style={author} />
@@ -62,9 +42,11 @@ impl Entry(message: Message) -> View {
                 id="like"
                 style={like}
                 on_press={lambda { like_message(message); }}
-            ><Text content={mark} /></Pressable>
+            >
+                <Text content={f"+1  {message.likes}" if message.likes > 0 else "+1"} />
+            </Pressable>
         </Row>
-        <Text content={message.body} style={words} />
+        <Text content={message.body} />
     </Column>;
 }
 
@@ -81,22 +63,21 @@ impl App -> View {
         boxes = {name: me.text_box("draft:" + name) for name in channels};
         box = boxes[now];
 
-        picker = lambda (name: str) -> Callable[[], None] {
-            return lambda { current.write(name); };
-        };
-
-        items: list[View] = [<Text content="Runecord" style={title} />];
+        items: list[View] = [];
         for name in channels {
             items.append(
-                <ChannelItem name={name} active={name == now} on_pick={picker(name)} />
+                <SidebarItem
+                    label={"# " + name}
+                    id={"channel:" + name}
+                    selected={name == now}
+                    on_press={lambda { current.write(name); }}
+                />,
             );
         }
-        items.append(<Spacer />);
-        items.append(<UserBar />);
 
-        return <Row style={window}>
-            <Column style={sidebar}>{items}</Column>
-            <Column style={main_pane}>
+        return <Row style={stretch}>
+            <Sidebar title="Runecord" footer={<UserBar />}>{items}</Sidebar>
+            <Column style={stretch}>
                 <Text content={"# " + now} style={header} />
                 <LazyList
                     id={"log:" + now}
@@ -107,7 +88,7 @@ impl App -> View {
                     item={lambda (at: int) -> View { return <Entry message={log[at]} />; }}
                 />
                 <Row style={composer}>
-                    <Column style={field}>
+                    <Column style={stretch}>
                         <TextBox
                             box={box}
                             label={"Message #" + now}

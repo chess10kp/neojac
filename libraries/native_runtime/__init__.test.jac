@@ -2,6 +2,7 @@ glob log: list[str] = [];
 
 def _publish(ui: NativeRoot, label: str, layout: bool) -> int;
 def _refusal(attempt: Callable[[], None]) -> str;
+def _box(ui: NativeRoot, key: str = "a") -> Hooks;
 
 node Room {
     has name: str;
@@ -60,15 +61,15 @@ def _dock_view(ui: NativeRoot, dock: Dock, label: str, token: int);
 
 impl _publish(ui: NativeRoot, label: str, layout: bool) -> int {
     token = begin_view(ui);
-    frame = component(ui, "box", "a");
+    me = _box(ui);
     enter = lambda -> Callable[[], None] {
         log.append("+" + label);
         return lambda { log.append("-" + label); };
     };
     if layout {
-        layout_effect(ui, frame, "fx", [label], enter);
+        me.layout_effect("fx", [label], enter);
     } else {
-        effect(ui, frame, "fx", [label], enter);
+        me.effect("fx", [label], enter);
     }
     submit_view(ui, token);
     return token;
@@ -81,6 +82,10 @@ impl _refusal(attempt: Callable[[], None]) -> str {
         return str(error);
     }
     return "";
+}
+
+impl _box(ui: NativeRoot, key: str = "a") -> Hooks {
+    return Hooks(ui=ui, frame=component(ui, "box", key));
 }
 
 test "an effect starts at its commit, before anything is shown" {
@@ -171,18 +176,26 @@ test "a handler of a revision that never showed and was replaced does not run" {
     assert dispatch(ui, third, handler) == 7;
 }
 
+test "a dispatched handler makes the next poll render again" {
+    ui = native_root();
+    first = _publish(ui, "a", False);
+    commit_view(ui, first);
+    assert not ui.schedule.dirty;
+    dispatch(ui, first, lambda -> int { return 1; });
+    assert ui.schedule.dirty;
+}
+
 test "a write to a removed frame does nothing, and to one never mounted fails" {
     ui = native_root();
     token = begin_view(ui);
-    frame = component(ui, "box", "a");
-    cell = state_cell(ui, frame, "n", 0);
+    cell = _box(ui).state("n", 0);
     submit_view(ui, token);
     assert _refusal(lambda { cell.write(1); }) == "inactive write";
     commit_view(ui, token);
     cell.write(2);
     assert cell.read() == 2;
     gone = begin_view(ui);
-    other = component(ui, "box", "b");
+    component(ui, "box", "b");
     submit_view(ui, gone);
     commit_view(ui, gone);
     cell.write(3);
@@ -198,7 +211,7 @@ test "a lazy cell is made once for each mount and kept across renders" {
     };
     for _ in range(2) {
         token = begin_view(ui);
-        cell = lazy_cell(ui, component(ui, "box", "a"), "v", make);
+        cell = _box(ui).lazy("v", make);
         submit_view(ui, token);
         commit_view(ui, token);
         assert cell.read() == [1];
@@ -207,7 +220,7 @@ test "a lazy cell is made once for each mount and kept across renders" {
     submit_view(ui, gone);
     commit_view(ui, gone);
     token = begin_view(ui);
-    cell = lazy_cell(ui, component(ui, "box", "a"), "v", make);
+    cell = _box(ui).lazy("v", make);
     submit_view(ui, token);
     commit_view(ui, token);
     assert cell.read() == [2];
@@ -225,24 +238,14 @@ test "a revision that is not installed cannot be marked shown" {
 test "an effect's failure is raised as it was, after the other effects ran" {
     ui = native_root();
     token = begin_view(ui);
-    broken = component(ui, "box", "a");
-    effect(
-        ui,
-        broken,
-        "fx",
-        [],
-        lambda -> Callable[[], None] { raise ValueError("enter"); },
+    broken = _box(ui);
+    broken.effect(
+        "fx", [], lambda -> Callable[[], None] { raise ValueError("enter"); }
     );
-    layout_effect(
-        ui,
-        broken,
-        "layout",
-        [],
-        lambda -> Callable[[], None] { raise ValueError("layout"); },
+    broken.layout_effect(
+        "layout", [], lambda -> Callable[[], None] { raise ValueError("layout"); }
     );
-    effect(
-        ui,
-        component(ui, "box", "b"),
+    _box(ui, "b").effect(
         "fx",
         [],
         lambda -> Callable[[], None] {
@@ -272,37 +275,34 @@ test "a component is known by its parent and its key or order, and keeps a hook 
     assert len({f.identity for f in keyed + [item, other]}) == 4;
     assert _refusal(lambda { component(ui, "item", "x", left.identity); })
         == "duplicate sibling";
-    kept = state_cell(ui, item, "kept", "");
-    gone = state_cell(ui, item, "gone", "");
+    me = Hooks(ui=ui, frame=item);
+    kept = me.state("kept", "");
+    gone = me.state("gone", "");
     submit_view(ui, token);
     commit_view(ui, token);
     kept.write("k");
     gone.write("g");
     token = begin_view(ui);
     item = component(ui, "item", "", component(ui, "panel", "left").identity);
-    assert state_cell(ui, item, "kept", "").read() == "k";
-    state_cell(ui, item, "new", "");
+    me = Hooks(ui=ui, frame=item);
+    assert me.state("kept", "").read() == "k";
+    me.state("new", "");
     submit_view(ui, token);
     commit_view(ui, token);
     token = begin_view(ui);
     item = component(ui, "item", "", component(ui, "panel", "left").identity);
-    assert state_cell(ui, item, "gone", "").read() == "";
-    assert _refusal(
-        lambda { effect(ui, item, "new", [], lambda { log.append("never"); }); }
-    )
+    me = Hooks(ui=ui, frame=item);
+    assert me.state("gone", "").read() == "";
+    assert _refusal(lambda { me.effect("new", [], lambda { log.append("never"); }); })
         == "changed hook";
-    assert _refusal(
-        lambda { effect(ui, item, "gone", [], lambda { log.append("never"); }); }
-    )
+    assert _refusal(lambda { me.effect("gone", [], lambda { log.append("never"); }); })
         == "duplicate hook";
 }
 
 impl _room_view(ui: NativeRoot, room: Room, token: int) -> int {
-    frame = component(ui, "box", "a");
-    unseen = state_cell(ui, frame, "unseen", -1);
-    effect(
-        ui,
-        frame,
+    me = _box(ui);
+    unseen = me.state("unseen", -1);
+    me.effect(
         "tally",
         [],
         lambda {
@@ -316,10 +316,7 @@ impl _room_view(ui: NativeRoot, room: Room, token: int) -> int {
 }
 
 impl _dock_view(ui: NativeRoot, dock: Dock, label: str, token: int) {
-    frame = component(ui, "box", "a");
-    effect(
-        ui,
-        frame,
+    _box(ui).effect(
         "pipe",
         [label],
         lambda -> Callable[[], None] {
@@ -365,11 +362,11 @@ test "a walk that publishes while a view renders is refused, and the cell keeps 
     root ++> note;
     ui = native_root();
     first = begin_view(ui);
-    shown = state_cell(ui, component(ui, "box", "a"), "n", 0);
+    shown = _box(ui).state("n", 0);
     submit_view(ui, first);
     commit_view(ui, first);
     second = begin_view(ui);
-    state_cell(ui, component(ui, "box", "a"), "n", 0);
+    _box(ui).state("n", 0);
     assert _refusal(lambda { note spawn Publish(cell=shown); }) == "inactive write";
     assert shown.read() == 0;
     submit_view(ui, second);
@@ -392,4 +389,49 @@ test "an effect's cleanup can be a walk, and it runs before the next effect open
     submit_view(ui, gone);
     commit_view(ui, gone);
     assert log == ["open x", "shut x", "open y", "shut y"];
+}
+
+test "a list cell keeps scalars of one type and copies what it is given" {
+    ui = native_root();
+    token = begin_view(ui);
+    me = _box(ui);
+    source = [1, 2];
+    items = me.list_state("xs", 0, source);
+    source.append(3);
+    assert items.read() == [1, 2];
+    submit_view(ui, token);
+    commit_view(ui, token);
+    items.append(3);
+    assert items.read() == [1, 2, 3];
+    items.write([9]);
+    assert items.read() == [9];
+    assert _refusal(lambda { me.list_state("ys", [1], [[1]]); })
+        == "list requires scalar type";
+}
+
+test "a map cell keeps string keys and scalars of one type" {
+    ui = native_root();
+    token = begin_view(ui);
+    items = _box(ui).map_state("m", 0, {"a": 1});
+    submit_view(ui, token);
+    commit_view(ui, token);
+    items.put("b", 2);
+    assert items.read() == {"a": 1, "b": 2};
+    items.write({"z": 5});
+    assert items.read() == {"z": 5};
+    view = items.read();
+    view["q"] = 1;
+    assert items.read() == {"z": 5};
+}
+
+test "a list cell cannot change its type between renders" {
+    ui = native_root();
+    first = begin_view(ui);
+    _box(ui).list_state("xs", 0, [1]);
+    submit_view(ui, first);
+    commit_view(ui, first);
+    second = begin_view(ui);
+    again = _box(ui);
+    assert _refusal(lambda { again.list_state("xs", "s", ["a"]); })
+        == "changed list type";
 }

@@ -12,6 +12,8 @@ import from rune_api.ui {
     Spacer,
     TextBox,
     LazyList,
+    Sidebar,
+    SidebarItem,
     EditorId,
     use,
     text_of,
@@ -27,30 +29,10 @@ obj Message {
 
 glob channels: list[str] = ["general", "random", "help"],
      history: dict[str, list[Message]] = seed(),
-     sidebar = Style(width=200.0, padding=8.0, gap=4.0, fill=oklch(0.19, 0.01, 270.0)),
-     main_pane = Style(grow=1.0, fill=oklch(0.23, 0.01, 270.0)),
-     window = Style(grow=1.0),
-     header = Style(
-         padding=12.0, gap=8.0, color=oklch(0.95, 0.0, 0.0), size=16.0, weight=700.0
-     ),
-     title = Style(size=15.0, weight=700.0, color=oklch(0.95, 0.0, 0.0), padding=8.0),
-     idle = Style(
-         pad_x=8.0,
-         pad_y=6.0,
-         radius=6.0,
-         color=oklch(0.7, 0.0, 0.0),
-         hover=oklch(0.26, 0.01, 270.0),
-     ),
-     chosen = Style(
-         pad_x=8.0,
-         pad_y=6.0,
-         radius=6.0,
-         color=oklch(0.97, 0.0, 0.0),
-         fill=oklch(0.32, 0.03, 270.0),
-     ),
+     stretch = Style(grow=1.0),
+     header = Style(padding=12.0, gap=8.0, size=16.0, weight=700.0),
      entry_style = Style(pad_x=16.0, pad_y=6.0, gap=2.0),
-     author = Style(size=13.0, weight=700.0, color=oklch(0.82, 0.1, 250.0)),
-     words = Style(size=14.0, color=oklch(0.9, 0.0, 0.0)),
+     author = Style(weight=700.0, color=oklch(0.82, 0.1, 250.0)),
      user_bar = Style(gap=8.0, center=True),
      byline = Style(gap=8.0, center=True),
      like = Style(
@@ -60,16 +42,13 @@ glob channels: list[str] = ["general", "random", "help"],
          color=oklch(0.65, 0.0, 0.0),
          hover=oklch(0.3, 0.02, 270.0),
      ),
-     composer = Style(padding=12.0, gap=8.0, center=True),
-     field = Style(grow=1.0);
+     composer = Style(padding=12.0, gap=8.0, center=True);
 
 def seed -> dict[str, list[Message]];
 
 def send(channel: str, box: EditorId);
 
 def like_message(message: Message);
-
-def ChannelItem(name: str, active: bool, on_pick: Callable[[], None]) -> View;
 
 def UserBar -> View;
 

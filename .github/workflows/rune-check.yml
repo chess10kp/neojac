@@ -14,6 +14,7 @@ on:
       - "examples/rune_*/**"
       - "scripts/check.py"
       - "scripts/gen_rune_exports.py"
+      - "scripts/verify_rune_windows.py"
       - ".github/actions/neojac-check/**"
       - ".github/workflows/rune-check.yml"
   workflow_dispatch:
