@@ -1,0 +1,9 @@
+[project]
+name = "rune_inbox"
+
+[packages]
+rune_api = { path = "../../libraries/rune_api" }
+rune = { path = "../../abstractions/ui/rune" }
+
+[spaces.inbox.ui]
+plugin = "rune"

@@ -1,0 +1,9 @@
+[project]
+name = "rune_todo"
+
+[packages]
+rune_api = { path = "../../libraries/rune_api" }
+rune = { path = "../../abstractions/ui/rune" }
+
+[spaces.todo.ui]
+plugin = "rune"

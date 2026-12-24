@@ -1,0 +1,9 @@
+[project]
+name = "rune_chat"
+
+[packages]
+rune_api = { path = "../../libraries/rune_api" }
+rune = { path = "../../abstractions/ui/rune" }
+
+[spaces.chat.ui]
+plugin = "rune"

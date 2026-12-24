@@ -1,0 +1,9 @@
+[project]
+name = "rune_ide"
+
+[packages]
+rune_api = { path = "../../libraries/rune_api" }
+rune = { path = "../../abstractions/ui/rune" }
+
+[spaces.ide.ui]
+plugin = "rune"
