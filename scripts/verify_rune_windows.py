@@ -1,11 +1,13 @@
 """Drive the Rune examples with no display and check what they show and print.
 
-    neojac python -I scripts/verify_rune_windows.py [todo chat inbox ide]
+    neojac python -I scripts/verify_rune_windows.py [todo chat inbox ide gallery-events ...]
 
 Each example is built in debug, where Rune's headless flags are, and run with a script of taps and
 typing by element id, on Rune's virtual clock. A mark between steps keeps a tree of every element
-on screen, which the example's check reads along with what the program printed.
+on screen, which the example's check reads along with what the program printed. The gallery
+example has one check per page, in scripts/rune_gallery/<page>.py.
 """
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -194,16 +196,38 @@ def ide(script):
     return check
 
 
+def gallery(path):
+    """The scenario of one gallery page: open its tab, then run its file's `page`."""
+    spec = importlib.util.spec_from_file_location(f"rune_gallery_{path.stem}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    def scenario(script):
+        script.tap(f"tab:{path.stem}")
+        return module.page(script, expect)
+
+    return scenario
+
+
 SCENARIOS = {"todo": todo, "chat": chat, "inbox": inbox, "ide": ide}
+SCENARIOS.update({f"gallery-{path.stem}": gallery(path)
+                  for path in sorted((ROOT / "scripts" / "rune_gallery").glob("*.py"))})
 
 
-def run(neojac, name, work):
-    """Builds example `rune_<name>`, runs its script and checks it."""
-    binary = work / name
-    built = subprocess.run([neojac, "build", name, "-o", str(binary)],
-                           cwd=ROOT / "examples" / f"rune_{name}", capture_output=True, text=True)
-    if built.returncode != 0:
-        raise AssertionError(f"build failed:\n{built.stdout}{built.stderr}")
+def build(neojac, example, builds):
+    """Builds example `rune_<example>`, once however many scenarios run it."""
+    binary = builds / example
+    if not binary.exists():
+        built = subprocess.run([neojac, "build", example, "-o", str(binary)],
+                               cwd=ROOT / "examples" / f"rune_{example}", capture_output=True, text=True)
+        if built.returncode != 0:
+            raise AssertionError(f"build failed:\n{built.stdout}{built.stderr}")
+    return binary
+
+
+def run(neojac, name, builds, work):
+    """Runs scenario `name` against its example and checks it."""
+    binary = build(neojac, name.split("-")[0], builds)
     script = Script()
     check = SCENARIOS[name](script)
     (work / "script.json").write_text(json.dumps(script.events))
@@ -229,17 +253,18 @@ def main():
     if not neojac:
         sys.exit("no neojac: run this as `neojac python -I scripts/verify_rune_windows.py`")
     failed = 0
-    for name in names:
-        with tempfile.TemporaryDirectory(prefix=f"rune-{name}-") as work:
-            try:
-                run(neojac, name, Path(work))
-                print(f"ok    {name}", flush=True)
-            except AssertionError as error:
-                failed += 1
-                print(f"FAIL  {name}: {error}", flush=True)
-            except Exception:
-                failed += 1
-                print(f"FAIL  {name}:\n{traceback.format_exc()}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="rune-builds-") as builds:
+        for name in names:
+            with tempfile.TemporaryDirectory(prefix=f"rune-{name}-") as work:
+                try:
+                    run(neojac, name, Path(builds), Path(work))
+                    print(f"ok    {name}", flush=True)
+                except AssertionError as error:
+                    failed += 1
+                    print(f"FAIL  {name}: {error}", flush=True)
+                except Exception:
+                    failed += 1
+                    print(f"FAIL  {name}:\n{traceback.format_exc()}", flush=True)
     sys.exit(1 if failed else 0)
 
 

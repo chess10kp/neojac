@@ -84,6 +84,50 @@ impl Render.guard(handler: Callable[[], None]) -> Callable[[], int] {
     };
 }
 
+impl Render.guard1[A](handler: Callable[[A], None]) -> Callable[[A], int] {
+    ui = self.ui;
+    token = self.token;
+    return lambda (value: A) -> int {
+        return dispatch(
+            ui,
+            token,
+            lambda -> int {
+                handler(value);
+                return 1;
+            },
+        );
+    };
+}
+
+impl Render.guard2[A, B](handler: Callable[[A, B], None]) -> Callable[[A, B], int] {
+    ui = self.ui;
+    token = self.token;
+    return lambda (first: A, second: B) -> int {
+        return dispatch(
+            ui,
+            token,
+            lambda -> int {
+                handler(first, second);
+                return 1;
+            },
+        );
+    };
+}
+
+impl Render.later(handler: Callable[[], None]) -> Callable[[], int] {
+    ui = self.ui;
+    return lambda -> int {
+        return dispatch(
+            ui,
+            ui.installed,
+            lambda -> int {
+                handler();
+                return 1;
+            },
+        );
+    };
+}
+
 impl Render.__enter__ -> Render {
     rendering = self;
     return self;

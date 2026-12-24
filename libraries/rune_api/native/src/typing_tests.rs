@@ -63,7 +63,7 @@ fn window_handler_can_use_the_box() {
         1
     });
     let mut app = App { scene: Some(ComponentScene::new(rune::col()).child(button)), ..App::default() };
-    adopt_drafts(&mut app);
+    adopt(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     rt.frame(0.);
     let (x, y) = rt.find("b").expect("button laid out");
@@ -72,7 +72,7 @@ fn window_handler_can_use_the_box() {
     rt.frame(1. / 60.);
     println!("inside handler: {:?}", got.borrow());
     assert_eq!(*got.borrow(), Some(("hello".to_string(), true)));
-    assert_eq!(rt.state.editors.lookup(&id).unwrap().edit.text, "new");
+    assert_eq!(rt.state.store.drafts.get(&id.0).unwrap().text, "new");
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn long_list_builds_only_visible_rows() {
         },
     );
     let mut app = App { scene: Some(scene), ..App::default() };
-    adopt_drafts(&mut app);
+    adopt(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     for n in 0..10 {
         rt.frame(n as f64 / 60.);
@@ -121,7 +121,7 @@ fn enter_submits_a_text_box() {
         },
     );
     let mut app = App { scene: Some(scene), ..App::default() };
-    adopt_drafts(&mut app);
+    adopt(&mut app);
     let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
     rt.frame(0.);
     let (x, y) = rt.find("in").expect("input laid out");
@@ -144,7 +144,7 @@ fn dropped_boxes_are_freed() {
     }
     let last = text_box("last");
     let mut app = App::default();
-    adopt_drafts(&mut app);
-    assert_eq!(app.editors.drafts.len(), 2);
-    assert!(app.editors.get(&kept).is_some() && app.editors.get(&last).is_some());
+    adopt(&mut app);
+    assert_eq!(app.store.drafts.len(), 2);
+    assert!(app.store.drafts.get(&kept.0).is_some() && app.store.drafts.get(&last.0).is_some());
 }

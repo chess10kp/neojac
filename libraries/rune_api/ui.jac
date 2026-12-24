@@ -14,6 +14,12 @@ obj Render {
 
     def guard(handler: Callable[[], None]) -> Callable[[], int];
 
+    def guard1[A](handler: Callable[[A], None]) -> Callable[[A], int];
+
+    def guard2[A, B](handler: Callable[[A, B], None]) -> Callable[[A, B], int];
+
+    def later(handler: Callable[[], None]) -> Callable[[], int];
+
     def __enter__ -> Render;
 
     def __exit__(exc_type: any, exc: any, trace: any) -> bool;

@@ -20,13 +20,22 @@ git = "https://github.com/anomalyco/rune"
 rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
 default-features = false
 # metal-backend is Rune's GPU backend on macOS, where there is no other; it does nothing elsewhere.
-features = ["embedded-fonts", "desktop-shell", "json", "a11y-tree", "x11", "cpu-boot", "metal-backend"]
+# The macOS and Windows media and menu features do nothing on other systems.
+features = [
+    "embedded-fonts", "desktop-shell", "json", "a11y-tree", "x11", "cpu-boot", "metal-backend",
+    "accessibility", "dbus", "native-file-dialog", "spellcheck",
+    "png", "jpeg", "gif", "webp", "bmp", "ico", "svg", "svg-raster", "animated",
+    "media", "audio-decode", "macos-media", "windows-media", "macos-standard-menus",
+]
 
 [dependencies.rune-kit]
 git = "https://github.com/anomalyco/rune"
 rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
 default-features = false
-features = ["menu", "table", "shell-layout", "sortable", "extra-widgets", "number-pad", "wheel-picker", "studio"]
+features = [
+    "menu", "table", "shell-layout", "sortable", "extra-widgets", "number-pad", "wheel-picker", "studio",
+    "syntax", "markdown", "mermaid", "math",
+]
 
 [build-dependencies]
 cc = "1"

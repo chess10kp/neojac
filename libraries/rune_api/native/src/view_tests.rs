@@ -95,17 +95,16 @@ fn view_acknowledges_only_selected_candidate_once() {
 fn editor_retained_by_cloned_element_then_swept() {
     let id = text_box("abc");
     let mut app = App::default();
-    adopt_drafts(&mut app);
-    let input = scene_text_box(ComponentScene::new(rune::col()), &id, "field", "Name", || 1, || 1)
-        .render(&app.editors, &app.kit);
+    adopt(&mut app);
+    let input = BoxSpec::plain(&id, "field", "Name", FieldKind::Line).render(&app.store, &app.kit);
     let clone = input.clone();
     drop(input);
     drop(id);
-    app.editors.sweep();
-    assert_eq!(app.editors.drafts.len(), 1);
+    app.store.drafts.sweep();
+    assert_eq!(app.store.drafts.len(), 1);
     drop(clone);
-    app.editors.sweep();
-    assert_eq!(app.editors.drafts.len(), 0);
+    app.store.drafts.sweep();
+    assert_eq!(app.store.drafts.len(), 0);
 }
 
 #[test]
@@ -167,7 +166,7 @@ fn the_window_paints_with_its_theme() {
         let scene = scene_text_box(ComponentScene::new(rune::col().w_full().h_full()), &id, "in", "Name", || 1, || 1)
             .child(rune::text("unstyled"));
         let mut app = App { scene: Some(scene), kit: Kit::neutral(dark), ..App::default() };
-        adopt_drafts(&mut app);
+        adopt(&mut app);
         let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
         rt.frame(0.);
         rt.instances.iter().map(|i| i.fill).collect::<Vec<_>>()

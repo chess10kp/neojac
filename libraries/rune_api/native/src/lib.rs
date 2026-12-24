@@ -1,12 +1,34 @@
-//! The Rune runtime Jac drives (window loop, component scenes, text boxes) and the exports that
+//! The Rune runtime Jac drives (window loop, component scenes, widgets) and the exports that
 //! give Jac the rest of Rune's API.
 mod callbacks;
+mod commands;
+mod events;
 mod exports;
+mod inputs;
+mod media;
+mod overlays;
+mod panels;
+mod scene;
+mod shell;
+mod slots;
 mod text_box;
+mod widgets;
 
+pub use events::*;
 pub use exports::*;
+pub use inputs::*;
+pub use media::*;
+pub use overlays::*;
+pub use panels::*;
+pub use scene::ComponentScene;
+pub use shell::*;
+pub use slots::StateId;
 pub use text_box::*;
+pub use widgets::*;
 
+use commands::{clear_commands, run_commands};
+use scene::Paint;
+use slots::{adopt, lend, with_store, Store};
 use std::cell::RefCell;
 
 // `rune::el` and `rune::text` each name a module as well as a function, and neojac cannot import
@@ -26,7 +48,7 @@ pub struct App {
     component_poll: Option<Box<dyn Fn() -> i64>>,
     component_revision: std::rc::Rc<std::cell::Cell<i64>>,
     scene: Option<ComponentScene>,
-    editors: Editors,
+    store: Store,
     installation: std::rc::Rc<RefCell<Option<Installation>>>,
     /// The theme of the window's text boxes, default text colour and page.
     kit: Kit,
@@ -35,19 +57,24 @@ pub struct App {
 
 impl Default for App {
     fn default() -> Self {
-        App { component_revision: Default::default(), component_poll: None, scene: None, editors: Editors::default(), installation: Default::default(), kit: Kit::neutral(true), received: -1 }
+        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), received: -1 }
     }
 }
 
 fn view_app(state: &App, cx: &mut Cx<App>) -> El {
     cx.foreground(state.kit.c.text_base);
-    let scene = match &state.scene {
-        Some(scene) => scene.render(&state.editors, &state.kit).fill(state.kit.c.page),
+    let page = match &state.scene {
+        Some(scene) => {
+            let mut paint = Paint { app: state, cx, layer: Vec::new() };
+            let base = scene.render(&mut paint).fill(state.kit.c.page);
+            // Always the same root, so opening an overlay keeps every element's identity.
+            rune_kit::headless::root(base, paint.layer)
+        }
         None => rune::el::el(),
     };
     match revision_marker(state) {
-        Some(marker) => scene.child(marker),
-        None => scene,
+        Some(marker) => page.child(marker),
+        None => page,
     }
 }
 
@@ -86,12 +113,12 @@ fn acknowledge(app: &mut App, token: i64, revision: Option<&std::rc::Rc<std::cel
     match revision {
         Some(revision) => {
             let previous = revision.replace(-1);
-            if previous >= 0 && token > previous && lend(&mut app.editors, || notify(token)) == token {
+            if previous >= 0 && token > previous && lend(&mut app.store, || notify(token)) == token {
                 revision.set(token);
             }
         }
         None => {
-            lend(&mut app.editors, || notify(token));
+            lend(&mut app.store, || notify(token));
         }
     }
 }
@@ -110,7 +137,7 @@ pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() ->
     if app.component_poll.is_some() && app.component_revision.get() <= 0 {
         return false;
     }
-    app.received = lend(&mut app.editors, call);
+    app.received = lend(&mut app.store, call);
     if let Some(tx) = tx.filter(|_| app.component_poll.is_some()) {
         tx.wake_after(std::time::Duration::ZERO);
     }
@@ -120,7 +147,7 @@ pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() ->
 // --- a real window on Rune's own event loop ------------------------------
 //
 // `stage_component_window` prepares the first scene and `run_staged_window` runs it. Each poll
-// publishes the next revision.
+// publishes the next revision, then runs the commands Jac queued.
 
 /// A scene the window shows next, and who to tell once it is on screen.
 struct WindowTree {
@@ -156,12 +183,14 @@ fn window_init() -> App {
         .expect("stage_component_window prepares a scene before the window opens");
     let mut app = App { component_poll: Some(poll), kit: window_frame().2, ..App::default() };
     tree.install(&mut app);
-    adopt_drafts(&mut app);
+    adopt(&mut app);
     app
 }
 
 fn window_poll(app: &mut App, _clock: f64, tx: &mut Tx) -> bool {
-    let Some(poll) = &app.component_poll else { return false };
+    if app.component_poll.is_none() {
+        return false;
+    }
     if app.component_revision.get() < 0 {
         tx.quit();
         return true;
@@ -172,22 +201,28 @@ fn window_poll(app: &mut App, _clock: f64, tx: &mut Tx) -> bool {
         tx.wake_after(std::time::Duration::ZERO);
         return false;
     }
-    let status = lend(&mut app.editors, || poll());
+    let fired = shell::run_due(app, tx);
+    let Some(poll) = &app.component_poll else { return false };
+    let status = lend(&mut app.store, || poll());
     let update = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take());
-    if status == 0 && update.is_none() {
-        return false;
-    }
-    if let Some(tree) = update {
-        if status > app.component_revision.get() && tree.installed.0 == status {
-            tree.install(app);
-            // One follow-up observes writes made by commit effects.
-            tx.wake_after(std::time::Duration::ZERO);
-            return true;
+    let mut installed = false;
+    if status != 0 || update.is_some() {
+        match update {
+            Some(tree) if status > app.component_revision.get() && tree.installed.0 == status => {
+                tree.install(app);
+                // One follow-up observes writes made by commit effects.
+                tx.wake_after(std::time::Duration::ZERO);
+                installed = true;
+            }
+            _ => {
+                app.component_revision.set(-1);
+                tx.quit();
+                return true;
+            }
         }
     }
-    app.component_revision.set(-1);
-    tx.quit();
-    true
+    let ran = run_commands(app, tx);
+    fired || installed || ran
 }
 
 /// Poll returns zero when idle, the submitted revision on update, or
@@ -226,6 +261,8 @@ pub fn run_staged_window() {
         fn drop(&mut self) {
             drop(WINDOW_UPDATE.with(|pending| pending.borrow_mut().take()));
             drop(PENDING_WINDOW.with(|pending| pending.borrow_mut().take()));
+            clear_commands();
+            shell::window_closed();
         }
     }
     let _cleanup = WindowCleanup;
@@ -233,106 +270,12 @@ pub fn run_staged_window() {
     let (title, size, _) = window_frame();
     let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(window_poll);
-    rune::App::new(spec).run();
+    shell::configure_app(rune::App::new(spec)).run();
 }
 
 #[cfg(test)]
 mod view_tests;
 #[cfg(test)]
 mod callback_tests;
-
-/// Identity is the allocation, never a reused numeric index. Rune closures
-/// retain it while a cloned element can still dispatch into its owning App.
-#[derive(Clone)]
-pub struct EditorId(std::rc::Rc<()>);
-
-struct Draft {
-    id: std::rc::Weak<()>,
-    edit: rune::TextEdit,
-    change: Option<String>,
-}
-
-#[derive(Default)]
-struct Editors {
-    drafts: Vec<Draft>,
-}
-
-impl Editors {
-    fn lookup(&mut self, id: &EditorId) -> Option<&mut Draft> {
-        self.drafts.iter_mut().find(|d| d.id.as_ptr() == std::rc::Rc::as_ptr(&id.0))
-    }
-
-    fn get(&self, id: &EditorId) -> Option<&Draft> {
-        self.drafts.iter().find(|d| d.id.as_ptr() == std::rc::Rc::as_ptr(&id.0))
-    }
-
-    fn access(&mut self, id: &EditorId) -> &mut rune::TextEdit {
-        &mut self.lookup(id).expect("validated editor retained by scene").edit
-    }
-
-    fn changed(&mut self, id: &EditorId) {
-        if let Some(d) = self.lookup(id) {
-            d.change = Some(d.edit.text.clone());
-        }
-    }
-
-    fn sweep(&mut self) {
-        self.drafts.retain(|d| d.id.strong_count() > 0);
-    }
-}
-
-impl App {
-    /// A user edit: record it, then run the box's Jac handler.
-    fn edited(&mut self, id: &EditorId, changed: Option<&dyn Fn() -> i64>, tx: &mut Tx) {
-        self.editors.changed(id);
-        if let Some(changed) = changed {
-            deliver(self, Some(tx), changed);
-        }
-    }
-}
-
-/// A retained template whose editor nodes sample the live draft on every
-/// Rune evaluation, including focus and composition feedback within a frame.
-pub struct ComponentScene {
-    base: El,
-    children: Vec<SceneChild>,
-}
-
-enum SceneChild {
-    Static(El),
-    Branch(ComponentScene),
-    List(ListRows),
-    Input(BoxSpec),
-}
-
-impl ComponentScene {
-    pub fn new(base: El) -> Self {
-        Self { base, children: Vec::new() }
-    }
-
-    pub fn child(mut self, element: El) -> Self {
-        self.children.push(SceneChild::Static(element));
-        self
-    }
-
-    pub fn branch(mut self, branch: ComponentScene) -> Self {
-        self.children.push(SceneChild::Branch(branch));
-        self
-    }
-
-    fn render(&self, editors: &Editors, kit: &Kit) -> El {
-        let mut tree = self.base.clone();
-        for child in &self.children {
-            tree = tree.child(match child {
-                SceneChild::Static(el) => el.clone(),
-                SceneChild::Branch(branch) => branch.render(editors, kit),
-                SceneChild::List(list) => list.render(),
-                SceneChild::Input(field) => field.render(editors, kit),
-            });
-        }
-        tree
-    }
-}
-
 #[cfg(test)]
 mod typing_tests;

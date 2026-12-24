@@ -1,5 +1,5 @@
 graph layers {
-    native | desktop_driver | ui;
+    native | desktop_driver | ui | events | widgets | overlays | panels | inputs | shell | media;
 }
 
 graph import {

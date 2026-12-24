@@ -1,48 +1,22 @@
-//! Text boxes a Jac program can use in a real window.
-//!
-//! Rune edits a box through `&mut App`, so the text lives in `App` while Rune has
-//! control. While Jac code runs, `lend` moves it into a thread-local store, so a
-//! handler reads and writes it without borrowing the app again.
+//! Text boxes a Jac program can use in a real window. Their text is kept in the app's store.
 
 use super::*;
 
-thread_local! {
-    static STORE: RefCell<Editors> = RefCell::new(Editors::default());
-}
-
-/// Moves every draft from `from` into `to`.
-fn hand_over(from: &mut Editors, to: &mut Editors) {
-    to.drafts.append(&mut from.drafts);
-}
-
-/// Runs Jac code with the app's drafts in the store.
-pub(crate) fn lend<R>(editors: &mut Editors, call: impl FnOnce() -> R) -> R {
-    STORE.with(|store| hand_over(editors, &mut store.borrow_mut()));
-    let answer = call();
-    STORE.with(|store| hand_over(&mut store.borrow_mut(), editors));
-    answer
-}
+/// Identity is the allocation, never a reused numeric index. Rune closures
+/// retain it while a cloned element can still dispatch into its owning App.
+#[derive(Clone)]
+pub struct EditorId(pub(crate) std::rc::Rc<()>);
 
 pub fn text_box(initial: impl Into<String>) -> EditorId {
-    let id = EditorId(std::rc::Rc::new(()));
-    STORE.with(|store| {
-        let mut store = store.borrow_mut();
-        store.sweep();
-        store.drafts.push(Draft {
-            id: std::rc::Rc::downgrade(&id.0),
-            edit: rune::TextEdit::new(initial),
-            change: None,
-        });
-    });
-    id
+    with_store(|store| EditorId(store.drafts.insert(rune::TextEdit::new(initial))))
 }
 
 pub fn box_text(id: &EditorId) -> String {
-    STORE.with(|store| store.borrow_mut().lookup(id).map(|d| d.edit.text.clone())).unwrap_or_default()
+    with_store(|store| store.drafts.get(&id.0).map(|edit| edit.text.clone())).unwrap_or_default()
 }
 
 pub fn box_set(id: &EditorId, text: impl Into<String>) -> bool {
-    STORE.with(|store| store.borrow_mut().lookup(id).map(|d| d.edit.replace_text(text)).is_some())
+    with_store(|store| store.drafts.get_mut(&id.0).map(|edit| edit.replace_text(text)).is_some())
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -75,13 +49,15 @@ impl BoxSpec {
         }
     }
 
-    pub(crate) fn render(&self, editors: &Editors, kit: &Kit) -> El {
-        let edit = &editors.get(&self.id).unwrap().edit;
-        let access = self.id.clone();
-        let change = self.id.clone();
+    pub(crate) fn render(&self, store: &Store, kit: &Kit) -> El {
+        let edit = store.drafts.get(&self.id.0).expect("text box held by the scene");
         let changed = self.changed.clone();
-        let edited = move |app: &mut App, tx: &mut Tx| app.edited(&change, changed.as_deref(), tx);
-        let lend_edit = lend_draft(access);
+        let edited = move |app: &mut App, tx: &mut Tx| {
+            if let Some(changed) = &changed {
+                deliver(app, Some(tx), || changed());
+            }
+        };
+        let lend_edit = lend_draft(self.id.clone());
         let element = match self.kind {
             FieldKind::Line => {
                 let mut input = rune_kit::TextInput::new(edit)
@@ -93,7 +69,7 @@ impl BoxSpec {
                 if let Some(submit) = self.submit.clone() {
                     let id = self.id.clone();
                     input = input.on_key_preview::<App>(move |app, event, tx| {
-                        let composing = app.editors.get(&id).is_some_and(|d| d.edit.is_composing());
+                        let composing = app.store.drafts.get(&id.0).is_some_and(|edit| edit.is_composing());
                         if event.key != rune::Key::Enter || event.mods.shift || composing {
                             return false;
                         }
@@ -126,12 +102,11 @@ impl BoxSpec {
 
 /// Lends Rune the draft it edits.
 fn lend_draft(id: EditorId) -> impl for<'a> Fn(&'a mut App) -> &'a mut rune::TextEdit {
-    move |app| app.editors.access(&id)
+    move |app| app.store.drafts.get_mut(&id.0).expect("text box held by the scene")
 }
 
-fn scene_field(mut scene: ComponentScene, field: BoxSpec) -> ComponentScene {
-    scene.children.push(SceneChild::Input(field));
-    scene
+fn scene_field(scene: ComponentScene, field: BoxSpec) -> ComponentScene {
+    scene.built(move |paint| field.render(&paint.app.store, &paint.app.kit))
 }
 
 /// Adds a one-line text box. `changed` runs after each edit, `submit` on Enter.
@@ -173,16 +148,15 @@ pub fn scene_list(
     row_id: impl Fn(i64) -> i64 + 'static,
     row: impl Fn(i64) -> El + 'static,
 ) -> ComponentScene {
-    let mut scene = scene;
-    scene.children.push(SceneChild::List(ListRows {
+    let rows = ListRows {
         key: key.into(),
         count: count.max(0) as usize,
         row_height,
         follow_end,
         row_id: std::rc::Rc::new(row_id),
         row: std::rc::Rc::new(row),
-    }));
-    scene
+    };
+    scene.built(move |_| rows.render())
 }
 
 #[derive(Clone)]
@@ -211,9 +185,4 @@ impl ListRows {
             .scroll(rune::ScrollSpec { stick_bottom: self.follow_end })
             .child(rows)
     }
-}
-
-/// Gives the app the boxes made before the window opened.
-pub(crate) fn adopt_drafts(app: &mut App) {
-    STORE.with(|store| hand_over(&mut store.borrow_mut(), &mut app.editors));
 }
