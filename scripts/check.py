@@ -1,7 +1,7 @@
 """Check what this repository holds with a released neojac: the one that runs
 this script.
 
-    neojac python -I scripts/check.py
+    neojac python -I scripts/check.py [--rune]
 
 It is what the Release check workflow runs on every pull request, with the
 latest release; run it the same way, from anywhere, with the neojac you have
@@ -24,6 +24,11 @@ installed. It runs, one after another, and reports each:
 5. The tests of each package and example that holds any: `neojac test`.
 
 What it leaves out, it says, each with the reason.
+What compiles Rune it leaves to `--rune`, which the Rune check workflow runs on
+a pull request that touches it: the modules and tests of libraries/rune_api, the
+Rust tests of its crate, whether its committed Rust exports are the ones its
+generator writes, and each example that declares that library (`neojac check` of
+its spaces and `neojac build` of its apps).
 
 What it does not reach: the directory NEOJAC_CARRIED names holds the pages and
 nothing else, so everything but the pages is the release's. A package's modules
@@ -61,6 +66,10 @@ MODULES_LEFT_OUT = {
     "stdjac/node_space.jac": NODE_CRATES,
     "stdjac/page_files.jac": NODE_CRATES,
 }
+# What compiles Rune is left to `--rune`: the library that binds it, and a
+# project that declares that library.
+RUNE = "libraries/rune_api"
+BUILDS_RUNE = "it compiles Rune: minutes of a processor's time, more than this check takes (--rune runs it)"
 TESTS_LEFT_OUT = {
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
     "this check's few minutes, and do not all build and pass against the latest release yet",
@@ -69,13 +78,15 @@ TESTS_LEFT_OUT = {
 
 class Job:
     """One run of neojac: what it checks, the directory it runs in, its
-    arguments, and whether it reads this checkout's pages."""
+    arguments, whether it reads this checkout's pages, and whether it compiles
+    Rune."""
 
-    def __init__(self, what, at, args, pages=False):
+    def __init__(self, what, at, args, pages=False, rune=False):
         self.what = what
         self.at = at
         self.args = args
         self.pages = pages
+        self.rune = rune
 
 
 def neojac():
@@ -159,6 +170,14 @@ def spaces(n, d):
     return out, ""
 
 
+def builds_rune(d):
+    """Whether package or example `d` compiles Rune."""
+    with open(os.path.join(ROOT, d, "jac.toml"), "rb") as f:
+        declared = tomllib.load(f).get("packages", {})
+    paths = [p["path"] for p in declared.values() if isinstance(p, dict) and "path" in p]
+    return d == RUNE or any(os.path.normpath(os.path.join(d, p)) == RUNE for p in paths)
+
+
 def space_checks(d, declared, out, left):
     """Adds to `out` a check of each space `declared` in `d`, or to `left`
     why it has none."""
@@ -166,15 +185,25 @@ def space_checks(d, declared, out, left):
         if needs:
             left.append((f"{d}: the space {name}", needs))
         else:
-            out.append(Job(f"{d}: neojac check --space {name}", d, ["check", "--space", name]))
+            args = ["check", "--space", name]
+            out.append(Job(f"{d}: neojac check --space {name}", d, args, rune=builds_rune(d)))
 
 
-def planned(n):
+def planned(n, rune):
     """Every run of neojac this check makes, in order, what it leaves out,
-    and what it could not plan."""
+    and what it could not plan: with `rune`, the runs that compile Rune, else
+    the others."""
     out = [
         Job("docs: neojac docs --check, of this checkout's pages", ".", ["docs", "--check"], pages=True),
         Job(f"layout: neojac fmt --fix --check {' '.join(LAID_OUT)}", ".", ["fmt", "--fix", "--check"] + LAID_OUT),
+        Job("exports: the generator of the Rune exports", ".", ["python", "-I", "scripts/test_gen_rune_exports.py"]),
+        Job(f"{RUNE}/native: neojac cargo test", f"{RUNE}/native", ["cargo", "test", "--lib"], rune=True),
+        Job(
+            "exports: the committed Rune exports are the generator's",
+            ".",
+            ["python", "-I", "scripts/gen_rune_exports.py", "--check"],
+            rune=True,
+        ),
     ]
     left = []
     unplanned = []
@@ -197,7 +226,7 @@ def planned(n):
             if module in MODULES_LEFT_OUT:
                 left.append((module, MODULES_LEFT_OUT[module]))
             else:
-                out.append(Job(f"{d}: neojac check {m}", d, ["check", m]))
+                out.append(Job(f"{d}: neojac check {m}", d, ["check", m], rune=d == RUNE))
     for d in examples:
         declared, said = spaces(n, d)
         if declared is None:
@@ -206,15 +235,21 @@ def planned(n):
             space_checks(d, declared, out, left)
         else:
             for m in modules(d):
-                out.append(Job(f"{d}: neojac check {m}", d, ["check", m]))
+                out.append(Job(f"{d}: neojac check {m}", d, ["check", m], rune=builds_rune(d)))
+        # Only a build links the crate into an example's program.
+        if rune and builds_rune(d):
+            out.append(Job(f"{d}: neojac build", d, ["build"], rune=True))
     for d in packages + examples:
         if not has_tests(d):
             continue
         if d in TESTS_LEFT_OUT:
             left.append((f"{d}: its tests", TESTS_LEFT_OUT[d]))
         else:
-            out.append(Job(f"{d}: neojac test", d, ["test"]))
-    return out, left, unplanned
+            out.append(Job(f"{d}: neojac test", d, ["test"], rune=d == RUNE))
+    if rune:
+        return [job for job in out if job.rune], [], unplanned
+    left += [(job.what, BUILDS_RUNE) for job in out if job.rune]
+    return [job for job in out if not job.rune], left, unplanned
 
 
 def run(n, job, pages_store):
@@ -235,13 +270,13 @@ def run(n, job, pages_store):
 
 
 def main():
-    if len(sys.argv) != 1:
-        sys.exit("usage: neojac python -I scripts/check.py")
+    if sys.argv[1:] not in ([], ["--rune"]):
+        sys.exit("usage: neojac python -I scripts/check.py [--rune]")
     n = neojac()
     version = subprocess.run([n, "--version"], capture_output=True, text=True).stdout.strip()
     print(f"check: {version}, at {n}", flush=True)
     began = time.monotonic()
-    jobs, left, unplanned = planned(n)
+    jobs, left, unplanned = planned(n, sys.argv[1:] == ["--rune"])
     failed = []
     for what, said in unplanned:
         print(f"FAIL  {what}\n      " + said.rstrip("\n").replace("\n", "\n      "), flush=True)

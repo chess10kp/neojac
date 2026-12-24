@@ -1,6 +1,6 @@
 ---
-description: Native JSX factories, which UI library a browser or hermes space's components become, and what bundles the space - the ui and bundler abstractions, the react, preact, solid, dom, react_native and none plugins, the vite and expo plugins, naming a space's plugins in jac.toml, and a project's own ui plugin or bundler.
-keywords: ui plugin, UI plugin, dom, bundler plugin, spaces.ui, spaces.base, spaces.bundler, bundler, @jac/vite, vite, expo, react, preact, solid, react_native, rerender, fine-grained
+description: Native JSX factories and Rune's windows, which UI library a browser or hermes space's components become, and what bundles the space - the ui and bundler abstractions, the rune, react, preact, solid, dom, react_native and none plugins, the vite and expo plugins, naming a space's plugins in jac.toml, and a project's own ui plugin or bundler.
+keywords: ui plugin, UI plugin, rune, rune window, dom, bundler plugin, spaces.ui, spaces.base, spaces.bundler, bundler, @jac/vite, vite, expo, react, preact, solid, react_native, rerender, fine-grained
 ---
 # UI plugins and bundlers
 
@@ -26,6 +26,7 @@ and nothing where the program runs chooses another.
 | `react_native` | React Native | rerender | calls of `react/jsx-runtime` | hermes | `react`, `react-native` | `expo` |
 | `dom` | none: neojac's own runtime | fine-grained | the DOM's own calls, against its runtime | browser | | none |
 | `none` | none | none | refused (E5178) | browser, hermes, node | | |
+| `rune` | Rune, a Rust UI engine | none: hooks of the `rune_api` library | [typed factory calls](#native-jsx-factories) | native | | none |
 
 The standard plugin, which a space has when `jac.toml` names none, is its host's:
 
@@ -35,8 +36,8 @@ The standard plugin, which a space has when `jac.toml` names none, is its host's
 | `hermes` | `react_native` |
 | `node` | `none` |
 
-A native space can select a [typed factory plugin](#native-jsx-factories). Its default is HTML.
-`wasm` and `cpython` spaces have no `ui` plugin.
+A native space can select a [typed factory plugin](#native-jsx-factories), such as
+[`rune`](#rune-native-windows). Its default is HTML. `wasm` and `cpython` spaces have no `ui` plugin.
 
 ### What each model does with a component
 
@@ -347,6 +348,57 @@ name. Text and expression children follow the same grouping rule. For a containe
 takes a list even when it contains just one element, pass a list explicitly, as in
 `<row>{[<A />]}</row>`. Dynamic tags, fragments and statement blocks are outside this
 binding. A space without this selection keeps [HTML markup](components.md#jsx-in-a-native-space-markup).
+
+### Rune: native windows
+
+neojac's `rune` plugin is a factory binding for native windows drawn by
+[Rune](https://github.com/anomalyco/rune). It supplies no lowercase tags: a window is written with the
+capitalised components of the `rune_api` library (`libraries/rune_api` in neojac's repository), whose
+`ui` module also gives them hooks, styles, a theme and `run_app`. A project declares both by their
+paths and selects the plugin for the space:
+
+```toml
+[packages]
+rune_api = { path = "libraries/rune_api" }
+rune = { path = "abstractions/ui/rune" }
+
+[spaces.counter.ui]
+plugin = "rune"
+```
+
+A component is a function that returns a `View`; `with use(kind, id) as me` gives it state and
+effects. In the space's entry module:
+
+<!-- example: not checked: a module of a native space, whose build compiles Rune -->
+```jac
+"""A counter in a window."""
+
+import from rune_api.ui { View, Column, Button, Text, use, run_app }
+
+def Counter -> View;
+
+with entry {
+    run_app(lambda -> View { return <Counter />; }, title="Counter");
+}
+```
+
+and in its impl annex:
+
+<!-- example: not checked: implementation annex of the module above -->
+```jac
+impl Counter -> View {
+    with use("Counter") as me {
+        count = me.state("count", 0);
+        return <Column>
+            <Text content={str(count.read())} />
+            <Button text="Add" on_press={lambda { count.write(count.read() + 1); }} />
+        </Column>;
+    }
+}
+```
+
+The library's `README.md` covers its components, hooks, effects, theme, and how to check a window
+with no display.
 
 ## A project's own `ui` plugin
 

@@ -1,0 +1,32 @@
+[package]
+name = "rune_native"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = ["headless"]
+# Rune's agent flags (--script, --tree, --snap) in debug builds, which the window checks drive;
+# release builds parse none of them. The export generator documents the crate without it, so it adds
+# nothing to the API Jac sees.
+headless = ["rune/devtools"]
+
+[dependencies.rune]
+git = "https://github.com/anomalyco/rune"
+rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+default-features = false
+# metal-backend is Rune's GPU backend on macOS, where there is no other; it does nothing elsewhere.
+features = ["embedded-fonts", "desktop-shell", "json", "a11y-tree", "x11", "cpu-boot", "metal-backend"]
+
+[dependencies.rune-kit]
+git = "https://github.com/anomalyco/rune"
+rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+default-features = false
+features = ["menu", "table", "shell-layout", "sortable", "extra-widgets", "number-pad", "wheel-picker", "studio"]
+
+[build-dependencies]
+cc = "1"

@@ -1,0 +1,6 @@
+[project]
+name = "rune_api"
+kind = "library"
+
+[packages]
+native_runtime = { path = "../native_runtime" }
