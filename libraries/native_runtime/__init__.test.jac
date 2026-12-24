@@ -3,6 +3,7 @@ glob log: list[str] = [];
 def _publish(ui: NativeRoot, label: str, layout: bool) -> int;
 def _refusal(attempt: Callable[[], None]) -> str;
 def _box(ui: NativeRoot, key: str = "a") -> Hooks;
+def _count_up(ui: NativeRoot, layout: bool);
 
 node Room {
     has name: str;
@@ -86,6 +87,24 @@ impl _refusal(attempt: Callable[[], None]) -> str {
 
 impl _box(ui: NativeRoot, key: str = "a") -> Hooks {
     return Hooks(ui=ui, frame=component(ui, "box", key));
+}
+
+impl _count_up(ui: NativeRoot, layout: bool) {
+    token = begin_view(ui);
+    me = _box(ui);
+    count = me.state("count", 0);
+    enter = lambda -> Callable[[], None] | None {
+        count.write(count.read() + 1);
+        return None;
+    };
+    if layout {
+        me.layout_effect("up", [count.read()], enter);
+    } else {
+        me.effect("up", [count.read()], enter);
+    }
+    submit_view(ui, token);
+    commit_view(ui, token);
+    mark_shown(ui, token);
 }
 
 test "an effect starts at its commit, before anything is shown" {
@@ -258,6 +277,18 @@ test "an effect's failure is raised as it was, after the other effects ran" {
     assert log == ["+b"];
     assert _refusal(lambda { mark_shown(ui, token); }) == "layout";
     assert _refusal(lambda { close_root(ui); }) == "cleanup";
+}
+
+test "effects that write at every view stop at the update limit, layout ones too" {
+    for layout in [False, True] {
+        ui = native_root();
+        for _ in range(50) {
+            _count_up(ui, layout);
+        }
+        assert _refusal(lambda { _count_up(ui, layout); }) == "effect update limit";
+        dispatch(ui, ui.installed, lambda -> int { return 1; });
+        _count_up(ui, layout);
+    }
 }
 
 test "a component is known by its parent and its key or order, and keeps a hook while "

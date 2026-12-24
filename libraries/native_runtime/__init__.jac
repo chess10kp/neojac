@@ -5,6 +5,8 @@ obj Schedule {
         rendering: bool = False,
         busy: bool = False,
         closed: bool = False,
+        running_effects: bool = False,
+        effect_wrote: bool = False,
         feedback: int = 0;
 }
 

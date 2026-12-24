@@ -19,7 +19,10 @@ impl ensure_ui(ok: bool, why: str) {
 impl begin_view(ui: NativeRoot) -> int {
     s = ui.schedule;
     ensure_ui(not s.closed and not s.busy and ui.pending == 0, "root unavailable");
-    ensure_ui(s.feedback < 50, "effect update limit");
+    feedback = s.feedback + 1 if s.effect_wrote else 0;
+    ensure_ui(feedback < 50, "effect update limit");
+    s.feedback = feedback;
+    s.effect_wrote = False;
     s.rendering = True;
     s.busy = True;
     s.dirty = False;
@@ -247,14 +250,12 @@ impl commit_view(ui: NativeRoot, token: int) {
     s = ui.schedule;
     ensure_ui(not s.busy and token > 0 and token == ui.pending, "invalid commit");
     s.busy = True;
-    incoming = s.dirty;
-    s.dirty = False;
+    s.running_effects = True;
     try {
         install_frames(ui, token);
     } finally {
         s.busy = False;
-        s.feedback = s.feedback + 1 if s.dirty else 0;
-        s.dirty = s.dirty or incoming;
+        s.running_effects = False;
     }
 }
 
@@ -267,6 +268,7 @@ impl mark_shown(ui: NativeRoot, token: int) {
     ensure_ui(not s.busy, "root busy");
     ui.shown = token;
     s.busy = True;
+    s.running_effects = True;
     errors: list[Exception] = [];
     try {
         keep: list[Waiting] = [];
@@ -291,6 +293,7 @@ impl mark_shown(ui: NativeRoot, token: int) {
         ui.waiting = keep;
     } finally {
         s.busy = False;
+        s.running_effects = False;
     }
     if len(errors) > 0 {
         raise errors[0];
@@ -344,6 +347,7 @@ impl make_access(owner: Lifetime, initial: any, reactive: bool) -> Access {
         storage[0] = value;
         if reactive {
             s.dirty = True;
+            s.effect_wrote = s.effect_wrote or s.running_effects;
         }
     };
     return Access(fetch=read, store_value=write);

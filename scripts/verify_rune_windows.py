@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -236,6 +237,9 @@ def main():
             except AssertionError as error:
                 failed += 1
                 print(f"FAIL  {name}: {error}", flush=True)
+            except Exception:
+                failed += 1
+                print(f"FAIL  {name}:\n{traceback.format_exc()}", flush=True)
     sys.exit(1 if failed else 0)
 
 

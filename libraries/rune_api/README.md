@@ -171,7 +171,7 @@ App data can be a graph, and a walker can be an effect's work. A walk is one syn
   walk the graph and write no cell. An effect runs after its revision commits, so a walk it starts
   changes the graph and redraws nothing. When the walk changed something, write a state cell
   (`revision.write(revision.read() + 1)`): the next revision shows it. Write it only on a change.
-  An effect that writes a cell on every commit stops with `effect update limit` after 50 revisions.
+  An effect or layout effect that writes a cell on every revision stops with `effect update limit` after 50.
 - **Cleanup can be a walk.** The cleanup of an old effect runs before the new effect enters, so a walk
   that closes what `enter` opened never closes the new effect's work.
 - **A walk cannot publish while a view renders.** A cell's `write` then raises `inactive write`. Start
