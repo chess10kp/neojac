@@ -468,5 +468,5 @@ test "a list or map cell cannot change its type between renders" {
     assert _refusal(lambda { again.list_state("xs", "s", ["a"]); })
         == "changed cell type";
     assert _refusal(lambda { again.map_state("m", "s", {"a": "a"}); })
-        == "changed cell type";
+        == "changed map type";
 }

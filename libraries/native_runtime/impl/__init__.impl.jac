@@ -93,7 +93,6 @@ impl hook_cell[T](
     if kept is None {
         return new_cell(frame, name, initial, reactive);
     }
-    # Checked first: the typed assignment refuses another type in the compiler's words.
     ensure_ui(
         kept.reactive == reactive and type(kept.read()) == type(initial),
         "changed cell type",
