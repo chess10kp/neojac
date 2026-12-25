@@ -189,3 +189,15 @@ fn the_window_draws_the_menu_bar_where_the_system_shows_none() {
     assert!(page_at(false) > 5.0);
     shell_menu_clear();
 }
+
+#[test]
+fn a_hover_after_a_revision_showed_finds_the_view_unchanged() {
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let hot = rune::el().key("hot").size(100.0, 40.0).on_hover_change::<App>(|_, _, tx| tx.live_only());
+    let mut rt = Runtime::new(pending(1, &calls, hot), view_app, (320., 240.), Env::new(true, 1.));
+    rt.frame(0.);
+    assert_eq!(*calls.borrow(), [1]);
+    rt.pointer_move(10., 10.);
+    rt.frame(1.);
+    assert!(rt.live_only_warnings().is_empty(), "{:?}", rt.live_only_warnings());
+}

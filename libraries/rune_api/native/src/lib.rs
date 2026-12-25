@@ -50,6 +50,8 @@ pub struct App {
     scene: Option<ComponentScene>,
     store: Store,
     installation: std::rc::Rc<RefCell<Option<Installation>>>,
+    /// The revision of the scene on screen, which keys its marker; 0 before the first.
+    scene_revision: i64,
     /// The theme of the window's text boxes, default text colour and page.
     kit: Kit,
     /// The pop-up menu the window draws itself, where the system has none.
@@ -63,7 +65,7 @@ pub struct App {
 
 impl Default for App {
     fn default() -> Self {
-        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), popup: None, menubar: Default::default(), windows_stale: false, received: -1 }
+        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), scene_revision: 0, kit: Kit::neutral(true), popup: None, menubar: Default::default(), windows_stale: false, received: -1 }
     }
 }
 
@@ -89,13 +91,14 @@ fn view_app(state: &App, cx: &mut Cx<App>) -> El {
     }
 }
 
-/// An empty, inert element keyed by the pending revision. Rune applies a scene and mounts
+/// An empty, inert element keyed by the scene's revision. Rune applies a scene and mounts
 /// its elements in the same frame step, so the mount says that revision is the one on
 /// screen. The key is the revision, never the view pass: a view that Rune runs again keeps
-/// the key and the marker mounts once. Out of the layout flow and out of input, it changes
-/// neither a layout nor a pick.
+/// the key and the marker mounts once. The marker stays while its scene does, so a view run
+/// again builds the same tree, as Rune's debug check of live-only handlers expects. Out of the
+/// layout flow and out of input, it changes neither a layout nor a pick.
 fn revision_marker(state: &App) -> Option<El> {
-    let token = state.installation.borrow().as_ref().map(|(token, _)| *token)?;
+    let token = Some(state.scene_revision).filter(|token| *token > 0)?;
     let revision = state.component_poll.as_ref().map(|_| state.component_revision.clone());
     Some(
         rune::el()
@@ -186,6 +189,7 @@ impl WindowTree {
     fn install(self, app: &mut App) {
         app.scene = Some(self.scene);
         app.windows_stale = true;
+        app.scene_revision = self.installed.0;
         app.installation = std::rc::Rc::new(RefCell::new(Some(self.installed)));
     }
 }
