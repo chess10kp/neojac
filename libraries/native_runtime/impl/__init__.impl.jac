@@ -93,11 +93,11 @@ impl hook_cell[T](
     if kept is None {
         return new_cell(frame, name, initial, reactive);
     }
-    prior: Cell[T] = kept;
     ensure_ui(
-        prior.reactive == reactive and type(prior.read()) == type(initial),
+        kept.reactive == reactive and type(kept.read()) == type(initial),
         "changed cell type",
     );
+    prior: Cell[T] = kept;
     frame.cells[name] = prior;
     return prior;
 }
