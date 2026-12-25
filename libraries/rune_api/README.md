@@ -148,16 +148,19 @@ A component that keeps state or draws above the window needs a window scene: it 
   and a handler for what was read or picked.
 - **App options**, before `run_app` or from an effect: `min_size`, `app_menu`, `global_shortcut` and
   `tray`. `on_menu`, `on_shortcut`, `on_tray`, `on_open_url`, `on_open_files`, `on_app_key` and
-  `on_app_error` hear them.
+  `on_app_error` hear them. An accelerator is written as `mod+shift+h`, where `mod` is Cmd on macOS
+  and Ctrl elsewhere. On Linux and Windows, links and files opened by a later launch reach the
+  running app once it has called `single_instance(id)` (from `rune_api.native`) before `run_app`.
 - **Timers:** `after(me, name, seconds, run)` and `every(..)` stop when the component unmounts.
 - **Background work:** `run_background(me, work, done)`, or `use_background(me, name, deps, work,
   done)` as a hook. `work` runs on a `flow` thread and the window wakes when it finishes; it returns
-  `any`, because neojac 0.8.3 cannot run a generic function on `flow`.
+  `any`, because neojac 0.8.3 loses a generic `flow` result (jaseci-labs/neojac#371).
 - **Another window:** `Window(key, title, children, on_close=..)` is open while the view renders it.
 
-On Linux Rune draws pop-up menus inside the window; macOS and Windows show their own. Video and audio play through
-GStreamer on Linux (installed separately), AVFoundation on macOS (no Ogg or WebM sound) and Media
-Foundation on Windows. `PdfPage` renders on macOS only.
+On Linux Rune draws pop-up menus inside the window, and the app menu as a bar atop it where no
+global menu shows one; macOS and Windows show their own. Video and audio play through GStreamer on
+Linux (installed separately), AVFoundation on macOS (no Ogg or WebM sound) and Media Foundation on
+Windows. `PdfPage` renders on macOS only.
 
 ## The exported API
 

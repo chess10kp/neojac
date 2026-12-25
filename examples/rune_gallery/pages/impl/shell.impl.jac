@@ -8,7 +8,7 @@ impl total_of(limit: int) -> int {
 
 impl declare_app_options {
     app_menu([
-        ("Gallery", "gallery.hello", "Say hello", "cmd+shift+h"),
+        ("Gallery", "gallery.hello", "Say hello", "mod+shift+h"),
         ("Gallery", "", "", ""),
         ("Gallery", "gallery.again", "Again", ""),
     ]);
