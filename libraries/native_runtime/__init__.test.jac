@@ -455,14 +455,18 @@ test "a map cell keeps string keys and scalars of one type" {
     assert items.read() == {"z": 5};
 }
 
-test "a list cell cannot change its type between renders" {
+test "a list or map cell cannot change its type between renders" {
     ui = native_root();
     first = begin_view(ui);
-    _box(ui).list_state("xs", 0, [1]);
+    box = _box(ui);
+    box.list_state("xs", 0, [1]);
+    box.map_state("m", 0, {"a": 1});
     submit_view(ui, first);
     commit_view(ui, first);
     second = begin_view(ui);
     again = _box(ui);
     assert _refusal(lambda { again.list_state("xs", "s", ["a"]); })
-        == "changed list type";
+        == "changed cell type";
+    assert _refusal(lambda { again.map_state("m", "s", {"a": "a"}); })
+        == "changed cell type";
 }

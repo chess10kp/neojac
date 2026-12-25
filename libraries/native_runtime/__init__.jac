@@ -26,7 +26,6 @@ obj Cell[T] {
 
 obj ListValue[T] {
     has:priv sample: T,
-             kind: any,
              items: list[T];
 }
 
@@ -39,7 +38,6 @@ obj ListState[T] {
 
 obj MapValue[T] {
     has:priv sample: T,
-             kind: any,
              items: dict[str, any];
 }
 
