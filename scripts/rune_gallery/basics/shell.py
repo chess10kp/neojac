@@ -102,8 +102,8 @@ def page(script, expect):
         width = box("start", "shell-page")[2]
         expect(width - box("narrow", "shell-page")[2], 100.0, "the resized window")
         expect(box("wide", "shell-page")[2], width, "the restored window")
-        # macOS shows a native menu, which is no part of the window's tree.
-        if sys.platform != "darwin":
+        # macOS and Windows show a native menu, which is no part of the window's tree.
+        if sys.platform.startswith("linux"):
             expect({"Alpha", "Beta"} <= set(trees["menu"].texts()), True, "the pop-up menu's items")
         expect("Beta" in trees["picked"].texts(), False, "the menu closed by its pick")
         expect("ticking" in trees["ticking"].texts(), True, "a repeating timer")

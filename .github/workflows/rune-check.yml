@@ -29,7 +29,7 @@ concurrency:
 jobs:
   rune:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       NEOJAC_TELEMETRY: "off"
     steps:

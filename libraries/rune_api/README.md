@@ -154,7 +154,7 @@ A component that keeps state or draws above the window needs a window scene: it 
   `any`, because neojac 0.8.3 cannot run a generic function on `flow`.
 - **Another window:** `Window(key, title, children, on_close=..)` is open while the view renders it.
 
-On Linux Rune draws pop-up menus inside the window; macOS shows its own. Video and audio play through
+On Linux Rune draws pop-up menus inside the window; macOS and Windows show their own. Video and audio play through
 GStreamer on Linux (installed separately), AVFoundation on macOS (no Ogg or WebM sound) and Media
 Foundation on Windows. `PdfPage` renders on macOS only.
 
