@@ -77,30 +77,30 @@ def media_images(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View;
 
 def media_documents(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View;
 
 def media_viewers(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View;
 
 def media_playback(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View;
 
-def media_ready(seen: dict[str, any], section: str, names: list[str]) -> View;
+def media_ready(seen: dict[str, str], section: str, names: list[str]) -> View;
 
 def media_page -> View;

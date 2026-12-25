@@ -10,7 +10,7 @@ impl media_files -> str {
     return dir;
 }
 
-impl media_ready(seen: dict[str, any], section: str, names: list[str]) -> View {
+impl media_ready(seen: dict[str, str], section: str, names: list[str]) -> View {
     for name in names {
         if name not in seen {
             return Text("waiting");
@@ -23,7 +23,7 @@ impl media_images(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View {
     playing = me.state("gif", True);
     small = Style(width=48.0, height=48.0);
@@ -145,7 +145,7 @@ impl media_documents(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View {
     split = me.state("split", False);
     return Row(
@@ -192,7 +192,7 @@ impl media_viewers(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View {
     photo = os.path.join(dir, "photo.png");
     preview = me.state("preview", False);
@@ -277,7 +277,7 @@ impl media_playback(
     me: WindowHooks,
     dir: str,
     note: Callable[[str], Callable[[str], None]],
-    seen: dict[str, any],
+    seen: dict[str, str],
 ) -> View {
     playing = me.state("playing", False);
     return Column(
