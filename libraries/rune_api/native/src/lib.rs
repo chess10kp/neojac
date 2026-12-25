@@ -54,6 +54,8 @@ pub struct App {
     kit: Kit,
     /// The pop-up menu the window draws itself, where the system has none.
     popup: Option<rune::PopupMenuRequest>,
+    /// The menu bar the window draws itself, where the system shows none.
+    menubar: rune_kit::MenubarState,
     /// Set when a new scene may ask for other windows.
     windows_stale: bool,
     pub received: i64,
@@ -61,7 +63,7 @@ pub struct App {
 
 impl Default for App {
     fn default() -> Self {
-        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), popup: None, windows_stale: false, received: -1 }
+        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), popup: None, menubar: Default::default(), windows_stale: false, received: -1 }
     }
 }
 
@@ -70,7 +72,11 @@ fn view_app(state: &App, cx: &mut Cx<App>) -> El {
     let page = match &state.scene {
         Some(scene) => {
             let mut paint = ScenePass { app: state, cx, layer: Vec::new() };
-            let base = scene.render(&mut paint).fill(state.kit.c.page);
+            let mut base = scene.render(&mut paint).fill(state.kit.c.page);
+            if let Some(bar) = shell::menu_bar(state, paint.cx, &mut paint.layer) {
+                let page = base.w_full().grow(1.0).min_h(0.0);
+                base = rune::col().fill(state.kit.c.page).child(bar).child(page);
+            }
             shell::popup_overlay(state, paint.cx, &mut paint.layer);
             // Always the same root, so opening an overlay keeps every element's identity.
             rune_kit::headless::root(base, paint.layer)

@@ -173,3 +173,19 @@ fn the_window_paints_with_its_theme() {
     };
     assert_ne!(painted(true), painted(false));
 }
+
+#[test]
+fn the_window_draws_the_menu_bar_where_the_system_shows_none() {
+    shell_menu_item("File", "file.open", "Open", "");
+    let page_at = |native: bool| {
+        let page = rune::col().w_full().h_full().child(rune::el().key("page").size(10.0, 10.0));
+        let app = App { scene: Some(ComponentScene::new(page)), ..App::default() };
+        let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+        rt.set_has_native_menubar(native);
+        rt.frame(0.);
+        rt.find("page").unwrap().1
+    };
+    assert_eq!(page_at(true), 5.0);
+    assert!(page_at(false) > 5.0);
+    shell_menu_clear();
+}

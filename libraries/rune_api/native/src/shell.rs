@@ -290,6 +290,24 @@ pub(crate) fn popup_overlay(app: &App, cx: &Cx<App>, layer: &mut Vec<El>) {
     .build_overlay(&app.kit, layer);
 }
 
+/// Draws the declared app menu atop the main window where the system shows none, as most Linux
+/// desktops do not. Its accelerators work while it is drawn.
+pub(crate) fn menu_bar(app: &App, cx: &Cx<App>, layer: &mut Vec<El>) -> Option<El> {
+    if cx.has_native_menubar() || cx.window_key().is_some_and(|key| key != "main") {
+        return None;
+    }
+    // A bad accelerator was reported when the menu was installed.
+    let items = shell(|shell| menu_items(&shell.menu, &mut Vec::new()));
+    if items.is_empty() {
+        return None;
+    }
+    rune_kit::native_menu_bar("shell-menubar", &items, &app.menubar, menubar_state, cx, &app.kit, layer)
+}
+
+fn menubar_state(app: &mut App) -> &mut rune_kit::MenubarState {
+    &mut app.menubar
+}
+
 // --- file dialogs ------------------------------------------------------------
 
 /// `filters` is one filter a line, `name:ext,ext`.
