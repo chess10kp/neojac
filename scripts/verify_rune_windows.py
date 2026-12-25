@@ -11,6 +11,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +19,14 @@ import tempfile
 import traceback
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# Where Rune Kit draws past a box on purpose, which Rune reports as overflow: a split's grab handle
+# over its one-point divider, a slider's or colour square's knob centred on an edge, and the columns
+# of a rolling label, whose digit slots are padded for italics and roll faces through them.
+KIT_OVERLAPS = re.compile(
+    r"overflow: \S+/(split-handle-anchor/[\w-]*handle|[\w-]+-(knob|thumb)|([\w-]+)/\3\.\d+(/\S+)?) "
+    r"\d\.\dpt (past its parent|unwrapped text past its box)"
+)
 
 
 class Script:
@@ -49,9 +58,11 @@ class Tree:
     """The elements on screen at a mark. Those leaving it are inert, and left out."""
 
     def __init__(self, data):
-        if data["warnings"]:
-            raise AssertionError(f"Rune warned: {data['warnings']}")
+        warnings = [w for w in data["warnings"] if not KIT_OVERLAPS.fullmatch(w)]
+        if warnings:
+            raise AssertionError(f"Rune warned: {warnings}")
         self.elements = [e for e in data["elements"] if not e["inert"]]
+        self.title = data.get("title")
 
     def find(self, key):
         return next((e for e in self.elements if e.get("key") == key), None)

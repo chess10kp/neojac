@@ -6,6 +6,8 @@ its Kit widgets, windows and text boxes, and components that keep state and effe
 ## Layout
 
 - `ui`: what an app imports to write a window: components as JSX tags, their hooks, styles and `run_app`.
+- `events`, `widgets`, `overlays`, `panels`, `inputs`, `media` and `shell`: more components, and the
+  window's commands, menus, timers and background work ([below](#more-components)).
 - `desktop_driver`: runs a component in a window: submission, acknowledgement and shutdown.
 - `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports every public item of
   Rune (`rune` and `rune_kit`): structs, enums, traits, functions, constants and type aliases. Neojac binds
@@ -106,6 +108,55 @@ The binding supplies no lowercase tags: the components are capitalised tags that
 [rune_todo](../../examples/rune_todo) a keyed list with per-row state and effects, and
 [rune_inbox](../../examples/rune_inbox) a graph of channels and posts that an effect walks.
 
+A tour of everything below, one page per module, is
+[rune_gallery](../../examples/rune_gallery).
+
+## More components
+
+Each family is its own module; import what you use, as in
+`import from rune_api.widgets { Slider }`. Like the tags above, a control shows the value you pass
+and tells a handler, which writes your state. A control that keeps state of its own, such as a field's
+text, a table's selection or a zoom, takes a handle made once inside `with use(..) as me`
+(`number_state(me, ..)`, `use_nav(me, ..)`), and you read it back through that handle.
+
+| Module | Components |
+|---|---|
+| `events` | `Region`: a box with typed handlers for hover, keys, focus, wheel, scroll, pointer drag, dropped files, context menu, double and long press, mount and layout |
+| `widgets` | `Icon`, `SvgIcon`, `Badge`, `Divider`, `Callout`, `Progress`, `ProgressCircle`, `Spinner`, `Loader`, `Skeleton`, `RollingText`, `Keybind`, `Link`, `IconButton`, `Toggle`, `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Tabs`, `Slider`, `RangeSlider`, `Field`, `ColorPicker`, `CopyButton`, `WheelPicker`, `DateWheel`, `TimeWheel`, `TabStrip` |
+| `overlays` | `Menu`, `ContextMenu`, `Menubar`, `Popover`, `Tooltip`, `HoverCard`, `Dialog`, `AlertDialog`, `Select`, `PopupList`, `ToastRegion`, `Drawer`, `Sheet`. Pass `open`, and set it back in the dismiss handler |
+| `panels` | `Card`, `ListRow`, `KitList`, `Accordion`, `Collapsible`, `DescriptionList`, `BarChart`, `LineChart`, `Page`, `Toolbar`, `WindowTitlebar`, `MasterDetail`, `ScrollOverflow`, `ScrollArea`, `SplitPane`, `SplitView`, `SortableList`, `Dock`, `DockPreview`, `NavigationStack`, `SwipeRow`, `Canvas`, `ZoomCanvas`, `NodeGraph`, `Timeline`, `LineNumberGutter`, `LogView` |
+| `inputs` | `PasswordField`, `TextField`, `TextArea`, `NumberField`, `DateField`, `TimeField`, `DateTimeField`, `DatePicker`, `FindBar`, `NumberPad`, `Combobox`, `ShortcutRecorder`, `Table`, `Tree`, `EditableGrid` |
+| `media` | `Image`, `Lottie`, `ImagePane`, `ImageStage`, `Preview`, `PreviewFrame`, `MediaViewer`, `Markdown` (with mermaid and math), `CodeBlock`, `AnsiText`, `Diff`, `PdfPage`, `Video`, `Audio`, `Accessible` |
+
+`Button` also takes `variant`, `disabled` and `icon`, `TextBox` a `placeholder`, `disabled` and
+`secret`, and `CodeEditor` a `language` to highlight.
+
+A component that keeps state or draws above the window needs a window scene: it cannot sit inside a
+`Pressable`, a list row or a sidebar. Of `media`, only `Markdown`, `CodeBlock`, `AnsiText` and
+`Accessible` can.
+
+### The window
+
+`shell` is what a handler or effect asks of the window:
+
+- **Commands:** `quit_app`, `focus`, `blur`, `scroll_into_view`, `scroll_to`, `scroll_to_bottom`,
+  `open_url`, `set_title`, `minimize`, `toggle_maximized`, `set_full_screen`, `resize`,
+  `size_limits`, `close_window`, `focus_window`, `copy_text` and `announce` (to a screen reader).
+- **Answers:** `read_clipboard`, `popup_menu`, `open_files`, `open_folder` and `save_file` take `me`
+  and a handler for what was read or picked.
+- **App options**, before `run_app` or from an effect: `min_size`, `app_menu`, `global_shortcut` and
+  `tray`. `on_menu`, `on_shortcut`, `on_tray`, `on_open_url`, `on_open_files`, `on_app_key` and
+  `on_app_error` hear them.
+- **Timers:** `after(me, name, seconds, run)` and `every(..)` stop when the component unmounts.
+- **Background work:** `run_background(me, work, done)`, or `use_background(me, name, deps, work,
+  done)` as a hook. `work` runs on a `flow` thread and the window wakes when it finishes; it returns
+  `any`, because neojac 0.8.3 cannot run a generic function on `flow`.
+- **Another window:** `Window(key, title, children, on_close=..)` is open while the view renders it.
+
+On Linux Rune draws pop-up menus inside the window; macOS shows its own. Video and audio play through
+GStreamer on Linux (installed separately), AVFoundation on macOS (no Ogg or WebM sound) and Media
+Foundation on Windows. `PdfPage` renders on macOS only.
+
 ## The exported API
 
 `exports.rs` is generated, never edited. It comes from Rune's rustdoc JSON, so it lists what Rune
@@ -178,9 +229,9 @@ App data can be a graph, and a walker can be an effect's work. A walk is one syn
   that closes what `enter` opened never closes the new effect's work.
 - **A walk cannot publish while a view renders.** A cell's `write` then raises `inactive write`. Start
   walks in handlers and effects. A component's body can read the graph with a walk that changes nothing.
-- **Effects are synchronous.** There is no job or asyncio host: an effect runs to its end when its
-  revision commits. `can with [deps] entry`, how a browser component writes an effect, is E5090 in a
-  native function.
+- **Effects are synchronous.** An effect runs to its end when its revision commits; `shell`'s
+  `use_background` runs longer work on a `flow` thread. `can with [deps] entry`, how a browser
+  component writes an effect, is E5090 in a native function.
 
 ## Build
 
@@ -206,7 +257,8 @@ neojac build todo -o todo
 ./todo --tree tree.json --snap shot.png
 ```
 
-`scripts/verify_rune_windows.py` drives the four examples this way and checks what they show and print.
+`scripts/verify_rune_windows.py` drives the examples this way and checks what they show and print,
+the gallery one page at a time (`scripts/rune_gallery/<page>.py`).
 
 ## Tests
 

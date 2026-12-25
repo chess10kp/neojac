@@ -26,8 +26,8 @@ pub use slots::StateId;
 pub use text_box::*;
 pub use widgets::*;
 
-use commands::{clear_commands, run_commands};
-use scene::Paint;
+use commands::{clear_commands, in_window, run_commands};
+use scene::ScenePass;
 use slots::{adopt, lend, with_store, Store};
 use std::cell::RefCell;
 
@@ -52,12 +52,16 @@ pub struct App {
     installation: std::rc::Rc<RefCell<Option<Installation>>>,
     /// The theme of the window's text boxes, default text colour and page.
     kit: Kit,
+    /// The pop-up menu the window draws itself, where the system has none.
+    popup: Option<rune::PopupMenuRequest>,
+    /// Set when a new scene may ask for other windows.
+    windows_stale: bool,
     pub received: i64,
 }
 
 impl Default for App {
     fn default() -> Self {
-        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), received: -1 }
+        App { component_revision: Default::default(), component_poll: None, scene: None, store: Store::default(), installation: Default::default(), kit: Kit::neutral(true), popup: None, windows_stale: false, received: -1 }
     }
 }
 
@@ -65,8 +69,9 @@ fn view_app(state: &App, cx: &mut Cx<App>) -> El {
     cx.foreground(state.kit.c.text_base);
     let page = match &state.scene {
         Some(scene) => {
-            let mut paint = Paint { app: state, cx, layer: Vec::new() };
+            let mut paint = ScenePass { app: state, cx, layer: Vec::new() };
             let base = scene.render(&mut paint).fill(state.kit.c.page);
+            shell::popup_overlay(state, paint.cx, &mut paint.layer);
             // Always the same root, so opening an overlay keeps every element's identity.
             rune_kit::headless::root(base, paint.layer)
         }
@@ -130,6 +135,16 @@ pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
     })
 }
 
+/// A Rune handler that runs a Jac one.
+pub(crate) fn jac_handler<F: Fn() -> i64 + ?Sized + 'static>(
+    run: &std::rc::Rc<F>,
+) -> impl Fn(&mut App, &mut Tx) + Clone + 'static {
+    let run = run.clone();
+    move |app, tx| {
+        deliver(app, Some(tx), || run());
+    }
+}
+
 /// Runs a Jac handler for a Rune event and records its answer in `received`. Nothing runs before
 /// the first revision is shown. A transaction, when the event has one, wakes the poll so Jac
 /// publishes the next revision. The answer 1 means "handled" where Rune asks for a bool.
@@ -137,9 +152,14 @@ pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() ->
     if app.component_poll.is_some() && app.component_revision.get() <= 0 {
         return false;
     }
-    app.received = lend(&mut app.store, call);
+    let window = tx.as_ref().and_then(|tx| tx.window_key()).map(str::to_string);
+    app.received = in_window(window.as_deref(), || lend(&mut app.store, call));
     if let Some(tx) = tx.filter(|_| app.component_poll.is_some()) {
         tx.wake_after(std::time::Duration::ZERO);
+        // The main window's poll renders Jac's next revision.
+        if window.is_some_and(|key| key != "main") {
+            shell::wake();
+        }
     }
     app.received == 1
 }
@@ -159,6 +179,7 @@ impl WindowTree {
     // Each candidate owns a distinct slot so an older pass cannot publish a newer token.
     fn install(self, app: &mut App) {
         app.scene = Some(self.scene);
+        app.windows_stale = true;
         app.installation = std::rc::Rc::new(RefCell::new(Some(self.installed)));
     }
 }
@@ -187,7 +208,7 @@ fn window_init() -> App {
     app
 }
 
-fn window_poll(app: &mut App, _clock: f64, tx: &mut Tx) -> bool {
+fn window_poll(app: &mut App, clock: f64, tx: &mut Tx) -> bool {
     if app.component_poll.is_none() {
         return false;
     }
@@ -201,7 +222,8 @@ fn window_poll(app: &mut App, _clock: f64, tx: &mut Tx) -> bool {
         tx.wake_after(std::time::Duration::ZERO);
         return false;
     }
-    let fired = shell::run_due(app, tx);
+    let fired = shell::run_due(app, tx, clock);
+    let decoded = media::media_due(app, tx);
     let Some(poll) = &app.component_poll else { return false };
     let status = lend(&mut app.store, || poll());
     let update = WINDOW_UPDATE.with(|pending| pending.borrow_mut().take());
@@ -222,7 +244,8 @@ fn window_poll(app: &mut App, _clock: f64, tx: &mut Tx) -> bool {
         }
     }
     let ran = run_commands(app, tx);
-    fired || installed || ran
+    shell::after_poll(app, tx, clock);
+    fired || decoded || installed || ran
 }
 
 /// Poll returns zero when idle, the submitted revision on update, or
@@ -270,6 +293,9 @@ pub fn run_staged_window() {
     let (title, size, _) = window_frame();
     let mut spec = AppSpec::new(title, size, window_init, view_app);
     spec.poll = Some(window_poll);
+    spec.on_key = Some(shell::key_pressed);
+    spec.min_size = shell::min_size();
+    spec.setup = Some(shell::setup);
     shell::configure_app(rune::App::new(spec)).run();
 }
 

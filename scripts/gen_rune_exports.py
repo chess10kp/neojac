@@ -19,6 +19,11 @@ Rune re-exports whole modules of its internal crates, by glob (pub use rune_shel
 rustdoc's JSON cannot expand, and by name (pub use rune_headless as headless), so the generator follows each
 into that crate's own JSON.
 
+rustdoc strips a #[doc(hidden)] module from that JSON even when a public path re-exports what it defines, as
+rune_el does with El. So each target is documented a second time with --document-hidden-items, and that JSON is
+read for one thing: the methods of the types the first one names. It exports nothing, and a hidden method or
+impl in it still gets no adapter.
+
 Rune's builders take handlers generic over the application state, as in
 Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)). Attached directly from Jac, such a handler would
 skip the runtime's input rule (deliver() in lib.rs), so callbacks.rs fixes S to the crate's App and runs each
@@ -277,9 +282,10 @@ class Definitions:
         return any((doc["index"].get(str(i), {}).get("inner", {}).get("impl", {}).get("trait") or {}).get("path") in ("Clone", "core::clone::Clone") for i in impls)
 
 
-def callbacks(docs, crate_doc, resolved):
-    """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name."""
-    defs = Definitions(crate_doc)
+def callbacks(definitions, resolved):
+    """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name.
+    `definitions(crate, required)` is the JSON with hidden items that each type's methods are read from."""
+    defs = Definitions(definitions)
     names = {key: (choice, kind) for via, path, kind, key, choice in resolved}
     used = own_names() | {choice for _, _, _, _, choice in resolved}
 
@@ -366,7 +372,7 @@ def callbacks(docs, crate_doc, resolved):
             continue
         for impl_id in item.get("impls", []):
             impl = doc["index"][str(impl_id)]["inner"]["impl"]
-            if impl.get("trait") or impl["generics"]["params"]:
+            if impl.get("trait") or impl["generics"]["params"] or hidden(doc["index"][str(impl_id)]):
                 continue
             for fid in impl["items"]:
                 f = doc["index"][str(fid)]
@@ -401,7 +407,8 @@ def callbacks(docs, crate_doc, resolved):
 
 def document():
     """Documents, for each of TARGETS, what the native crate depends on, and returns the Cargo target
-    directory holding the JSON. A package with the crate's dependencies and lockfile stands in for it."""
+    directory holding the JSON: <triple>/hidden with hidden items, then <triple>/doc without. A package with
+    the crate's dependencies and lockfile stands in for it."""
     neojac = os.environ.get("NEOJAC_EXE") or shutil.which("neojac")
     if not neojac:
         sys.exit("no neojac: run this as `neojac python -I scripts/gen_rune_exports.py`")
@@ -418,19 +425,23 @@ def document():
         "[dependencies]\n" + "".join(tables)
     )
     shutil.copyfile(CRATE / "Cargo.lock", scan / "Cargo.lock")
-    env = dict(
-        os.environ,
-        RUSTC_BOOTSTRAP="1",
-        RUSTDOCFLAGS="-Z unstable-options --output-format json",
-        CARGO_TARGET_DIR=str(CRATE / "target"),
-    )
+    flags = "-Z unstable-options --output-format json"
+    env = dict(os.environ, RUSTC_BOOTSTRAP="1", CARGO_TARGET_DIR=str(CRATE / "target"))
     for triple in TARGETS.values():
-        subprocess.run([neojac, "cargo", "doc", "--lib", "--target", triple], cwd=scan, env=env, check=True)
+        command = [neojac, "cargo", "doc", "--lib", "--target", triple]
+        built = CRATE / "target" / triple
+        subprocess.run(command, cwd=scan, env=dict(env, RUSTDOCFLAGS=f"{flags} --document-hidden-items"), check=True)
+        shutil.rmtree(built / "hidden", ignore_errors=True)
+        (built / "hidden").mkdir()
+        # Moved, so a second run that rustdoc skipped would be missed rather than read with hidden items.
+        for path in (built / "doc").glob("*.json"):
+            path.rename(built / "hidden" / path.name)
+        subprocess.run(command, cwd=scan, env=dict(env, RUSTDOCFLAGS=flags), check=True)
     return CRATE / "target"
 
 
-def load(doc_dir):
-    """The JSON in `doc_dir` of each crate of SOURCES, and crate_doc(name) for any other's."""
+def reader(doc_dir):
+    """crate_doc(name): the JSON of that crate in `doc_dir`."""
     cache = {}
 
     def crate_doc(name, required=True):
@@ -443,7 +454,14 @@ def load(doc_dir):
             cache[name] = json.loads(path.read_text())
         return cache[name]
 
-    return {package: crate_doc(package) for package, _, _ in SOURCES}, crate_doc
+    return crate_doc
+
+
+def load(built):
+    """One target's scan: the JSON of each crate of SOURCES, crate_doc(name) for any other's, and
+    definitions(name) for the JSON with hidden items."""
+    crate_doc = reader(built / "doc")
+    return {package: crate_doc(package) for package, _, _ in SOURCES}, crate_doc, reader(built / "hidden")
 
 
 def main():
@@ -452,16 +470,16 @@ def main():
     parser.add_argument("--check", action="store_true", help="fail when exports.rs is not what the JSON gives")
     args = parser.parse_args()
     target_dir = args.docs or document()
-    scans = {target: load(target_dir / triple / "doc") for target, triple in TARGETS.items()}
-    docs, crate_doc = scans["linux"]
+    scans = {target: load(target_dir / triple) for target, triple in TARGETS.items()}
+    docs, crate_doc, _ = scans["linux"]
     resolved = resolve(docs, crate_doc)
     # Linux's adapters are the API; a target has those it would write the same.
-    written = {target: dict(callbacks(*scan, resolved)) for target, scan in scans.items()}
+    written = {target: dict(callbacks(definitions, resolved)) for target, (_, _, definitions) in scans.items()}
     adapters = [
         (name, source, cfg([target for target in TARGETS if written[target].get(name) == source], TARGETS))
         for name, source in written["linux"].items()
     ]
-    elsewhere = {target: paths_of(*scan) for target, scan in scans.items() if target != "linux"}
+    elsewhere = {target: paths_of(other, others) for target, (other, others, _) in scans.items() if target != "linux"}
 
     header = (
         "// Generated by scripts/gen_rune_exports.py from Rune's rustdoc JSON. Do not edit.\n"

@@ -20,13 +20,20 @@ git = "https://github.com/anomalyco/rune"
 rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
 default-features = false
 # metal-backend is Rune's GPU backend on macOS, where there is no other; it does nothing elsewhere.
-# The macOS and Windows media and menu features do nothing on other systems.
+# The macOS and Windows media and menu features and pdf-preview (macOS) do nothing elsewhere.
 features = [
     "embedded-fonts", "desktop-shell", "json", "a11y-tree", "x11", "cpu-boot", "metal-backend",
     "accessibility", "dbus", "native-file-dialog", "spellcheck",
     "png", "jpeg", "gif", "webp", "bmp", "ico", "svg", "svg-raster", "animated",
-    "media", "audio-decode", "macos-media", "windows-media", "macos-standard-menus",
+    "media", "audio-decode", "pdf-preview", "macos-media", "windows-media", "macos-standard-menus",
 ]
+
+# Lottie animations: rune has no feature of its own that turns it on.
+[dependencies.rune-image]
+git = "https://github.com/anomalyco/rune"
+rev = "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+default-features = false
+features = ["lottie"]
 
 [dependencies.rune-kit]
 git = "https://github.com/anomalyco/rune"

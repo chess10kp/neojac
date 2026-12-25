@@ -18,6 +18,8 @@ obj Render {
 
     def guard2[A, B](handler: Callable[[A, B], None]) -> Callable[[A, B], int];
 
+    def guard3[A, B, C](handler: Callable[[A, B, C], None]) -> Callable[[A, B, C], int];
+
     def later(handler: Callable[[], None]) -> Callable[[], int];
 
     def __enter__ -> Render;
@@ -46,6 +48,8 @@ obj Style {
 
     def apply(element: El, kit: Kit) -> El;
 }
+
+def dispatch_event(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int;
 
 def styled(element: El, style: Style | None, id: str, kit: Kit) -> El;
 
@@ -94,7 +98,10 @@ obj ButtonView(View) {
     has label: str,
         id: str,
         style: Style | None,
-        press: Callable[[], None];
+        press: Callable[[], None],
+        variant: str,
+        disabled: bool,
+        icon: str;
 
     override def el(render: Render) -> El;
 }
@@ -112,7 +119,10 @@ obj TextBoxView(View) {
         label: str,
         id: str,
         changed: Callable[[], None],
-        submit: Callable[[], None];
+        submit: Callable[[], None],
+        placeholder: str,
+        disabled: bool,
+        secret: bool;
 
     override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
@@ -121,7 +131,8 @@ obj CodeView(View) {
     has box: EditorId,
         label: str,
         id: str,
-        changed: Callable[[], None];
+        changed: Callable[[], None],
+        language: str;
 
     override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
@@ -181,7 +192,13 @@ def Spacer -> View;
 def Text(content: str, style: Style | None = None) -> View;
 
 def Button(
-    text: str, on_press: Callable[[], None], id: str = "", style: Style | None = None
+    text: str,
+    on_press: Callable[[], None],
+    id: str = "",
+    style: Style | None = None,
+    variant: str = "neutral",
+    disabled: bool = False,
+    icon: str = "",
 ) -> View;
 
 def Pressable(
@@ -198,10 +215,17 @@ def TextBox(
     id: str = "",
     on_change: Callable[[], None] = nothing,
     on_submit: Callable[[], None] = nothing,
+    placeholder: str = "",
+    disabled: bool = False,
+    secret: bool = False,
 ) -> View;
 
 def CodeEditor(
-    box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing
+    box: EditorId,
+    label: str,
+    id: str,
+    on_change: Callable[[], None] = nothing,
+    language: str = "",
 ) -> View;
 
 def LazyList(

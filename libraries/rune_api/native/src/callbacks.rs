@@ -71,6 +71,10 @@ pub fn code_editor_on_input_paste(b: CodeEditor, f: impl Fn(ClipboardContent) ->
     b.on_input_paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn code_editor_on_input_press(b: CodeEditor, f: impl Fn(InputPress) -> i64 + 'static) -> CodeEditor {
+    b.on_input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
 pub fn code_editor_on_input_selection(b: CodeEditor, f: impl Fn() -> i64 + 'static) -> CodeEditor {
     b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -239,6 +243,342 @@ pub fn drawer_on_open_tx(b: Drawer, f: impl Fn() -> i64 + 'static) -> Drawer {
     b.on_open_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn el_chain_on_escape(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.chain_on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_chain_on_focus_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.chain_on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_chain_on_focus_within_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.chain_on_focus_within_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_chain_on_input_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.chain_on_input_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_chain_on_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.chain_on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_chain_on_key_preview(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.chain_on_key_preview(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_chain_on_key_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.chain_on_key_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_chain_on_submit(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.chain_on_submit(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_key_layer(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.key_layer(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_key_layer_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.key_layer_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_a11y_action(b: El, f: impl Fn(String, RuneAction) -> i64 + 'static) -> El {
+    b.on_a11y_action(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
+}
+
+pub fn el_on_a11y_text_action(b: El, f: impl Fn(A11yTextAction) -> i64 + 'static) -> El {
+    b.on_a11y_text_action(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_adaptive_glyph(b: El, f: impl Fn(AdaptiveGlyph) -> i64 + 'static) -> El {
+    b.on_adaptive_glyph(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_anim_complete(b: El, f: impl Fn(u64, bool) -> i64 + 'static) -> El {
+    b.on_anim_complete(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn el_on_any_press(b: El, f: impl Fn(PointerButton, PointerEvent) -> i64 + 'static) -> El {
+    b.on_any_press(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn el_on_at_bottom(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_at_bottom(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn el_on_at_bottom_if(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_at_bottom_if(move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
+pub fn el_on_back_gesture(b: El, f: impl Fn(BackGestureEvent) -> i64 + 'static) -> El {
+    b.on_back_gesture(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_button(b: El, f: impl Fn(PointerButton) -> i64 + 'static) -> El {
+    b.on_button(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_drag_end(b: El, f: impl Fn(DragOutcome) -> i64 + 'static) -> El {
+    b.on_drag_end(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drag_start(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_drag_start(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_drop_hover(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_drop_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drop_hover_within(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_drop_hover_within(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drop_move(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
+    b.on_drop_move(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drop_move_within(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
+    b.on_drop_move_within(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drop_rejected_hover(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_drop_rejected_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_drop_text(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
+    b.on_drop_text(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn el_on_escape(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_focus_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_focus_group_move(b: El, f: impl Fn(FocusGroupMove) -> i64 + 'static) -> El {
+    b.on_focus_group_move(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_focus_lost(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_focus_lost(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_focus_within_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_focus_within_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_growth_settled(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_growth_settled(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn el_on_growth_settled_tx(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_growth_settled_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_hover(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_hover(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn el_on_hover_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_hover_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_hover_offset(b: El, f: impl Fn(Option<usize>) -> i64 + 'static) -> El {
+    b.on_hover_offset(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_input_change(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_input_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_input_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_input_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_input_paste(b: El, f: impl Fn(ClipboardContent) -> i64 + 'static) -> El {
+    b.on_input_paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_input_press(b: El, f: impl Fn(InputPress) -> i64 + 'static) -> El {
+    b.on_input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_input_selection(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_key_preview(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_key_preview(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_key_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_key_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_link(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
+    b.on_link(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn el_on_link_secondary(b: El, f: impl Fn(String, PointerPress) -> i64 + 'static) -> El {
+    b.on_link_secondary(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn el_on_long_press(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
+    b.on_long_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_magic_tap(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_magic_tap(move |app: &mut App, tx: &mut Tx| deliver(app, Some(tx), || f()))
+}
+
+pub fn el_on_magnify(b: El, f: impl Fn(MagnifyEvent) -> i64 + 'static) -> El {
+    b.on_magnify(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_menu_bar_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_menu_bar_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_menu_shortcut(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_menu_shortcut(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_menu_shortcut_fallback(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
+    b.on_menu_shortcut_fallback(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_mount(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_mount(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_paste(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
+    b.on_paste(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn el_on_paste_content(b: El, f: impl Fn(ClipboardContent) -> i64 + 'static) -> El {
+    b.on_paste_content(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn el_on_payload_drag_end(b: El, f: impl Fn(PayloadDragOutcome) -> i64 + 'static) -> El {
+    b.on_payload_drag_end(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_payload_drag_start(b: El, f: impl Fn(DragPayload) -> i64 + 'static) -> El {
+    b.on_payload_drag_start(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn el_on_payload_drop(b: El, f: impl Fn(DragPayload, PointerEvent) -> i64 + 'static) -> El {
+    b.on_payload_drop(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone(), a1)); })
+}
+
+pub fn el_on_payload_hover(b: El, f: impl Fn(PayloadHover) -> i64 + 'static) -> El {
+    b.on_payload_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn el_on_physical_input(b: El, f: impl Fn(PhysicalInput) -> i64 + 'static) -> El {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn el_on_pill_press(b: El, f: impl Fn(String, PointerPress) -> i64 + 'static) -> El {
+    b.on_pill_press(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
+}
+
+pub fn el_on_pill_secondary(b: El, f: impl Fn(String, PointerPress) -> i64 + 'static) -> El {
+    b.on_pill_secondary(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
+}
+
+pub fn el_on_pointer_move(b: El, f: impl Fn(PointerPress) -> i64 + 'static) -> El {
+    b.on_pointer_move(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn el_on_pointer_move_local(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
+    b.on_pointer_move_local(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_pressing_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_pressing_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_rotate(b: El, f: impl Fn(RotateEvent) -> i64 + 'static) -> El {
+    b.on_rotate(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_scroll_offset_state(b: El, f: impl Fn(ScrollPos) -> i64 + 'static) -> El {
+    b.on_scroll_offset_state(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_scroll_snap(b: El, f: impl Fn(Option<String>) -> i64 + 'static) -> El {
+    b.on_scroll_snap(move |app: &mut App, a0| { deliver(app, None, || f(a0.map(str::to_string))); })
+}
+
+pub fn el_on_scroll_snap_if(b: El, f: impl Fn(Option<String>) -> i64 + 'static) -> El {
+    b.on_scroll_snap_if(move |app: &mut App, a0| deliver(app, None, || f(a0.map(str::to_string))))
+}
+
+pub fn el_on_secondary_press(b: El, f: impl Fn(PointerPress) -> i64 + 'static) -> El {
+    b.on_secondary_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_secondary_press_local(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
+    b.on_secondary_press_local(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_selection_change(b: El, f: impl Fn(SelectionChange) -> i64 + 'static) -> El {
+    b.on_selection_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn el_on_set_value(b: El, f: impl Fn(f64) -> i64 + 'static) -> El {
+    b.on_set_value(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_smart_magnify(b: El, f: impl Fn(f32, f32) -> i64 + 'static) -> El {
+    b.on_smart_magnify(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0, a1)))
+}
+
+pub fn el_on_step(b: El, f: impl Fn(i32) -> i64 + 'static) -> El {
+    b.on_step(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_step_limit(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_step_limit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_submit(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_submit(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_touch(b: El, f: impl Fn(TouchEvent) -> i64 + 'static) -> El {
+    b.on_touch(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_unmount(b: El, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_unmount(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_visible(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_visible(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_visible_rows_detail(b: El, f: impl Fn(VisibleRows) -> i64 + 'static) -> El {
+    b.on_visible_rows_detail(move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
+pub fn el_on_wheel(b: El, f: impl Fn(WheelEvent) -> i64 + 'static) -> El {
+    b.on_wheel(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_window_focus(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_window_focus(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn find_bar_on_blur(b: FindBar, f: impl Fn() -> i64 + 'static) -> FindBar {
     b.on_blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -333,6 +673,26 @@ pub fn listbox_on_choose_tx(b: Listbox, f: impl Fn(usize, String) -> i64 + 'stat
 
 pub fn listbox_on_escape(b: Listbox, f: impl Fn() -> i64 + 'static) -> Listbox {
     b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn markdown_on_link(b: Markdown, f: impl Fn(String) -> i64 + 'static) -> Markdown {
+    b.on_link(move |app: &mut App, a0| { deliver(app, None, || f(a0.to_string())); })
+}
+
+pub fn markdown_on_link_secondary(b: Markdown, f: impl Fn(String, PointerPress) -> i64 + 'static) -> Markdown {
+    b.on_link_secondary(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn markdown_on_link_tx(b: Markdown, f: impl Fn(String) -> i64 + 'static) -> Markdown {
+    b.on_link_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn markdown_on_task(b: Markdown, f: impl Fn(String, usize, bool) -> i64 + 'static) -> Markdown {
+    b.on_task(move |app: &mut App, a0, a1, a2| { deliver(app, None, || f(a0.to_string(), a1, a2)); })
+}
+
+pub fn markdown_on_task_tx(b: Markdown, f: impl Fn(String, usize, bool) -> i64 + 'static) -> Markdown {
+    b.on_task_tx(move |app: &mut App, a0, a1, a2, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1, a2)); })
 }
 
 pub fn markdown_slots_on_link(b: MarkdownSlots, f: impl Fn(String) -> i64 + 'static) -> MarkdownSlots {
@@ -630,6 +990,18 @@ pub fn rune_kit_dialog_on_close_tx(b: RuneKitDialog, f: impl Fn() -> i64 + 'stat
 
 pub fn rune_kit_dialog_on_key(b: RuneKitDialog, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitDialog {
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_headless_table_on_cell_select(b: RuneKitHeadlessTable, f: impl Fn(CellCoord) -> i64 + 'static) -> RuneKitHeadlessTable {
+    b.on_cell_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_headless_table_on_row_select(b: RuneKitHeadlessTable, f: impl Fn(String) -> i64 + 'static) -> RuneKitHeadlessTable {
+    b.on_row_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_headless_table_on_sort(b: RuneKitHeadlessTable, f: impl Fn(String, Option<SortDir>) -> i64 + 'static) -> RuneKitHeadlessTable {
+    b.on_sort(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
 }
 
 pub fn rune_kit_hover_card_on_escape(b: RuneKitHoverCard, f: impl Fn() -> i64 + 'static) -> RuneKitHoverCard {
@@ -933,18 +1305,6 @@ pub fn rune_kit_tab_strip_on_tear_out_tx(b: RuneKitTabStrip, f: impl Fn(TabTearO
     b.on_tear_out_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
-pub fn rune_kit_table_on_cell_select(b: RuneKitTable, f: impl Fn(CellCoord) -> i64 + 'static) -> RuneKitTable {
-    b.on_cell_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
-}
-
-pub fn rune_kit_table_on_row_select(b: RuneKitTable, f: impl Fn(String) -> i64 + 'static) -> RuneKitTable {
-    b.on_row_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
-}
-
-pub fn rune_kit_table_on_sort(b: RuneKitTable, f: impl Fn(String, Option<SortDir>) -> i64 + 'static) -> RuneKitTable {
-    b.on_sort(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
-}
-
 pub fn rune_kit_text_field_on_blur(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
     b.on_blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -959,6 +1319,10 @@ pub fn rune_kit_text_field_on_focus_change(b: RuneKitTextField, f: impl Fn(bool)
 
 pub fn rune_kit_text_field_on_key(b: RuneKitTextField, f: impl Fn(KeyEvent) -> i64 + 'static) -> RuneKitTextField {
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn rune_kit_text_field_on_physical_input(b: RuneKitTextField, f: impl Fn(PhysicalInput) -> i64 + 'static) -> RuneKitTextField {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
 pub fn rune_kit_text_field_on_selection(b: RuneKitTextField, f: impl Fn() -> i64 + 'static) -> RuneKitTextField {
@@ -1211,6 +1575,10 @@ pub fn text_area_on_input_paste(b: TextArea, f: impl Fn(ClipboardContent) -> i64
     b.on_input_paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn text_area_on_input_press(b: TextArea, f: impl Fn(InputPress) -> i64 + 'static) -> TextArea {
+    b.on_input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
 pub fn text_area_on_input_selection(b: TextArea, f: impl Fn() -> i64 + 'static) -> TextArea {
     b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -1221,6 +1589,10 @@ pub fn text_area_on_key(b: TextArea, f: impl Fn(KeyEvent) -> i64 + 'static) -> T
 
 pub fn text_area_on_key_preview(b: TextArea, f: impl Fn(KeyEvent) -> i64 + 'static) -> TextArea {
     b.on_key_preview(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn text_area_on_physical_input(b: TextArea, f: impl Fn(PhysicalInput) -> i64 + 'static) -> TextArea {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
 pub fn text_area_on_pill_press(b: TextArea, f: impl Fn(String, PointerPress) -> i64 + 'static) -> TextArea {
@@ -1255,8 +1627,16 @@ pub fn text_field_on_input_paste(b: TextField, f: impl Fn(ClipboardContent) -> i
     b.on_input_paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn text_field_on_input_press(b: TextField, f: impl Fn(InputPress) -> i64 + 'static) -> TextField {
+    b.on_input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
 pub fn text_field_on_input_selection(b: TextField, f: impl Fn() -> i64 + 'static) -> TextField {
     b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn text_field_on_physical_input(b: TextField, f: impl Fn(PhysicalInput) -> i64 + 'static) -> TextField {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
 pub fn text_field_on_pill_press(b: TextField, f: impl Fn(String, PointerPress) -> i64 + 'static) -> TextField {
@@ -1295,6 +1675,10 @@ pub fn text_input_on_input_paste(b: TextInput, f: impl Fn(ClipboardContent) -> i
     b.on_input_paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn text_input_on_input_press(b: TextInput, f: impl Fn(InputPress) -> i64 + 'static) -> TextInput {
+    b.on_input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
 pub fn text_input_on_input_selection(b: TextInput, f: impl Fn() -> i64 + 'static) -> TextInput {
     b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -1305,6 +1689,10 @@ pub fn text_input_on_key(b: TextInput, f: impl Fn(KeyEvent) -> i64 + 'static) ->
 
 pub fn text_input_on_key_preview(b: TextInput, f: impl Fn(KeyEvent) -> i64 + 'static) -> TextInput {
     b.on_key_preview(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn text_input_on_physical_input(b: TextInput, f: impl Fn(PhysicalInput) -> i64 + 'static) -> TextInput {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
 pub fn text_input_on_pill_press(b: TextInput, f: impl Fn(String, PointerPress) -> i64 + 'static) -> TextInput {

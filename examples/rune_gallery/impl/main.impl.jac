@@ -10,7 +10,7 @@ impl Tabs(show: Callable[[str], None]) -> View {
 
 impl Gallery -> View {
     with use("gallery") as me {
-        shown = me.state("page", names[0]);
+        shown = me.state("page", "widgets");
         if shown.read() == "events" {
             body = events_page();
         } elif shown.read() == "widgets" {
@@ -29,7 +29,17 @@ impl Gallery -> View {
         return Column(
             children=[
                 Tabs(lambda (name: str) { shown.write(name); }),
-                Column(children=[body], style=Style(grow=1.0), id="page"),
+                Column(
+                    children=[
+                        Column(
+                            children=[body],
+                            style=Style(grow=1.0),
+                            id="page:" + shown.read(),
+                        ),
+                    ],
+                    style=Style(grow=1.0),
+                    id="page",
+                ),
             ],
             style=frame,
         );

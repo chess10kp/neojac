@@ -193,7 +193,7 @@ class CallbackTests(unittest.TestCase):
     def adapters(self, methods):
         data = handler_doc(methods)
         resolved = [("rune", ["Slider"], "struct", "x::Slider", "Slider")]
-        return dict(gen.callbacks({}, lambda name, required=True: data if name == "x" else None, resolved))
+        return dict(gen.callbacks(lambda name, required=True: data if name == "x" else None, resolved))
 
     def test_the_state_is_fixed_to_app_and_the_arguments_are_passed(self):
         out = self.adapters([("on_change_tx", [], [self.F32, {"primitive": "bool"}, "tx"], None)])
@@ -221,6 +221,41 @@ class CallbackTests(unittest.TestCase):
             ("on_measure", [], [], self.F32),
         ])
         self.assertEqual(out, {})
+
+
+class HiddenDefinitionTests(unittest.TestCase):
+    """A type defined in a #[doc(hidden)] module: rustdoc names it only with --document-hidden-items."""
+
+    HIDDEN = [{"other": "#[doc(hidden)]"}]
+
+    def adapters(self, definitions):
+        with tempfile.TemporaryDirectory() as built:
+            root = doc({1: ("use", "Slider", {"id": 9, "name": "Slider", "is_glob": False})}, [1])
+            root["paths"]["9"] = {"kind": "struct", "path": ["x", "Slider"]}
+            stripped = {"root": 0, "index": {"0": doc({}, [])["index"]["0"]}, "paths": {}}
+            for folder, name, data in [("doc", "rune", root), ("doc", "rune_kit_core", doc({}, [])),
+                                       ("doc", "x", stripped), ("hidden", "x", definitions)]:
+                (Path(built) / folder).mkdir(exist_ok=True)
+                (Path(built) / folder / f"{name}.json").write_text(json.dumps(data))
+            docs, crate_doc, hidden = gen.load(Path(built))
+            resolved = gen.resolve(docs, crate_doc)
+            return [path for _, path, *_ in resolved], [name for name, _ in gen.callbacks(hidden, resolved)]
+
+    def definitions(self):
+        return handler_doc([("on_open", [], [], None), ("on_close", [], [], None)])
+
+    def test_its_methods_are_adapted_from_the_hidden_json(self):
+        self.assertEqual(self.adapters(self.definitions()), ([["Slider"]], ["slider_on_close", "slider_on_open"]))
+
+    def test_a_hidden_method_of_it_gets_no_adapter(self):
+        data = self.definitions()
+        data["index"]["11"]["attrs"] = self.HIDDEN
+        self.assertEqual(self.adapters(data)[1], ["slider_on_open"])
+
+    def test_a_hidden_impl_of_it_gets_no_adapter(self):
+        data = self.definitions()
+        data["index"]["2"]["attrs"] = self.HIDDEN
+        self.assertEqual(self.adapters(data)[1], [])
 
 
 if __name__ == "__main__":

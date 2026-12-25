@@ -114,6 +114,9 @@ fn enter_submits_a_text_box() {
         &id,
         "in",
         "Message",
+        "",
+        false,
+        false,
         || 1,
         move || {
             log.borrow_mut().push(box_text(&box_id));

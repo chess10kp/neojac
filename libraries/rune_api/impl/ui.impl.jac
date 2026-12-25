@@ -69,11 +69,18 @@ impl WindowHooks.text_box(name: str, initial: str = "") -> EditorId {
     return box.read().clone();
 }
 
+impl dispatch_event(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
+    if token != ui.installed and token != ui.shown {
+        return 0;
+    }
+    return dispatch(ui, token, handler);
+}
+
 impl Render.guard(handler: Callable[[], None]) -> Callable[[], int] {
     ui = self.ui;
     token = self.token;
     return lambda -> int {
-        return dispatch(
+        return dispatch_event(
             ui,
             token,
             lambda -> int {
@@ -88,7 +95,7 @@ impl Render.guard1[A](handler: Callable[[A], None]) -> Callable[[A], int] {
     ui = self.ui;
     token = self.token;
     return lambda (value: A) -> int {
-        return dispatch(
+        return dispatch_event(
             ui,
             token,
             lambda -> int {
@@ -103,7 +110,7 @@ impl Render.guard2[A, B](handler: Callable[[A, B], None]) -> Callable[[A, B], in
     ui = self.ui;
     token = self.token;
     return lambda (first: A, second: B) -> int {
-        return dispatch(
+        return dispatch_event(
             ui,
             token,
             lambda -> int {
@@ -114,10 +121,29 @@ impl Render.guard2[A, B](handler: Callable[[A, B], None]) -> Callable[[A, B], in
     };
 }
 
+impl Render.guard3[A, B, C](handler: Callable[[A, B, C], None]) -> Callable[[
+    A,
+    B,
+    C,
+], int] {
+    ui = self.ui;
+    token = self.token;
+    return lambda (first: A, second: B, third: C) -> int {
+        return dispatch_event(
+            ui,
+            token,
+            lambda -> int {
+                handler(first, second, third);
+                return 1;
+            },
+        );
+    };
+}
+
 impl Render.later(handler: Callable[[], None]) -> Callable[[], int] {
     ui = self.ui;
     return lambda -> int {
-        return dispatch(
+        return dispatch_event(
             ui,
             ui.installed,
             lambda -> int {
@@ -202,10 +228,14 @@ impl TextView.el(render: Render) -> El {
 }
 
 impl ButtonView.el(render: Render) -> El {
-    button = RuneButton.new(self.label).build(render.kit);
-    return on_press(
-        styled(button, self.style, self.id, render.kit), render.guard(self.press)
+    button = input_button(
+        self.label, self.variant, self.disabled, self.icon, render.kit
     );
+    out = styled(button, self.style, self.id, render.kit);
+    if self.disabled {
+        return out;
+    }
+    return on_press(out, render.guard(self.press));
 }
 
 impl PressableView.el(render: Render) -> El {
@@ -222,13 +252,18 @@ impl TextBoxView.place(scene: ComponentScene, render: Render) -> ComponentScene 
         self.box,
         self.id,
         self.label,
+        self.placeholder,
+        self.disabled,
+        self.secret,
         render.guard(self.changed),
         render.guard(self.submit),
     );
 }
 
 impl CodeView.place(scene: ComponentScene, render: Render) -> ComponentScene {
-    return scene_code(scene, self.box, self.id, self.label, render.guard(self.changed));
+    return scene_code(
+        scene, self.box, self.id, self.label, self.language, render.guard(self.changed)
+    );
 }
 
 impl LazyListView.place(scene: ComponentScene, render: Render) -> ComponentScene {
@@ -311,9 +346,23 @@ impl Text(content: str, style: Style | None = None) -> View {
 }
 
 impl Button(
-    text: str, on_press: Callable[[], None], id: str = "", style: Style | None = None
+    text: str,
+    on_press: Callable[[], None],
+    id: str = "",
+    style: Style | None = None,
+    variant: str = "neutral",
+    disabled: bool = False,
+    icon: str = "",
 ) -> View {
-    return ButtonView(label=text, id=id or text, style=style, press=on_press);
+    return ButtonView(
+        label=text,
+        id=id or text,
+        style=style,
+        press=on_press,
+        variant=variant,
+        disabled=disabled,
+        icon=icon,
+    );
 }
 
 impl Pressable(
@@ -339,16 +388,30 @@ impl TextBox(
     id: str = "",
     on_change: Callable[[], None] = nothing,
     on_submit: Callable[[], None] = nothing,
+    placeholder: str = "",
+    disabled: bool = False,
+    secret: bool = False,
 ) -> View {
     return TextBoxView(
-        box=box, label=label, id=id or label, changed=on_change, submit=on_submit
+        box=box,
+        label=label,
+        id=id or label,
+        changed=on_change,
+        submit=on_submit,
+        placeholder=placeholder,
+        disabled=disabled,
+        secret=secret,
     );
 }
 
 impl CodeEditor(
-    box: EditorId, label: str, id: str, on_change: Callable[[], None] = nothing
+    box: EditorId,
+    label: str,
+    id: str,
+    on_change: Callable[[], None] = nothing,
+    language: str = "",
 ) -> View {
-    return CodeView(box=box, label=label, id=id, changed=on_change);
+    return CodeView(box=box, label=label, id=id, changed=on_change, language=language);
 }
 
 impl LazyList(

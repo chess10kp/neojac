@@ -1,5 +1,12 @@
 graph layers {
-    main | pages.events | pages.widgets | pages.overlays | pages.panels | pages.inputs | pages.shell | pages.media;
+    main
+        | pages.events
+        | pages.widgets
+        | pages.overlays
+        | pages.panels
+        | pages.inputs
+        | pages.shell
+        | pages.media;
 }
 
 graph spaces {
