@@ -208,7 +208,8 @@ def ide(script):
 
 
 def gallery(path):
-    """The scenario of one gallery page: open its tab, then run its file's `page`."""
+    """The scenario of one gallery page, scripts/rune_gallery/<app>/<page>.py: open the page's tab
+    in that app, then run the file's `page`."""
     spec = importlib.util.spec_from_file_location(f"rune_gallery_{path.stem}", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -220,16 +221,19 @@ def gallery(path):
     return scenario
 
 
-SCENARIOS = {"todo": todo, "chat": chat, "inbox": inbox, "ide": ide}
-SCENARIOS.update({f"gallery-{path.stem}": gallery(path)
-                  for path in sorted((ROOT / "scripts" / "rune_gallery").glob("*.py"))})
+# Each scenario's example, the app of it to build and what to do. The gallery is several apps so that
+# each build stays within a CI runner's memory.
+SCENARIOS = {name: (name, name, check) for name, check in
+             {"todo": todo, "chat": chat, "inbox": inbox, "ide": ide}.items()}
+SCENARIOS.update({f"gallery-{path.stem}": ("gallery", path.parent.name, gallery(path))
+                  for path in sorted((ROOT / "scripts" / "rune_gallery").glob("*/*.py"))})
 
 
-def build(neojac, example, builds):
-    """Builds example `rune_<example>`, once however many scenarios run it."""
-    binary = builds / example
+def build(neojac, example, app, builds):
+    """Builds `app` of example `rune_<example>`, once however many scenarios run it."""
+    binary = builds / f"{example}-{app}"
     if not binary.exists():
-        built = subprocess.run([neojac, "build", example, "-o", str(binary)],
+        built = subprocess.run([neojac, "build", app, "-o", str(binary)],
                                cwd=ROOT / "examples" / f"rune_{example}", capture_output=True, text=True)
         if built.returncode != 0:
             raise AssertionError(f"build failed:\n{built.stdout}{built.stderr}")
@@ -238,9 +242,10 @@ def build(neojac, example, builds):
 
 def run(neojac, name, builds, work):
     """Runs scenario `name` against its example and checks it."""
-    binary = build(neojac, name.split("-")[0], builds)
+    example, app, scenario = SCENARIOS[name]
+    binary = build(neojac, example, app, builds)
     script = Script()
-    check = SCENARIOS[name](script)
+    check = scenario(script)
     (work / "script.json").write_text(json.dumps(script.events))
     marks = ",".join(f"mark:{mark}" for mark in script.marks)
     ran = subprocess.run(

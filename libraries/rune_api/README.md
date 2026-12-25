@@ -109,7 +109,8 @@ The binding supplies no lowercase tags: the components are capitalised tags that
 [rune_inbox](../../examples/rune_inbox) a graph of channels and posts that an effect walks.
 
 A tour of everything below, one page per module, is
-[rune_gallery](../../examples/rune_gallery).
+[rune_gallery](../../examples/rune_gallery): three apps, `basics`, `forms` and `views`, so that each
+builds in less memory.
 
 ## More components
 
@@ -258,7 +259,7 @@ neojac build todo -o todo
 ```
 
 `scripts/verify_rune_windows.py` drives the examples this way and checks what they show and print,
-the gallery one page at a time (`scripts/rune_gallery/<page>.py`).
+the gallery one page at a time (`scripts/rune_gallery/<app>/<page>.py`).
 
 ## Tests
 

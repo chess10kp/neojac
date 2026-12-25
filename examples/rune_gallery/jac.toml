@@ -5,5 +5,11 @@ name = "rune_gallery"
 rune_api = { path = "../../libraries/rune_api" }
 rune = { path = "../../abstractions/ui/rune" }
 
-[spaces.gallery.ui]
+[spaces.basics.ui]
+plugin = "rune"
+
+[spaces.forms.ui]
+plugin = "rune"
+
+[spaces.views.ui]
 plugin = "rune"

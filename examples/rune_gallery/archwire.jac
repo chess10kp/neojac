@@ -1,25 +1,31 @@
 graph layers {
-    main
-        | pages.events
-        | pages.widgets
-        | pages.overlays
-        | pages.panels
-        | pages.inputs
-        | pages.shell
-        | pages.media;
+    basics | forms | views | gallery;
+
+    """The gallery's pages, one module for each rune_api module."""
+    layer pages { pages.*; }
 }
 
 graph spaces {
-    space gallery: native { entry main; }
-    app gallery { run gallery; }
+    space basics: native { entry basics; }
+    space forms: native { entry forms; }
+    space views: native { entry views; }
+    app basics { run basics; }
+    app forms { run forms; }
+    app views { run views; }
 }
 
 graph import {
-    pages.events ++> main { events_page }
-    pages.widgets ++> main { widgets_page }
-    pages.overlays ++> main { overlays_page }
-    pages.panels ++> main { panels_page }
-    pages.inputs ++> main { inputs_page }
-    pages.shell ++> main { shell_page }
-    pages.media ++> main { media_page }
+    """Each app shows the pages of its area."""
+    edge Pages: pages --> basics | forms | views;
+
+    gallery ++> basics { Gallery }
+    gallery ++> forms { Gallery }
+    gallery ++> views { Gallery }
+    pages.events ++> basics { events_page }
+    pages.widgets ++> basics { widgets_page }
+    pages.shell ++> basics { shell_page }
+    pages.inputs ++> forms { inputs_page }
+    pages.overlays ++> forms { overlays_page }
+    pages.panels ++> views { panels_page }
+    pages.media ++> views { media_page }
 }
