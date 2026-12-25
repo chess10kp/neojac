@@ -91,6 +91,7 @@ def TextArea(
     on_change: Callable[[], None] = nothing,
     on_submit: Callable[[], None] = nothing,
     disabled: bool = False,
+    spellcheck: bool = False,
 ) -> View;
 
 def number_state(me: WindowHooks, name: str, initial: float | None = None) -> StateId;

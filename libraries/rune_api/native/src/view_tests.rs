@@ -163,7 +163,7 @@ fn component_window_rejects_replayed_revision_and_bad_ack() {
 fn the_window_paints_with_its_theme() {
     let painted = |dark| {
         let id = text_box("typed");
-        let scene = scene_text_box(ComponentScene::new(rune::col().w_full().h_full()), &id, "in", "Name", "", false, false, || 1, || 1)
+        let scene = scene_text_box(ComponentScene::new(rune::col().w_full().h_full()), &id, "in", "Name", "", false, false, false, || 1, || 1)
             .child(rune::text("unstyled"));
         let mut app = App { scene: Some(scene), kit: Kit::neutral(dark), ..App::default() };
         adopt(&mut app);

@@ -255,6 +255,7 @@ impl TextBoxView.place(scene: ComponentScene, render: Render) -> ComponentScene 
         self.placeholder,
         self.disabled,
         self.secret,
+        self.spellcheck,
         render.guard(self.changed),
         render.guard(self.submit),
     );
@@ -262,7 +263,13 @@ impl TextBoxView.place(scene: ComponentScene, render: Render) -> ComponentScene 
 
 impl CodeView.place(scene: ComponentScene, render: Render) -> ComponentScene {
     return scene_code(
-        scene, self.box, self.id, self.label, self.language, render.guard(self.changed)
+        scene,
+        self.box,
+        self.id,
+        self.label,
+        self.language,
+        self.spellcheck,
+        render.guard(self.changed),
     );
 }
 
@@ -391,6 +398,7 @@ impl TextBox(
     placeholder: str = "",
     disabled: bool = False,
     secret: bool = False,
+    spellcheck: bool = False,
 ) -> View {
     return TextBoxView(
         box=box,
@@ -401,6 +409,7 @@ impl TextBox(
         placeholder=placeholder,
         disabled=disabled,
         secret=secret,
+        spellcheck=spellcheck,
     );
 }
 
@@ -410,8 +419,16 @@ impl CodeEditor(
     id: str,
     on_change: Callable[[], None] = nothing,
     language: str = "",
+    spellcheck: bool = False,
 ) -> View {
-    return CodeView(box=box, label=label, id=id, changed=on_change, language=language);
+    return CodeView(
+        box=box,
+        label=label,
+        id=id,
+        changed=on_change,
+        language=language,
+        spellcheck=spellcheck,
+    );
 }
 
 impl LazyList(

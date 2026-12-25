@@ -198,6 +198,7 @@ pub fn scene_text_area(
     placeholder: impl Into<String>,
     rows: i64,
     disabled: bool,
+    spellcheck: bool,
     changed: impl Fn() -> i64 + 'static,
     submit: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
@@ -213,6 +214,7 @@ pub fn scene_text_area(
             .auto_grow(rows.max(1) as usize, rows.max(1) as usize)
             .return_inserts_newline(true)
             .disabled(disabled)
+            .spellcheck(spellcheck)
             .on_edit::<App>(lend_draft(id.clone()))
             .on_change::<App>(notify(changed.clone()))
             .on_submit::<App>(notify(submit.clone()))

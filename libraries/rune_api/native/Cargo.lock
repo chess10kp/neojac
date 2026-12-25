@@ -400,6 +400,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "rune-hunspell"
+version = "0.1.0"
+source = "git+https://github.com/anomalyco/rune?rev=95dbbc8f9f54307b72a31b9f7863000fd8e8c65a#95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+
+[[package]]
 name = "rune-image"
 version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=95dbbc8f9f54307b72a31b9f7863000fd8e8c65a#95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
@@ -709,10 +714,15 @@ name = "rune-spell"
 version = "0.0.1"
 source = "git+https://github.com/anomalyco/rune?rev=95dbbc8f9f54307b72a31b9f7863000fd8e8c65a#95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
 dependencies = [
+ "js-sys",
  "procwatch",
  "rune-core",
+ "rune-hunspell",
  "rune-objc",
+ "rune-unicode",
  "rune-win32",
+ "wasm-bindgen",
+ "web-sys",
 ]
 
 [[package]]

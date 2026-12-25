@@ -89,6 +89,7 @@ impl TextArea(
     on_change: Callable[[], None] = nothing,
     on_submit: Callable[[], None] = nothing,
     disabled: bool = False,
+    spellcheck: bool = False,
 ) -> View {
     return SceneView(
         build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
@@ -100,6 +101,7 @@ impl TextArea(
                 placeholder or label,
                 rows,
                 disabled,
+                spellcheck,
                 render.guard(on_change),
                 render.guard(on_submit),
             );

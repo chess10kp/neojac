@@ -37,6 +37,7 @@ pub(crate) struct BoxSpec {
     placeholder: String,
     disabled: bool,
     secret: bool,
+    spellcheck: bool,
     /// The code editor's syntax highlighting language, "" for none.
     language: String,
     changed: Option<Handler>,
@@ -54,6 +55,7 @@ impl BoxSpec {
             kind,
             disabled: false,
             secret: false,
+            spellcheck: false,
             language: String::new(),
             changed: None,
             submit: None,
@@ -76,6 +78,7 @@ impl BoxSpec {
                     .placeholder(self.placeholder.clone())
                     .width(None)
                     .disabled(self.disabled)
+                    .spellcheck(self.spellcheck)
                     .on_edit::<App>(lend_edit)
                     .on_change::<App>(edited);
                 if self.secret {
@@ -98,6 +101,7 @@ impl BoxSpec {
             FieldKind::Code => {
                 let mut editor = rune_kit::CodeEditor::new(edit)
                     .placeholder(self.placeholder.clone())
+                    .spellcheck(self.spellcheck)
                     .on_edit::<App>(lend_edit)
                     .on_change::<App>(edited);
                 if !self.language.is_empty() {
@@ -128,8 +132,8 @@ fn scene_field(scene: ComponentScene, field: BoxSpec) -> ComponentScene {
     scene.built(move |paint| field.render(&paint.app.store, &paint.app.kit))
 }
 
-/// Adds a one-line text box. `placeholder` "" shows the label; a `secret` box masks its text.
-/// `changed` runs after each edit, `submit` on Enter.
+/// Adds a one-line text box. `placeholder` "" shows the label; a `secret` box masks its text, and
+/// `spellcheck` marks misspelled words. `changed` runs after each edit, `submit` on Enter.
 pub fn scene_text_box(
     scene: ComponentScene,
     id: &EditorId,
@@ -138,6 +142,7 @@ pub fn scene_text_box(
     placeholder: impl Into<String>,
     disabled: bool,
     secret: bool,
+    spellcheck: bool,
     changed: impl Fn() -> i64 + 'static,
     submit: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
@@ -148,6 +153,7 @@ pub fn scene_text_box(
     }
     field.disabled = disabled;
     field.secret = secret;
+    field.spellcheck = spellcheck;
     field.changed = Some(std::rc::Rc::new(changed));
     field.submit = Some(std::rc::Rc::new(submit));
     scene_field(scene, field)
@@ -161,10 +167,12 @@ pub fn scene_code(
     key: impl Into<String>,
     label: impl Into<String>,
     language: impl Into<String>,
+    spellcheck: bool,
     changed: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
     let mut field = BoxSpec::plain(id, key, label, FieldKind::Code);
     field.language = language.into();
+    field.spellcheck = spellcheck;
     field.changed = Some(std::rc::Rc::new(changed));
     scene_field(scene, field)
 }

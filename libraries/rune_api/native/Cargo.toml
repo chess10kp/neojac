@@ -23,7 +23,7 @@ default-features = false
 # The macOS and Windows media and menu features and pdf-preview (macOS) do nothing elsewhere.
 features = [
     "embedded-fonts", "desktop-shell", "json", "a11y-tree", "x11", "cpu-boot", "metal-backend",
-    "accessibility", "dbus", "native-file-dialog", "spellcheck",
+    "accessibility", "dbus", "native-file-dialog", "spellcheck", "hunspell",
     "png", "jpeg", "gif", "webp", "bmp", "ico", "svg", "svg-raster", "animated",
     "media", "audio-decode", "pdf-preview", "macos-media", "windows-media", "macos-standard-menus",
 ]

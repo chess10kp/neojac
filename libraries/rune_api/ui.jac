@@ -122,7 +122,8 @@ obj TextBoxView(View) {
         submit: Callable[[], None],
         placeholder: str,
         disabled: bool,
-        secret: bool;
+        secret: bool,
+        spellcheck: bool;
 
     override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
@@ -132,7 +133,8 @@ obj CodeView(View) {
         label: str,
         id: str,
         changed: Callable[[], None],
-        language: str;
+        language: str,
+        spellcheck: bool;
 
     override def place(scene: ComponentScene, render: Render) -> ComponentScene;
 }
@@ -218,6 +220,7 @@ def TextBox(
     placeholder: str = "",
     disabled: bool = False,
     secret: bool = False,
+    spellcheck: bool = False,
 ) -> View;
 
 def CodeEditor(
@@ -226,6 +229,7 @@ def CodeEditor(
     id: str,
     on_change: Callable[[], None] = nothing,
     language: str = "",
+    spellcheck: bool = False,
 ) -> View;
 
 def LazyList(

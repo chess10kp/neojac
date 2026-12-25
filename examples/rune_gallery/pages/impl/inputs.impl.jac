@@ -22,7 +22,7 @@ impl TextFields -> View {
             [
                 TextBox(name, "Name", id="name", placeholder="Your name"),
                 TextBox(token, "Token", id="token", secret=True),
-                TextBox(locked, "Locked", id="locked", disabled=True),
+                TextBox(locked, "Locked", id="locked", disabled=True, spellcheck=True),
                 PasswordField(
                     secret,
                     "Password",
@@ -46,9 +46,12 @@ impl TextFields -> View {
                     id="notes",
                     rows=3,
                     on_submit=lambda { saved.write("notes"); },
+                    spellcheck=True,
                 ),
                 Column(
-                    CodeEditor(source, "Source", "source", language="python"),
+                    CodeEditor(
+                        source, "Source", "source", language="python", spellcheck=True
+                    ),
                     style=code_box,
                 ),
                 echo("echo:name", "name " + text_of(name)),

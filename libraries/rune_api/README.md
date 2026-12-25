@@ -130,7 +130,8 @@ text, a table's selection or a zoom, takes a handle made once inside `with use(.
 | `media` | `Image`, `Lottie`, `ImagePane`, `ImageStage`, `Preview`, `PreviewFrame`, `MediaViewer`, `Markdown` (with mermaid and math), `CodeBlock`, `AnsiText`, `Diff`, `PdfPage`, `Video`, `Audio`, `Accessible` |
 
 `Button` also takes `variant`, `disabled` and `icon`, `TextBox` a `placeholder`, `disabled` and
-`secret`, and `CodeEditor` a `language` to highlight.
+`secret`, and `CodeEditor` a `language` to highlight. `TextBox`, `TextArea` and `CodeEditor` mark
+misspelled words with `spellcheck=True`, using the system's dictionaries (Hunspell's on Linux).
 
 A component that keeps state or draws above the window needs a window scene: it cannot sit inside a
 `Pressable`, a list row or a sidebar. Of `media`, only `Markdown`, `CodeBlock`, `AnsiText` and
