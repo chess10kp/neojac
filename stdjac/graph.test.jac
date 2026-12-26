@@ -1,5 +1,5 @@
 import from common.contract { Secret }
-import from .reactive { Observation, batch }
+import from .reactive { ExecutionContext, Observation, batch, observe }
 
 node Note {
     has text: str = "";
@@ -105,6 +105,44 @@ obj NoHost(Host) {
     def secret(s: Secret) -> str {
         return "";
     }
+}
+
+test "queries cannot detach nodes, create roots or persist pending writes" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("ann");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+    before = store.at;
+    note.text = "pending";
+    for operation in range(3) {
+        query = observe(
+            lambda -> int {
+                if operation == 0 {
+                    remove(note);
+                } elif operation == 1 {
+                    root_for("new");
+                } else {
+                    commit();
+                }
+                return 0;
+            },
+        );
+        refused = False;
+        try {
+            query.value();
+        } except RuntimeError as e {
+            refused = "a query may not change" in str(e);
+        }
+        query.dispose();
+        assert refused;
+        assert store.at == before and "new" not in store.users;
+        assert note in [mine -->];
+    }
+    commit();
+    assert store.at == before + 1;
 }
 
 test "an observer of the graph is told of writes, refreshes and rollbacks only" {
@@ -295,4 +333,145 @@ test "handing the graph to threads detaches observers and refuses new ones" {
     assert "second" in store.kept[jid(note)].data;
     assert len(told) == 0;
     seen.dispose();
+}
+
+test "a threaded graph feed coalesces writes until its owner delivers them" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("observer");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+    store_in_turn(Threaded());
+    try {
+        feed = graph_feed();
+        told: list[str] = [];
+        seen = Observation(notify=lambda { told.append(note.text); });
+        seen.begin();
+        feed.read();
+        seen.end();
+        seen.commit();
+        assert not feed.deliver();
+        note.text = "second";
+        commit();
+        note.text = "third";
+        commit();
+        assert told == [];
+        assert feed.deliver();
+        assert told == ["third"];
+        assert not feed.deliver();
+        signal = feed.signal;
+        worker = threading.Thread(target=lambda { signal.set(); });
+        worker.start();
+        worker.join();
+        assert told == ["third"];
+        assert feed.deliver();
+        assert told == ["third", "third"];
+        seen.dispose();
+        feed.close();
+        feed.close();
+        assert len(_gate.signals) == 0;
+    } finally {
+        store_in_turn(Alone());
+    }
+}
+
+def window(
+    context: ExecutionContext, read: Callable[[], None], notify: Callable[[], None]
+) -> Observation {
+    seen = Observation(notify=notify);
+    context.run(
+        lambda {
+            seen.begin();
+            read();
+            seen.end();
+            seen.commit();
+        },
+    );
+    return seen;
+}
+
+test "two windows on one thread each observe the graph until disposed" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("eve");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+
+    (left, right) = (ExecutionContext(), ExecutionContext());
+    told: list[str] = [];
+    one = window(left, lambda { observe_graph(); }, lambda { told.append("left"); });
+    two = window(right, lambda { observe_graph(); }, lambda { told.append("right"); });
+    note.text = "second";
+    commit();
+    assert sorted(told) == ["left", "right"];
+
+    left.run(lambda { one.dispose(); });
+    told.clear();
+    note.text = "third";
+    commit();
+    assert told == ["right"];
+    right.run(lambda { two.dispose(); });
+}
+
+test "a feed delivers to every window of its thread, past one that fails" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("fay");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+    feed = graph_feed();
+    store_in_turn(Threaded());
+    try {
+        (left, right) = (ExecutionContext(), ExecutionContext());
+        told: list[str] = [];
+
+        def fails {
+            told.append("left");
+            raise RuntimeError("the window failed");
+        }
+
+        one = window(left, lambda { feed.read(); }, fails);
+        two = window(right, lambda { feed.read(); }, lambda { told.append("right"); });
+        note.text = "second";
+        commit();
+        assert told == [];
+        assert feed.deliver();
+        assert sorted(told) == ["left", "right"];
+
+        left.run(lambda { one.dispose(); });
+        told.clear();
+        note.text = "third";
+        commit();
+        assert feed.deliver();
+        assert told == ["right"];
+        right.run(lambda { two.dispose(); });
+        feed.close();
+    } finally {
+        store_in_turn(Alone());
+    }
+}
+
+test "a refused write that changed nothing live tells no feed" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    feed = graph_feed();
+    store.refuses = True;
+    lost = False;
+    try {
+        root_for("gus");
+    } except StoreConflict {
+        lost = True;
+    }
+    assert lost;
+    assert not feed.deliver();
+    root_for("gus");
+    assert feed.deliver();
+    feed.close();
 }
