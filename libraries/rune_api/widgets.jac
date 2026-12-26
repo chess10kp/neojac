@@ -303,3 +303,59 @@ def TabStrip(
     on_reorder: Callable[[int, int], None],
     id: str,
 ) -> View;
+
+def BoundRadioGroup(
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    details: list[str] = [],
+    horizontal: bool = False,
+    style: Style | None = None,
+) -> View;
+
+def BoundSegmentedControl(
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    style: Style | None = None,
+) -> View;
+
+def BoundTabs(
+    titles: list[str],
+    value: Binding[int],
+    children: list[View],
+    id: str,
+    style: Style | None = None,
+) -> View;
+
+def BoundRangeSlider(
+    low: Binding[float],
+    high: Binding[float],
+    id: str,
+    label: str = "",
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    step: float = 0.01,
+    disabled: bool = False,
+    style: Style | None = None,
+) -> View;
+
+def BoundWheelPicker(
+    wheel: StateId,
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    width: float = 160.0,
+) -> View;
+
+def BoundTabStrip(
+    tabs: list[DocTab],
+    value: Binding[str],
+    state: StateId,
+    on_close: Callable[[str], None],
+    on_reorder: Callable[[int, int], None],
+    id: str,
+) -> View;

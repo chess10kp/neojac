@@ -200,6 +200,7 @@ impl DateField(
     max: str = "",
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View {
     return SceneView(
         build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
@@ -212,6 +213,7 @@ impl DateField(
                 max,
                 disabled,
                 render.guard(on_change),
+                render.guard(on_commit),
             );
         },
     );
@@ -238,6 +240,7 @@ impl TimeField(
     seconds: bool = False,
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View {
     return SceneView(
         build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
@@ -250,6 +253,7 @@ impl TimeField(
                 seconds,
                 disabled,
                 render.guard(on_change),
+                render.guard(on_commit),
             );
         },
     );
@@ -278,6 +282,7 @@ impl DateTimeField(
     seconds: bool = False,
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View {
     return SceneView(
         build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
@@ -290,6 +295,7 @@ impl DateTimeField(
                 seconds,
                 disabled,
                 render.guard(on_change),
+                render.guard(on_commit),
             );
         },
     );
@@ -651,26 +657,50 @@ impl EditableGrid(
     );
 }
 
+impl draft_writer(
+    me: WindowHooks,
+    key: str,
+    now: str,
+    model_text: Callable[[], str],
+    reload: Callable[[str], None],
+    write: Callable[[str], None],
+) -> Callable[[str], None] {
+    sync = me.lazy(
+        key, lambda -> DraftSync { return DraftSync(model_text=now); }
+    ).read();
+    if now != sync.model_text {
+        sync.model_text = now;
+        reload(now);
+    }
+    return lambda (text: str) {
+        write(text);
+        sync.model_text = model_text();
+    };
+}
+
+impl draft_slot(
+    me: WindowHooks, key: str, now: str, make: Callable[[str], StateId]
+) -> DraftSlot {
+    return me.lazy(
+        key + ":state", lambda -> DraftSlot { return DraftSlot(state=make(now)); }
+    ).read();
+}
+
 impl bound_text(me: WindowHooks, name: str, value: Binding[str]) -> BoundText {
     get = value.get;
     now = get();
     box = me.text_box("bound:" + name, now);
-    seen = me.lazy(
-        "bound-text:" + name, lambda -> Seen[str] { return Seen[str](value=now); }
-    ).read();
-    if now != seen.value {
-        seen.value = now;
-        set_text(box, now);
-    }
-    edited = box.clone();
-    return BoundText(
-        box=box,
-        on_change=lambda {
-            put = value.put;
-            put(text_of(edited));
-            seen.value = get();
-        },
+    target = box.clone();
+    write = draft_writer(
+        me,
+        "bound-text:" + name,
+        now,
+        get,
+        lambda (text: str) { set_text(target, text); },
+        value.put,
     );
+    edited = box.clone();
+    return BoundText(box=box, on_change=lambda { write(text_of(edited)); });
 }
 
 impl bound_number(
@@ -695,5 +725,455 @@ impl bound_number(
             put(number_value(edited));
             seen.value = get();
         },
+    );
+}
+
+impl bound_password(me: WindowHooks, name: str, value: Binding[str]) -> BoundField {
+    get = value.get;
+    now = get();
+    state = password_state(me, "bound:" + name, now);
+    target = state.clone();
+    write = draft_writer(
+        me,
+        "bound-password:" + name,
+        now,
+        get,
+        lambda (text: str) { set_password(target, text); },
+        value.put,
+    );
+    edited = state.clone();
+    return BoundField(state=state, on_change=lambda { write(password_text(edited)); });
+}
+
+impl temporal_field(
+    me: WindowHooks,
+    key: str,
+    state: StateId,
+    now: str,
+    model_text: Callable[[], str],
+    set_field: Callable[[StateId, str], bool],
+    field_text: Callable[[StateId], str],
+    is_partial: Callable[[StateId], bool],
+    write: Callable[[str], None],
+) -> BoundTemporal {
+    target = state.clone();
+    commit = draft_writer(
+        me, key, now, model_text, lambda (text: str) { set_field(target, text); }, write
+    );
+    edited = state.clone();
+    left = state.clone();
+    return BoundTemporal(
+        state=state,
+        on_change=lambda {
+            if not is_partial(edited) {
+                commit(field_text(edited));
+            }
+        },
+        on_commit=lambda {
+            if field_text(left) == "" and not is_partial(left) and model_text() != "" {
+                commit("");
+            }
+        },
+    );
+}
+
+impl bound_date(
+    me: WindowHooks, name: str, value: Binding[CalendarDate | None]
+) -> BoundTemporal {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    return temporal_field(
+        me,
+        "bound-date:" + name,
+        date_state(me, "bound:" + name, now),
+        now,
+        current,
+        set_date,
+        date_text,
+        lambda (state: StateId) -> bool { return input_date_partial(state); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else parse_date(text));
+        },
+    );
+}
+
+impl bound_time(
+    me: WindowHooks, name: str, value: Binding[ClockTime | None]
+) -> BoundTemporal {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    return temporal_field(
+        me,
+        "bound-time:" + name,
+        time_state(me, "bound:" + name, now),
+        now,
+        current,
+        set_time,
+        time_text,
+        lambda (state: StateId) -> bool { return input_time_partial(state); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else parse_time(text));
+        },
+    );
+}
+
+impl bound_date_time(
+    me: WindowHooks, name: str, value: Binding[CalendarDateTime | None]
+) -> BoundTemporal {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    return temporal_field(
+        me,
+        "bound-date-time:" + name,
+        date_time_state(me, "bound:" + name, now),
+        now,
+        current,
+        set_date_time,
+        date_time_text,
+        lambda (state: StateId) -> bool { return input_date_time_partial(state); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else parse_date_time(text));
+        },
+    );
+}
+
+impl bound_pad(me: WindowHooks, name: str, value: Binding[str]) -> BoundField {
+    get = value.get;
+    now = get();
+    state = pad_state(me, "bound:" + name, now);
+    target = state.clone();
+    write = draft_writer(
+        me,
+        "bound-pad:" + name,
+        now,
+        get,
+        lambda (text: str) { set_pad(target, text); },
+        value.put,
+    );
+    edited = state.clone();
+    return BoundField(state=state, on_change=lambda { write(pad_value(edited)); });
+}
+
+impl bound_picker(
+    me: WindowHooks, name: str, value: Binding[CalendarDate | None]
+) -> BoundField {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    make = lambda (text: str) -> StateId { return input_picker(text, False); };
+    slot = draft_slot(me, "bound-picker:" + name, now, make);
+    write = draft_writer(
+        me,
+        "bound-picker:" + name,
+        now,
+        current,
+        lambda (text: str) { slot.state = make(text); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else parse_date(text));
+        },
+    );
+    edited = slot.state.clone();
+    return BoundField(
+        state=slot.state.clone(), on_change=lambda { write(picker_text(edited)); }
+    );
+}
+
+impl bound_range_picker(
+    me: WindowHooks, name: str, value: Binding[CalendarRange | None]
+) -> BoundField {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    make = lambda (text: str) -> StateId { return input_picker(text, True); };
+    slot = draft_slot(me, "bound-range-picker:" + name, now, make);
+    write = draft_writer(
+        me,
+        "bound-range-picker:" + name,
+        now,
+        current,
+        lambda (text: str) { slot.state = make(text); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else parse_range(text));
+        },
+    );
+    edited = slot.state.clone();
+    return BoundField(
+        state=slot.state.clone(), on_change=lambda { write(picker_text(edited)); }
+    );
+}
+
+impl bound_shortcut(
+    me: WindowHooks, name: str, value: Binding[KeyChord | None]
+) -> BoundValue {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return "" if model is None else model.format();
+    };
+    now = current();
+    state = shortcut_state(me, "bound:" + name, now);
+    target = state.clone();
+    write = draft_writer(
+        me,
+        "bound-shortcut:" + name,
+        now,
+        current,
+        lambda (text: str) { set_shortcut(target, text); },
+        lambda (text: str) {
+            put = value.put;
+            put(None if text == "" else KeyChord(chord=text));
+        },
+    );
+    return BoundValue(state=state, on_change=write);
+}
+
+impl bound_color(me: WindowHooks, name: str, value: Binding[HexColor]) -> BoundValue {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return model.format();
+    };
+    now = current();
+    state = color_state(me, "bound:" + name, now);
+    target = state.clone();
+    write = draft_writer(
+        me,
+        "bound-color:" + name,
+        now,
+        current,
+        lambda (text: str) { set_color(target, text); },
+        lambda (text: str) {
+            put = value.put;
+            put(HexColor(code=text));
+        },
+    );
+    return BoundValue(state=state, on_change=write);
+}
+
+impl bound_date_wheel(
+    me: WindowHooks, name: str, value: Binding[CalendarDate]
+) -> BoundValue {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        return model.format();
+    };
+    now = current();
+    make = lambda (text: str) -> StateId {
+        date = parse_date(text);
+        return widget_date_state(date.year, date.month, date.day);
+    };
+    slot = draft_slot(me, "bound-date-wheel:" + name, now, make);
+    write = draft_writer(
+        me,
+        "bound-date-wheel:" + name,
+        now,
+        current,
+        lambda (text: str) { slot.state = make(text); },
+        lambda (text: str) {
+            put = value.put;
+            put(parse_date(text));
+        },
+    );
+    return BoundValue(state=slot.state.clone(), on_change=write);
+}
+
+impl bound_time_wheel(
+    me: WindowHooks, name: str, value: Binding[ClockTime]
+) -> BoundValue {
+    get = value.get;
+    current = lambda -> str {
+        model = get();
+        if model.second != 0 {
+            raise ValueError(f"a time wheel has no seconds: {model.format()}");
+        }
+        return model.format();
+    };
+    now = current();
+    make = lambda (text: str) -> StateId {
+        time = parse_time(text);
+        return widget_time_state(time.hour, time.minute);
+    };
+    slot = draft_slot(me, "bound-time-wheel:" + name, now, make);
+    write = draft_writer(
+        me,
+        "bound-time-wheel:" + name,
+        now,
+        current,
+        lambda (text: str) { slot.state = make(text); },
+        lambda (text: str) {
+            put = value.put;
+            put(parse_time(text));
+        },
+    );
+    return BoundValue(state=slot.state.clone(), on_change=write);
+}
+
+impl BoundCombobox(
+    state: StateId,
+    label: str,
+    options: list[ComboOption],
+    value: Binding[str],
+    id: str = "",
+    placeholder: str = "",
+    on_search: Callable[[str], None] = ignore_text,
+    disabled: bool = False,
+) -> View {
+    get = value.get;
+    return Combobox(
+        state,
+        label,
+        options,
+        value.put,
+        current=get(),
+        id=id,
+        placeholder=placeholder,
+        on_search=on_search,
+        disabled=disabled,
+    );
+}
+
+impl BoundTable(
+    state: StateId,
+    columns: list[TableColumn],
+    rows: list[TableRow],
+    value: Binding[str],
+    height: float = 0.0,
+    zebra: bool = False,
+    on_sort: Callable[[str, bool], None] = ignore_sort,
+    on_open: Callable[[str], None] = ignore_text,
+) -> View {
+    table = Table(
+        state,
+        columns,
+        rows,
+        height=height,
+        zebra=zebra,
+        on_select=value.put,
+        on_sort=on_sort,
+        on_open=on_open,
+    );
+    return SceneView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            get = value.get;
+            now = get();
+            selected = table_selected(state);
+            if now == "" {
+                if selected {
+                    table_clear_selection(state);
+                }
+            } elif selected != [now] {
+                table_select(state, now);
+            }
+            return table.place(scene, render);
+        },
+    );
+}
+
+impl BoundTree(
+    state: StateId,
+    nodes: list[TreeNode],
+    value: Binding[str],
+    height: float = 0.0,
+    on_open: Callable[[str], None] = ignore_text,
+    on_toggle: Callable[[str, bool], None] = ignore_toggle,
+) -> View {
+    tree = Tree(
+        state,
+        nodes,
+        height=height,
+        on_select=value.put,
+        on_open=on_open,
+        on_toggle=on_toggle,
+    );
+    return SceneView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            placed = tree.place(scene, render);
+            get = value.get;
+            now = get();
+            selected = tree_selected(state);
+            if now == "" {
+                for item in selected {
+                    input_tree_unselect(state, item);
+                }
+            } elif selected != [now] {
+                tree_select(state, now);
+            }
+            return placed;
+        },
+    );
+}
+
+impl with_cell(
+    columns: list[GridColumn], rows: list[TableRow], row: str, column: str, text: str
+) -> list[TableRow] {
+    at = -1;
+    for i in range(len(columns)) {
+        if columns[i].id == column {
+            at = i;
+        }
+    }
+    if at < 0 {
+        return rows;
+    }
+    changed: list[TableRow] = [];
+    for held in rows {
+        if held.id != row {
+            changed.append(held);
+            continue;
+        }
+        cells = list(held.cells);
+        while len(cells) <= at {
+            cells.append("");
+        }
+        cells[at] = text;
+        changed.append(TableRow(id=held.id, cells=cells));
+    }
+    return changed;
+}
+
+impl BoundGrid(
+    state: StateId,
+    columns: list[GridColumn],
+    value: Binding[list[TableRow]],
+    height: float = 0.0,
+    on_sort: Callable[[str, int], None] = ignore_grid_sort,
+    on_select: Callable[[str, str], None] = ignore_cell,
+) -> View {
+    get = value.get;
+    return EditableGrid(
+        state,
+        columns,
+        get(),
+        height=height,
+        on_edit=lambda (row: str, column: str, text: str) {
+            put = value.put;
+            put(with_cell(columns, get(), row, column, text));
+        },
+        on_sort=on_sort,
+        on_select=on_select,
     );
 }

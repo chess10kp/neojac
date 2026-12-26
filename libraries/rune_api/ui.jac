@@ -1,7 +1,7 @@
 """Components for a Rune window, written as JSX tags that return views."""
 
 import from native_runtime { NativeRoot, Hooks, component, dispatch, invalidate_root }
-import from stdjac { Observation }
+import from stdjac { Binding, Observation }
 
 obj WindowHooks(Hooks) {
     def text_box(name: str, initial: str = "") -> EditorId;
@@ -269,6 +269,10 @@ def SidebarItem(
 
 def SidebarSection(
     title: str, children: Children, collapsed: bool, on_toggle: Callable[[], None]
+) -> View;
+
+def BoundSidebarSection(
+    title: str, children: Children, collapsed: Binding[bool]
 ) -> View;
 
 def text_of(box: EditorId) -> str;

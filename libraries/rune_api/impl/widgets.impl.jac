@@ -531,7 +531,11 @@ impl Field(
 
 impl color_state(me: WindowHooks, name: str, initial: str = "#3366ff") -> StateId {
     held = me.lazy(
-        "color:" + name, lambda -> StateId { return widget_color_state(initial); }
+        "color:" + name,
+        lambda -> StateId {
+            color = HexColor(code=initial);
+            return widget_color_state(color.code);
+        },
     );
     return held.read().clone();
 }
@@ -632,7 +636,10 @@ impl date_wheel_state(
 ) -> StateId {
     held = me.lazy(
         "date:" + name,
-        lambda -> StateId { return widget_date_state(year, month, day); },
+        lambda -> StateId {
+            date = CalendarDate(year=year, month=month, day=day);
+            return widget_date_state(date.year, date.month, date.day);
+        },
     );
     return held.read().clone();
 }
@@ -656,7 +663,11 @@ impl DateWheel(date: StateId, on_change: Callable[[str], None], id: str) -> View
 
 impl time_wheel_state(me: WindowHooks, name: str, hour: int, minute: int) -> StateId {
     held = me.lazy(
-        "time:" + name, lambda -> StateId { return widget_time_state(hour, minute); }
+        "time:" + name,
+        lambda -> StateId {
+            time = ClockTime(hour=hour, minute=minute);
+            return widget_time_state(time.hour, time.minute);
+        },
     );
     return held.read().clone();
 }
@@ -716,4 +727,108 @@ impl TabStrip(
             );
         },
     );
+}
+
+impl BoundRadioGroup(
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    details: list[str] = [],
+    horizontal: bool = False,
+    style: Style | None = None,
+) -> View {
+    get = value.get;
+    return RadioGroup(
+        options,
+        get(),
+        value.put,
+        id,
+        label=label,
+        details=details,
+        horizontal=horizontal,
+        style=style,
+    );
+}
+
+impl BoundSegmentedControl(
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    style: Style | None = None,
+) -> View {
+    get = value.get;
+    return SegmentedControl(options, get(), value.put, id, label=label, style=style);
+}
+
+impl BoundTabs(
+    titles: list[str],
+    value: Binding[int],
+    children: list[View],
+    id: str,
+    style: Style | None = None,
+) -> View {
+    get = value.get;
+    return Tabs(titles, get(), value.put, children, id, style=style);
+}
+
+impl BoundRangeSlider(
+    low: Binding[float],
+    high: Binding[float],
+    id: str,
+    label: str = "",
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    step: float = 0.01,
+    disabled: bool = False,
+    style: Style | None = None,
+) -> View {
+    get_low = low.get;
+    get_high = high.get;
+    return RangeSlider(
+        get_low(),
+        get_high(),
+        lambda (bottom: float, top: float) {
+            if bottom != get_low() {
+                put = low.put;
+                put(bottom);
+            }
+            if top != get_high() {
+                put = high.put;
+                put(top);
+            }
+        },
+        id,
+        label=label,
+        minimum=minimum,
+        maximum=maximum,
+        step=step,
+        disabled=disabled,
+        style=style,
+    );
+}
+
+impl BoundWheelPicker(
+    wheel: StateId,
+    options: list[str],
+    value: Binding[int],
+    id: str,
+    label: str = "",
+    width: float = 160.0,
+) -> View {
+    get = value.get;
+    return WheelPicker(wheel, options, get(), value.put, id, label=label, width=width);
+}
+
+impl BoundTabStrip(
+    tabs: list[DocTab],
+    value: Binding[str],
+    state: StateId,
+    on_close: Callable[[str], None],
+    on_reorder: Callable[[int, int], None],
+    id: str,
+) -> View {
+    get = value.get;
+    return TabStrip(tabs, get(), state, value.put, on_close, on_reorder, id);
 }

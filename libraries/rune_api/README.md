@@ -129,6 +129,36 @@ text, a table's selection or a zoom, takes a handle made once inside `with use(.
 | `inputs` | `PasswordField`, `TextField`, `TextArea`, `NumberField`, `DateField`, `TimeField`, `DateTimeField`, `DatePicker`, `FindBar`, `NumberPad`, `Combobox`, `ShortcutRecorder`, `Table`, `Tree`, `EditableGrid` |
 | `media` | `Image`, `Lottie`, `ImagePane`, `ImageStage`, `Preview`, `PreviewFrame`, `MediaViewer`, `Markdown` (with mermaid and math), `CodeBlock`, `AnsiText`, `Diff`, `PdfPage`, `Video`, `Audio`, `Accessible` |
 
+To edit a model value in place, pass a `Binding` from `stdjac`. Controls that take a value have a
+component: `BoundToggle`, `BoundCheckbox`, `BoundSwitch`, `BoundRadioGroup`,
+`BoundSegmentedControl`, `BoundTabs`, `BoundSlider`, `BoundRangeSlider` (one binding per end),
+`BoundWheelPicker`, `BoundTabStrip`, `BoundSelect`, `BoundCombobox`, `BoundTable`, `BoundTree`,
+`BoundGrid`, `BoundCollapsible`, `BoundSplitPane` and `BoundSidebarSection`. Controls that hold a
+draft have an adapter such as `bound_text(me, name, value)` returning the handle and `on_change` to
+pass to the control: `bound_text` (also for `TextArea`, `CodeEditor` and `FindBar`),
+`bound_number`, `bound_password`, `bound_pad`, `bound_date`, `bound_time`, `bound_date_time`,
+`bound_picker`, `bound_range_picker`, `bound_date_wheel`, `bound_time_wheel`, `bound_color` and
+`bound_shortcut`. The draft is replaced only when the model's value changes, so a write the model
+rejects leaves it as typed.
+
+The date, time, colour and shortcut adapters bind the values of `rune_api.values`, not text:
+
+| Adapter | Model value |
+| --- | --- |
+| `bound_date`, `bound_picker` | `CalendarDate \| None` |
+| `bound_time` | `ClockTime \| None` |
+| `bound_date_time` | `CalendarDateTime \| None` |
+| `bound_range_picker` | `CalendarRange \| None` |
+| `bound_date_wheel` | `CalendarDate` |
+| `bound_time_wheel` | `ClockTime`, without seconds |
+| `bound_color` | `HexColor` |
+| `bound_shortcut` | `KeyChord \| None` |
+
+Making an impossible value raises `ValueError`, as does giving `color_state`, `date_wheel_state` or
+`time_wheel_state` one. `bound_date`, `bound_time` and `bound_date_time` also return `on_commit`: pass it
+to the field beside `on_change`. A part-typed field leaves the model as it was, and an emptied one
+writes `None` when it is committed (focus leaves it, or Enter).
+
 `Button` also takes `variant`, `disabled` and `icon`, `TextBox` a `placeholder`, `disabled` and
 `secret`, and `CodeEditor` a `language` to highlight. `TextBox`, `TextArea` and `CodeEditor` mark
 misspelled words with `spellcheck=True`, using the system's dictionaries (Hunspell's on Linux).

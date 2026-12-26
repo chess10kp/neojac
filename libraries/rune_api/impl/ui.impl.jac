@@ -529,6 +529,21 @@ impl SidebarSection(
     );
 }
 
+impl BoundSidebarSection(
+    title: str, children: Children, collapsed: Binding[bool]
+) -> View {
+    get = collapsed.get;
+    return SidebarSection(
+        title,
+        children,
+        get(),
+        lambda {
+            put = collapsed.put;
+            put(not get());
+        },
+    );
+}
+
 impl text_of(box: EditorId) -> str {
     return str(box_text(box).as_str());
 }

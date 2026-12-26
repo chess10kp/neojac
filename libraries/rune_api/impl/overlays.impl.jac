@@ -516,3 +516,29 @@ impl Sheet(
         );
     }
 }
+
+impl BoundSelect(
+    id: str,
+    label: str,
+    choices: list[Choice],
+    value: Binding[str],
+    open: bool,
+    on_toggle: Callable[[], None],
+    on_close: Callable[[], None],
+    placeholder: str = "Choose",
+    width: float = 0.0,
+) -> View {
+    get = value.get;
+    return Select(
+        id,
+        label,
+        choices,
+        get(),
+        open,
+        on_toggle,
+        on_close,
+        value.put,
+        placeholder=placeholder,
+        width=width,
+    );
+}

@@ -817,3 +817,24 @@ impl LogView(
         },
     );
 }
+
+impl BoundCollapsible(title: str, value: Binding[bool], body: View, id: str) -> View {
+    get = value.get;
+    return Collapsible(
+        title,
+        get(),
+        lambda {
+            put = value.put;
+            put(not get());
+        },
+        body,
+        id,
+    );
+}
+
+impl BoundSplitPane(
+    first: View, second: View, value: Binding[float], id: str, vertical: bool = False
+) -> View {
+    get = value.get;
+    return SplitPane(first, second, get(), value.put, id, vertical=vertical);
+}

@@ -346,6 +346,11 @@ pub fn input_date_text(id: &StateId) -> String {
     read::<rune_kit::DateFieldState, _>(id, |date| date.value().map(|value| value.to_string()).unwrap_or_default())
 }
 
+/// Whether the field is part typed: it has no value, yet is not empty.
+pub fn input_date_partial(id: &StateId) -> bool {
+    read::<rune_kit::DateFieldState, _>(id, |date| date.value().is_none() && date.has_draft())
+}
+
 pub fn input_set_date(id: &StateId, value: &str) -> bool {
     let Some(value) = parse_optional(value, rune_kit::DateValue::parse) else { return false };
     with_state::<rune_kit::DateFieldState, _>(id, |date| date.set_value(value)).is_some()
@@ -361,14 +366,17 @@ pub fn scene_date(
     max: &str,
     disabled: bool,
     changed: impl Fn() -> i64 + 'static,
+    committed: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
     let (id, key, label) = (id.clone(), key.into(), label.into());
     let min = parse_bound(min, rune_kit::DateValue::parse);
     let max = parse_bound(max, rune_kit::DateValue::parse);
     let changed: Rc<dyn Fn() -> i64> = Rc::new(changed);
+    let committed: Rc<dyn Fn() -> i64> = Rc::new(committed);
     scene.built(move |paint| {
         let date = state::<rune_kit::DateFieldState>(paint.app, &id);
         let changed = changed.clone();
+        let committed = committed.clone();
         let mut field = rune_kit::DateField::new(date)
             .key(key.clone())
             .label(label.clone())
@@ -376,6 +384,9 @@ pub fn scene_date(
             .on_edit::<App>(lens::<rune_kit::DateFieldState>(&id))
             .on_change_tx::<App>(move |app, _, tx| {
                 deliver(app, Some(tx), || changed());
+            })
+            .on_commit_tx::<App>(move |app, _, tx| {
+                deliver(app, Some(tx), || committed());
             });
         if let Some(min) = min {
             field = field.min(min);
@@ -395,6 +406,14 @@ pub fn input_time_text(id: &StateId) -> String {
     read::<rune_kit::TimeFieldState, _>(id, |time| time.value().map(|value| value.to_string()).unwrap_or_default())
 }
 
+/// Whether the field is part typed: no value, yet an hour or minute. Seconds and AM/PM stay
+/// filled while the field hides them, so they do not count.
+pub fn input_time_partial(id: &StateId) -> bool {
+    read::<rune_kit::TimeFieldState, _>(id, |time| {
+        time.value().is_none() && (time.hour().is_some() || time.minute().is_some())
+    })
+}
+
 pub fn input_set_time(id: &StateId, value: &str) -> bool {
     let Some(value) = parse_optional(value, rune_kit::TimeValue::parse) else { return false };
     with_state::<rune_kit::TimeFieldState, _>(id, |time| time.set_value(value)).is_some()
@@ -410,12 +429,15 @@ pub fn scene_time(
     seconds: bool,
     disabled: bool,
     changed: impl Fn() -> i64 + 'static,
+    committed: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
     let (id, key, label) = (id.clone(), key.into(), label.into());
     let changed: Rc<dyn Fn() -> i64> = Rc::new(changed);
+    let committed: Rc<dyn Fn() -> i64> = Rc::new(committed);
     scene.built(move |paint| {
         let time = state::<rune_kit::TimeFieldState>(paint.app, &id);
         let changed = changed.clone();
+        let committed = committed.clone();
         rune_kit::TimeField::new(time)
             .key(key.clone())
             .label(label.clone())
@@ -425,6 +447,9 @@ pub fn scene_time(
             .on_edit::<App>(lens::<rune_kit::TimeFieldState>(&id))
             .on_change_tx::<App>(move |app, _, tx| {
                 deliver(app, Some(tx), || changed());
+            })
+            .on_commit_tx::<App>(move |app, _, tx| {
+                deliver(app, Some(tx), || committed());
             })
             .build(&paint.app.kit)
     })
@@ -436,6 +461,19 @@ pub fn input_date_time(value: &str) -> StateId {
 
 pub fn input_date_time_text(id: &StateId) -> String {
     read::<rune_kit::DateTimeFieldState, _>(id, |at| at.value().map(|value| value.to_string()).unwrap_or_default())
+}
+
+/// Whether the field is part typed, not counting seconds and AM/PM as for a time field.
+pub fn input_date_time_partial(id: &StateId) -> bool {
+    use rune_kit::{DateTimeSegment, TimeSegment};
+    read::<rune_kit::DateTimeFieldState, _>(id, |at| {
+        at.value().is_none()
+            && (at.year().is_some()
+                || at.month().is_some()
+                || at.day().is_some()
+                || at.draft(DateTimeSegment::Time(TimeSegment::Hour)).is_some()
+                || at.draft(DateTimeSegment::Time(TimeSegment::Minute)).is_some())
+    })
 }
 
 pub fn input_set_date_time(id: &StateId, value: &str) -> bool {
@@ -453,12 +491,15 @@ pub fn scene_date_time(
     seconds: bool,
     disabled: bool,
     changed: impl Fn() -> i64 + 'static,
+    committed: impl Fn() -> i64 + 'static,
 ) -> ComponentScene {
     let (id, key, label) = (id.clone(), key.into(), label.into());
     let changed: Rc<dyn Fn() -> i64> = Rc::new(changed);
+    let committed: Rc<dyn Fn() -> i64> = Rc::new(committed);
     scene.built(move |paint| {
         let at = state::<rune_kit::DateTimeFieldState>(paint.app, &id);
         let changed = changed.clone();
+        let committed = committed.clone();
         rune_kit::DateTimeField::new(at)
             .key(key.clone())
             .label(label.clone())
@@ -468,6 +509,9 @@ pub fn scene_date_time(
             .on_edit::<App>(lens::<rune_kit::DateTimeFieldState>(&id))
             .on_change_tx::<App>(move |app, _, tx| {
                 deliver(app, Some(tx), || changed());
+            })
+            .on_commit_tx::<App>(move |app, _, tx| {
+                deliver(app, Some(tx), || committed());
             })
             .build_with_picker(&paint.app.kit, &mut paint.layer)
     })
@@ -699,6 +743,11 @@ pub fn scene_combobox(
 
 fn parse_chord(chord: &str) -> Option<rune::Shortcut> {
     parse_bound(chord, |chord| chord.parse().ok())
+}
+
+/// Rune's spelling of `chord`, or "" if it is not one.
+pub fn input_chord(chord: &str) -> String {
+    chord.parse::<rune::Shortcut>().map(|chord| chord.to_string()).unwrap_or_default()
 }
 
 /// A recorded chord such as `ctrl+k`, or "" for none.
@@ -986,6 +1035,10 @@ pub fn input_tree_set_expanded(id: &StateId, node: &str, open: bool) {
 
 pub fn input_tree_select(id: &StateId, node: &str) {
     with_state::<Outline, _>(id, |tree| tree.model.select(node));
+}
+
+pub fn input_tree_unselect(id: &StateId, node: &str) {
+    with_state::<Outline, _>(id, |tree| tree.model.set_selected(node, false));
 }
 
 /// A virtualised tree. `height` 0 fills the space left. `select` hears the node the cursor moved

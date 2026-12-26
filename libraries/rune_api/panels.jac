@@ -1,5 +1,7 @@
 """Containers and layouts: cards, lists, splits, docks, charts and logs."""
 
+import from stdjac { Binding }
+
 obj PanelView(View) {
     has build: Callable[[ComponentScene, Render], ComponentScene];
 
@@ -322,4 +324,10 @@ def LogView(
     virtual_rows: bool = True,
     follow: bool = True,
     on_at_bottom: Callable[[bool], None] | None = None,
+) -> View;
+
+def BoundCollapsible(title: str, value: Binding[bool], body: View, id: str) -> View;
+
+def BoundSplitPane(
+    first: View, second: View, value: Binding[float], id: str, vertical: bool = False
 ) -> View;

@@ -1,5 +1,7 @@
 """Menus, popovers, dialogs, selects, drawers and sheets."""
 
+import from stdjac { Binding }
+
 obj MenuEntry {
     def add(entries: OverlayEntries, ids: list[str]) -> OverlayEntries;
 }
@@ -210,4 +212,16 @@ def Sheet(
     desktop: str = "dialog",
     trigger: View | None = None,
     footer: Children = [],
+) -> View;
+
+def BoundSelect(
+    id: str,
+    label: str,
+    choices: list[Choice],
+    value: Binding[str],
+    open: bool,
+    on_toggle: Callable[[], None],
+    on_close: Callable[[], None],
+    placeholder: str = "Choose",
+    width: float = 0.0,
 ) -> View;

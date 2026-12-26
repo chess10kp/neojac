@@ -1,17 +1,13 @@
 graph layers {
-    native
-        | desktop_driver
-        | ui
-        | events
-        | widgets
-        | overlays
-        | panels
-        | inputs
-        | shell
-        | media;
+    native | desktop_driver | ui | events | overlays | panels | shell | media;
+
+    """Input controls and the values their bindings edit."""
+    layer forms { values | widgets | inputs; }
 }
 
 graph import {
+    edge Native: native --> forms;
+    edge Ui: ui --> forms;
     native ++> desktop_driver {
         ComponentScene,
         stage_component_window,
@@ -70,11 +66,28 @@ graph import {
 
 graph import {
     ui ++> inputs { View, Render, WindowHooks, nothing, text_of, set_text }
+    widgets ++> inputs { color_state, set_color }
+    values ++> widgets { CalendarDate, ClockTime, HexColor }
+    values ++> inputs {
+        CalendarDate,
+        ClockTime,
+        CalendarDateTime,
+        CalendarRange,
+        HexColor,
+        KeyChord,
+        parse_date,
+        parse_time,
+        parse_date_time,
+        parse_range,
+    }
+    native ++> values { input_chord }
     native ++> inputs {
         ComponentScene,
         StateId,
         EditorId,
         NumberSpec,
+        widget_date_state,
+        widget_time_state,
         ComboData,
         TableData,
         TreeData,
@@ -83,8 +96,10 @@ graph import {
         input_combobox_open,
         input_combobox_query,
         input_date,
+        input_date_partial,
         input_date_text,
         input_date_time,
+        input_date_time_partial,
         input_date_time_text,
         input_grid,
         input_grid_editing,
@@ -113,12 +128,14 @@ graph import {
         input_table_sort_ascending,
         input_table_sort_column,
         input_time,
+        input_time_partial,
         input_time_text,
         input_tree,
         input_tree_is_expanded,
         input_tree_select,
         input_tree_selected,
         input_tree_set_expanded,
+        input_tree_unselect,
         scene_combobox,
         scene_date,
         scene_date_picker,

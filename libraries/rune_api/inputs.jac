@@ -132,6 +132,7 @@ def DateField(
     max: str = "",
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View;
 
 def time_state(me: WindowHooks, name: str, initial: str = "") -> StateId;
@@ -148,6 +149,7 @@ def TimeField(
     seconds: bool = False,
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View;
 
 def date_time_state(me: WindowHooks, name: str, initial: str = "") -> StateId;
@@ -164,6 +166,7 @@ def DateTimeField(
     seconds: bool = False,
     on_change: Callable[[], None] = nothing,
     disabled: bool = False,
+    on_commit: Callable[[], None] = nothing,
 ) -> View;
 
 def picker_state(
@@ -314,8 +317,139 @@ obj BoundNumber {
         on_change: Callable[[], None];
 }
 
+obj BoundField {
+    has state: StateId,
+        on_change: Callable[[], None];
+}
+
+obj BoundTemporal {
+    has state: StateId,
+        on_change: Callable[[], None],
+        on_commit: Callable[[], None];
+}
+
+obj BoundValue {
+    has state: StateId,
+        on_change: Callable[[str], None];
+}
+
+obj DraftSync {
+    has model_text: str;
+}
+
+obj DraftSlot {
+    has state: StateId;
+}
+
 def bound_text(me: WindowHooks, name: str, value: Binding[str]) -> BoundText;
 
 def bound_number(
     me: WindowHooks, name: str, value: Binding[float | None]
 ) -> BoundNumber;
+
+def:priv draft_writer(
+    me: WindowHooks,
+    key: str,
+    now: str,
+    model_text: Callable[[], str],
+    reload: Callable[[str], None],
+    write: Callable[[str], None],
+) -> Callable[[str], None];
+
+def:priv draft_slot(
+    me: WindowHooks, key: str, now: str, make: Callable[[str], StateId]
+) -> DraftSlot;
+
+def:priv temporal_field(
+    me: WindowHooks,
+    key: str,
+    state: StateId,
+    now: str,
+    model_text: Callable[[], str],
+    set_field: Callable[[StateId, str], bool],
+    field_text: Callable[[StateId], str],
+    is_partial: Callable[[StateId], bool],
+    write: Callable[[str], None],
+) -> BoundTemporal;
+
+def bound_password(me: WindowHooks, name: str, value: Binding[str]) -> BoundField;
+
+def bound_date(
+    me: WindowHooks, name: str, value: Binding[CalendarDate | None]
+) -> BoundTemporal;
+
+def bound_time(
+    me: WindowHooks, name: str, value: Binding[ClockTime | None]
+) -> BoundTemporal;
+
+def bound_date_time(
+    me: WindowHooks, name: str, value: Binding[CalendarDateTime | None]
+) -> BoundTemporal;
+
+def bound_pad(me: WindowHooks, name: str, value: Binding[str]) -> BoundField;
+
+def bound_picker(
+    me: WindowHooks, name: str, value: Binding[CalendarDate | None]
+) -> BoundField;
+
+def bound_range_picker(
+    me: WindowHooks, name: str, value: Binding[CalendarRange | None]
+) -> BoundField;
+
+def bound_shortcut(
+    me: WindowHooks, name: str, value: Binding[KeyChord | None]
+) -> BoundValue;
+
+def bound_color(me: WindowHooks, name: str, value: Binding[HexColor]) -> BoundValue;
+
+def bound_date_wheel(
+    me: WindowHooks, name: str, value: Binding[CalendarDate]
+) -> BoundValue;
+
+def bound_time_wheel(
+    me: WindowHooks, name: str, value: Binding[ClockTime]
+) -> BoundValue;
+
+def BoundCombobox(
+    state: StateId,
+    label: str,
+    options: list[ComboOption],
+    value: Binding[str],
+    id: str = "",
+    placeholder: str = "",
+    on_search: Callable[[str], None] = ignore_text,
+    disabled: bool = False,
+) -> View;
+
+def BoundTable(
+    state: StateId,
+    columns: list[TableColumn],
+    rows: list[TableRow],
+    value: Binding[str],
+    height: float = 0.0,
+    zebra: bool = False,
+    on_sort: Callable[[str, bool], None] = ignore_sort,
+    on_open: Callable[[str], None] = ignore_text,
+) -> View;
+
+def BoundTree(
+    state: StateId,
+    nodes: list[TreeNode],
+    value: Binding[str],
+    height: float = 0.0,
+    on_open: Callable[[str], None] = ignore_text,
+    on_toggle: Callable[[str, bool], None] = ignore_toggle,
+) -> View;
+
+def with_cell(
+    columns: list[GridColumn], rows: list[TableRow], row: str, column: str, text: str
+) -> list[TableRow];
+
+def BoundGrid(
+    state: StateId,
+    columns: list[GridColumn],
+    value: Binding[list[TableRow]],
+    height: float = 0.0,
+    on_sort: Callable[[str, int], None] = ignore_grid_sort,
+    on_select: Callable[[str, str], None] = ignore_cell,
+) -> View;
