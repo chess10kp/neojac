@@ -197,7 +197,7 @@ def builds_rune(d):
 
 def reads_stdjac(d):
     """Whether package or example `d` needs this checkout's stdjac."""
-    return d == NATIVE or NATIVE in places(d) or builds_rune(d)
+    return d in (NATIVE, "examples/reactive_service") or NATIVE in places(d) or builds_rune(d)
 
 
 def space_checks(d, declared, out, left):
