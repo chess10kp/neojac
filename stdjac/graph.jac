@@ -3,6 +3,7 @@ root, a call's changes kept or refused."""
 
 import json;
 import sys;
+import threading;
 import from jaclang.comptime { holds }
 import from common.contract { DataError, Host }
 import from store.contract { Changed, Row, Store, StoreConflict, Writing }
@@ -153,6 +154,20 @@ obj:pub Flight {
         within: bool = False;
 }
 
+obj:pub GraphFeed {
+    has signal: threading.Event = threading.Event(),
+        source: Source = Source(),
+        owner: int = threading.get_ident(),
+        closed: bool = False;
+
+    def read;
+    def deliver(timeout: float | None = 0.0) -> bool;
+    def close;
+    def:priv check_owner;
+}
+
+def:pub graph_feed -> GraphFeed;
+
 obj StoreGate {
     has turns: dyn Turns = Alone(),
         running: dict[int, int] = {},
@@ -161,8 +176,9 @@ obj StoreGate {
         epoch: int = 0,
         refused: list[str] = [],
         changed: bool = False,
+        signals: list[threading.Event] = [],
         observed: Callable[[], None] | None = None,
-        changes: Source | None = None;
+        changes: Broadcast | None = None;
 
     def refusal -> StoreConflict;
     def pass_gate(f: Flight);

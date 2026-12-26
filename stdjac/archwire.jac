@@ -47,7 +47,7 @@ graph import {
     edge Reply: reply --> abstractions;
     edge Reactive: reactive --> abstractions;
 
-    reactive ++> graph { Source }
+    reactive ++> graph { Broadcast, Source, writable_context }
 
     bound ++> app | auth | files | jobs | limits | mail | remote | schedule { bound }
     bound ++> llm { bound_as }

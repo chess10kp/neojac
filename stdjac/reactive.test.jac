@@ -312,3 +312,148 @@ test "a query recovers after its comparator raises" {
     assert seen == [2, 3];
     query.dispose();
 }
+
+test "a query may not write what is observed, and a refused write changes nothing" {
+    a = Cell(held=1);
+    target = Cell(held=1);
+    def writes -> int {
+        target.source.ensure_writable();
+        target.held = 2;
+        target.source.invalidate();
+        return a.get();
+    }
+    query = observe(writes);
+    for subscribed in [False, True] {
+        raised = False;
+        try {
+            if subscribed {
+                query.subscribe(lambda (value: int) {});
+            } else {
+                query.value();
+            }
+        } except RuntimeError {
+            raised = True;
+        }
+        assert raised and target.held == 1;
+    }
+    assert a.source.watchers == {};
+    target.put(3);
+    assert target.held == 3;
+}
+
+test "another context may neither write nor observe what one observes" {
+    a = Cell();
+    calls: list[int] = [];
+    observation = Observation(notify=lambda { calls.append(a.held); });
+    watch(observation, [a]);
+
+    other = ExecutionContext();
+    refused: list[str] = [];
+    def intrude {
+        try {
+            a.source.invalidate();
+        } except RuntimeError {
+            refused.append("write");
+        }
+        try {
+            watch(Observation(notify=lambda {}), [a]);
+        } except RuntimeError {
+            refused.append("read");
+        }
+    }
+    other.run(intrude);
+    assert refused == ["write", "read"] and calls == [];
+
+    a.put(1);
+    assert calls == [1];
+    observation.dispose();
+    other.run(lambda { a.put(2); });
+    assert a.held == 2;
+}
+
+test "an update held in one context delays no other" {
+    calls: list[int] = [];
+    other = ExecutionContext();
+    def elsewhere {
+        b = Cell();
+        watch(Observation(notify=lambda { calls.append(b.held); }), [b]);
+        b.put(1);
+    }
+    begin_update();
+    try {
+        other.run(elsewhere);
+        assert calls == [1];
+    } finally {
+        end_update();
+    }
+    raised = False;
+    try {
+        end_update();
+    } except RuntimeError {
+        raised = True;
+    }
+    assert raised;
+}
+
+test "each context is told of a broadcast it observes" {
+    shared = Broadcast();
+    told: list[str] = [];
+    def listen(name: str) {
+        observation = Observation(notify=lambda { told.append(name); });
+        observation.begin();
+        shared.read();
+        observation.end();
+        observation.commit();
+    }
+    other = ExecutionContext();
+    listen("here");
+    other.run(lambda { listen("there"); });
+    shared.invalidate();
+    assert sorted(told) == ["here", "there"];
+}
+
+test "a query disposed while it computes keeps no source" {
+    a = Cell();
+    held: list[Query[int]] = [];
+    armed: list[bool] = [False];
+    def compute -> int {
+        value = a.get();
+        if armed[0] {
+            held[0].dispose();
+        }
+        return value;
+    }
+    query = observe(compute);
+    held.append(query);
+    seen: list[int] = [];
+    query.subscribe(lambda (value: int) { seen.append(value); });
+    armed[0] = True;
+    a.put(1);
+    assert seen == [] and a.source.watchers == {};
+}
+
+test "queries that come to read each other raise instead of recursing" {
+    flip = Cell();
+    a = Cell(held=1);
+    held: list[Query[int]] = [];
+    first = observe(
+        lambda -> int { return a.get() if flip.get() == 0 else held[1].value() + 1; }
+    );
+    second = observe(
+        lambda -> int { return held[0].value() + (flip.get() if flip.held > 0 else 0); }
+    );
+    held.append(first);
+    held.append(second);
+    first.subscribe(lambda (value: int) {});
+    second.subscribe(lambda (value: int) {});
+
+    message = "";
+    try {
+        flip.put(1);
+    } except RuntimeError as e {
+        message = str(e);
+    }
+    assert "depends on itself" in message or "keeps invalidating" in message;
+    first.dispose();
+    second.dispose();
+}

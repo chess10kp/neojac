@@ -186,6 +186,42 @@ impl grant(n: Node, level: AccessLevel = AccessLevel.READ) {
     _grants[jid(n)] = level.value;
 }
 
+impl graph_feed -> GraphFeed {
+    feed = GraphFeed();
+    in_turn(lambda { _gate.signals.append(feed.signal); });
+    return feed;
+}
+
+impl GraphFeed.check_owner {
+    if self.owner != threading.get_ident() or self.closed {
+        raise RuntimeError("graph feed is closed or belongs to another thread");
+    }
+}
+
+impl GraphFeed.read {
+    self.check_owner();
+    self.source.read();
+}
+
+impl GraphFeed.deliver(timeout: float | None = 0.0) -> bool {
+    self.check_owner();
+    self.source.ensure_writable();
+    if not self.signal.wait(timeout) {
+        return False;
+    }
+    self.signal.clear();
+    self.source.invalidate();
+    return True;
+}
+
+impl GraphFeed.close {
+    if not self.closed {
+        self.check_owner();
+        in_turn(lambda { _gate.signals.remove(self.signal); });
+        self.closed = True;
+    }
+}
+
 impl observe_graph {
     if not isinstance(_gate.turns, Alone) {
         raise RuntimeError(
@@ -194,7 +230,7 @@ impl observe_graph {
     }
     source = _gate.changes;
     if source is None {
-        made = Source(on_error=observer_failed);
+        made = Broadcast(on_error=observer_failed);
         _gate.changes = made;
         _gate.observed = lambda { made.invalidate(); };
         source = made;
@@ -458,6 +494,7 @@ impl find_kept(name: str) -> any {
 }
 
 impl remove(n: Node) {
+    writable_context();
     for e in [edge n -->] + [edge n <--] {
         _removed[jid(e)] = True;
     }
@@ -560,6 +597,7 @@ impl find_root(user: str) {
     }
     s = _store;
     if s is None {
+        writable_context();
         mine = Root();
         _roots[jid(mine)] = mine;
         _user_roots[user] = mine;
@@ -572,6 +610,7 @@ impl find_root(user: str) {
         _user_roots[user] = kept as Root;
         return;
     }
+    writable_context();
     r = Root();
     rid = jid(r);
     (_store_here, codec) = keeper();
@@ -652,6 +691,9 @@ impl in_turn(work: Callable[[], None]) {
                 } finally {
                     if _gate.changed {
                         _gate.changed = False;
+                        for signal in _gate.signals {
+                            signal.set();
+                        }
                         observed = _gate.observed;
                         if observed is not None {
                             told.append(observed);
@@ -859,6 +901,7 @@ impl stream_failed(f: Flight) {
 }
 
 impl commit {
+    writable_context();
     if _store is None or _codec is None {
         return;
     }
@@ -1037,6 +1080,7 @@ impl root_ids -> dict[str, bool] {
 }
 
 impl write_changes {
+    writable_context();
     (s, c) = keeper();
     w = Writing();
     roots = root_ids();
