@@ -457,3 +457,97 @@ test "queries that come to read each other raise instead of recursing" {
     first.dispose();
     second.dispose();
 }
+
+test "a broadcast forgets idle contexts and keeps one that is still collecting" {
+    shared = Broadcast();
+    other = ExecutionContext();
+    def glance {
+        observation = Observation(notify=lambda {});
+        observation.begin();
+        shared.read();
+        observation.abort();
+    }
+    first = Observation(notify=lambda {});
+    first.begin();
+    shared.read();
+    other.run(glance);
+    assert len(shared.sources) == 2;
+    first.end();
+    first.commit();
+
+    ExecutionContext().run(glance);
+    assert len(shared.sources) == 2, "the watched source stays, the idle one goes";
+    first.dispose();
+}
+
+test "a client disposed by an earlier one is not told of the change under delivery" {
+    a = Cell();
+    heard: list[int] = [];
+    held: list[Subscription[int]] = [];
+    query = observe(lambda -> int { return a.get(); });
+    query.subscribe(lambda (value: int) { held[0].dispose(); });
+    held.append(query.subscribe(lambda (value: int) { heard.append(value); }));
+
+    a.put(1);
+    assert heard == [] and not held[0].active;
+    query.dispose();
+}
+
+test "another context may not dispose a subscription, which stays active" {
+    a = Cell();
+    heard: list[int] = [];
+    query = observe(lambda -> int { return a.get(); });
+    subscription = query.subscribe(lambda (value: int) { heard.append(value); });
+
+    refused = False;
+    try {
+        ExecutionContext().run(lambda { subscription.dispose(); });
+    } except RuntimeError {
+        refused = True;
+    }
+    assert refused and subscription.active;
+    a.put(1);
+    assert heard == [1];
+    query.dispose();
+}
+
+test "stock updates observe aliases and inlined reads across nested failures" {
+    items = [1];
+    names = {"a": 1};
+    flags = {1};
+    alias = items;
+    values = names;
+    selected = flags;
+    seen: list[int] = [];
+    calls: list[int] = [];
+    query = observe(
+        lambda -> int {
+            calls.append(1);
+            return len(read_collection(items))
+                + read_collection(names)["a"]
+                + len(read_collection(flags));
+        },
+    );
+    query.subscribe(lambda (n: int) { seen.append(n); });
+    try {
+        update(
+            lambda {
+                alias.append(2);
+                update(lambda { values["a"] = 4; });
+                assert seen == [];
+                selected.add(2);
+                raise ValueError("stop");
+            },
+        );
+    } except ValueError {
+        assert seen == [8];
+    }
+    update(lambda { values["a"] = 4; });
+    assert len(calls) == 2;
+    update(lambda { alias.pop(); });
+    update(lambda { selected.remove(1); });
+    update(lambda { values["a"] = 5; });
+    assert seen == [8, 7, 6, 7];
+    query.dispose();
+    assert len(current_context().collections) == 0;
+}

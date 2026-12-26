@@ -7,12 +7,6 @@ impl seeded -> Inbox {
     return box;
 }
 
-impl receive {
-    arrivals[0] += 1;
-    names = channels(inbox);
-    deliver(names[arrivals[0] % len(names)], "bot", f"post {arrivals[0]}");
-}
-
 impl Entry(post: Post) -> View {
     return <Column style={entry_style}>
         <Text content={post.author} style={author} />
@@ -50,7 +44,7 @@ impl App -> View {
         return <Row style={stretch}>
             <Sidebar
                 title="Inbox"
-                footer={<Button text="Receive" id="receive" on_press={receive} />}
+                footer={<Button text="Receive" id="receive" on_press={lambda { receive_next(inbox); }} />}
             >{items}</Sidebar>
             <Column style={pane} scroll={True}>{rows}</Column>
         </Row>;

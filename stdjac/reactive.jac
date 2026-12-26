@@ -4,6 +4,12 @@ Observed code says `Source.read()` where it reads a piece of state and
 `Source.invalidate()` where it writes it. Outside an observation a read records
 nothing.
 
+On stock runtimes, read a list, dict or set with `read_collection(items)` and
+run commands and mutating walkers inside `update(fn)`. The outermost update
+compares shallow snapshots of observed collections, even on exceptional exit.
+This catches structural writes through aliases, including for `len` queries.
+It does not intercept writes outside an update or changes inside the elements.
+
 Scheduling state belongs to an `ExecutionContext`: the current one of the running
 thread, or the one whose `run` is on the stack. What a context observes is its own:
 another may not write or observe it until the observations of it are disposed, and
@@ -19,6 +25,8 @@ obj:pub ExecutionContext {
     has collecting: list[Observation] = [],
         queue: list[Observation] = [],
         depth: int = 0,
+        updates: int = 0,
+        collections: dict[int, CollectionRead] = {},
         flushing: bool = False,
         computing: int = 0,
         reading: bool = False,
@@ -43,9 +51,19 @@ obj:pub Source {
 
     def read;
 
+    def owned_by(context: ExecutionContext) -> bool;
+
+    def in_use -> bool;
+
     def ensure_writable;
 
     def invalidate;
+}
+
+obj CollectionRead {
+    has items: any,
+        previous: any,
+        source: Source;
 }
 
 obj:pub Broadcast {
@@ -90,9 +108,9 @@ obj:pub Binding[T] {
         put: Callable[[T], None];
 }
 
-obj:pub Subscription {
-    has query: any,
-        on_change: Callable[[any], None],
+obj:pub Subscription[T] {
+    has query: Query[T],
+        on_change: Callable[[T], None],
         active: bool = True;
 
     def dispose;
@@ -108,7 +126,7 @@ obj:pub Query[T] {
         delivered: list[T] = [],
         delivery: Observation | None = None,
         checked: int = -1,
-        subscribers: list[Subscription] = [],
+        subscribers: list[Subscription[T]] = [],
         stale: bool = True,
         scheduled: bool = False,
         evaluating: bool = False,
@@ -118,7 +136,9 @@ obj:pub Query[T] {
     def value -> T;
     def:priv cached(context: ExecutionContext) -> T;
 
-    def subscribe(on_change: Callable[[T], None]) -> Subscription;
+    def subscribe(on_change: Callable[[T], None]) -> Subscription[T];
+
+    def unsubscribe(subscription: Subscription[T]);
 
     def dispose;
 
@@ -131,10 +151,13 @@ obj:pub Query[T] {
     def:priv equals(left: T, right: T) -> bool;
     def:priv evaluate;
     def:priv publish;
-    def:priv unsubscribe(subscription: Subscription);
 }
 
 def:pub batch(fn: Callable[[], None]);
+
+def:pub update(fn: Callable[[], None]);
+
+def:pub read_collection[T](items: T) -> T;
 
 def:pub observe[T](
     compute: Callable[[], T],

@@ -50,7 +50,7 @@ impl TaskService.unfinished -> int {
     return count;
 }
 
-impl TaskService.subscribe(on_change: Callable[[int], None]) -> Subscription {
+impl TaskService.subscribe(on_change: Callable[[int], None]) -> Subscription[int] {
     return self.remaining.subscribe(on_change);
 }
 

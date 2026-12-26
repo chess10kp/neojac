@@ -16,6 +16,7 @@ graph import {
         channel_named,
         posts,
         deliver,
+        receive_next,
         unseen_in,
         mark_seen,
         mark_deps,

@@ -1,5 +1,32 @@
+impl Inbox.arrivals.getter {
+    self.counting.read();
+    return self.received;
+}
+
+impl Inbox.arrivals.setter(value: int) {
+    if value != self.received {
+        self.counting.ensure_writable();
+        self.received = value;
+        self.counting.invalidate();
+    }
+}
+
+impl Post.seen.getter {
+    self.marking.read();
+    return self.opened;
+}
+
+impl Post.seen.setter(value: bool) {
+    if value != self.opened {
+        self.marking.ensure_writable();
+        self.opened = value;
+        self.marking.invalidate();
+    }
+}
+
 impl open_inbox(names: list[str]) -> Inbox {
     box = Inbox();
+    box.counting.ensure_writable();
     root ++> box;
     for name in names {
         box +>:Lists:+> Channel(name=name);
@@ -26,7 +53,18 @@ impl posts(channel: Channel) -> list[Post] {
 }
 
 impl deliver(channel: Channel, author: str, body: str) {
-    batch(lambda { channel spawn Deliver(author=author, body=body); });
+    update(lambda { channel spawn Deliver(author=author, body=body); });
+}
+
+impl receive_next(box: Inbox) {
+    update(
+        lambda {
+            number = box.arrivals + 1;
+            box.arrivals = number;
+            into = channels(box);
+            deliver(into[number % len(into)], "bot", f"post {number}");
+        },
+    );
 }
 
 impl unseen_in(channel: Channel) -> int {
@@ -36,7 +74,7 @@ impl unseen_in(channel: Channel) -> int {
 
 impl mark_seen(channel: Channel) -> int {
     walk = MarkSeen();
-    batch(lambda { channel spawn walk; });
+    update(lambda { channel spawn walk; });
     return walk.changed;
 }
 
@@ -49,6 +87,7 @@ impl mark_deps(channel: Channel, log: list[Post]) -> list[any] {
 }
 
 impl Deliver.add with Channel entry {
+    here.holding.ensure_writable();
     here +>:Holds:+> Post(author=self.author, body=self.body);
     here.holding.invalidate();
 }
@@ -59,7 +98,6 @@ impl Unseen.at_channel with Channel entry {
 }
 
 impl Unseen.at_post with Post entry {
-    here.marking.read();
     if not here.seen {
         self.count += 1;
     }
@@ -73,10 +111,11 @@ impl MarkSeen.at_post with Post entry {
     if not here.seen {
         here.seen = True;
         self.changed += 1;
-        here.marking.invalidate();
     }
 }
 
-impl watch_unseen(channel: Channel, on_change: Callable[[int], None]) -> Subscription {
+impl watch_unseen(
+    channel: Channel, on_change: Callable[[int], None]
+) -> Subscription[int] {
     return observe(lambda -> int { return unseen_in(channel); }).subscribe(on_change);
 }

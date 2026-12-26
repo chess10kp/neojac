@@ -83,3 +83,78 @@ test "replacing a post with an equal one changes the mark effect's dependencies"
     assert len(after) == len(before);
     assert after != before;
 }
+
+def refused(change: Callable[[], None]) -> bool {
+    query = observe(
+        lambda -> int {
+            change();
+            return 0;
+        },
+    );
+    try {
+        query.value();
+    } except RuntimeError {
+        return True;
+    }
+    return False;
+}
+
+test "a query may not deliver or mark seen, and leaves the model as it was" {
+    box = open_inbox(["a"]);
+    a = channel_named(box, "a");
+    deliver(a, "ada", "one");
+    heard: list[int] = [];
+    watch = watch_unseen(a, lambda (count: int) { heard.append(count); });
+    post = posts(a)[0];
+
+    assert refused(lambda { deliver(a, "eve", "no"); });
+    assert refused(lambda { mark_seen(a); });
+    assert refused(lambda { post.seen = True; });
+    assert refused(lambda { receive_next(box); });
+
+    assert [p.body for p in posts(a)] == ["one"];
+    assert not post.seen;
+    assert box.arrivals == 0;
+    assert heard == [];
+    assert mark_seen(a) == 1;
+    assert heard == [0];
+    watch.dispose();
+}
+
+test "a write through any reference to a post notifies, and only when it changes" {
+    box = open_inbox(["a"]);
+    a = channel_named(box, "a");
+    deliver(a, "ada", "one");
+    heard: list[int] = [];
+    watch = watch_unseen(a, lambda (count: int) { heard.append(count); });
+    alias = posts(a)[0];
+
+    alias.seen = True;
+    assert posts(a)[0].seen;
+    assert heard == [0];
+    alias.seen = True;
+    assert heard == [0];
+    alias.seen = False;
+    assert heard == [0, 1];
+    watch.dispose();
+}
+
+test "nested updates notify once, after the outermost one" {
+    box = open_inbox(["a"]);
+    a = channel_named(box, "a");
+    heard: list[int] = [];
+    watch = watch_unseen(a, lambda (count: int) { heard.append(count); });
+
+    update(
+        lambda {
+            receive_next(box);
+            update(lambda { deliver(a, "ada", "two"); });
+            assert heard == [];
+        },
+    );
+
+    assert box.arrivals == 1;
+    assert [p.body for p in posts(a)] == ["post 1", "two"];
+    assert heard == [2];
+    watch.dispose();
+}

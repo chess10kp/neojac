@@ -41,7 +41,7 @@ obj TaskService {
 
     def unfinished -> int;
 
-    def subscribe(on_change: Callable[[int], None]) -> Subscription;
+    def subscribe(on_change: Callable[[int], None]) -> Subscription[int];
 
     def close;
 }

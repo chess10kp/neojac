@@ -15,7 +15,6 @@ import from rune_api.ui {
 }
 
 glob inbox: Inbox = seeded(),
-     arrivals: list[int] = [0],
      stretch = Style(grow=1.0),
      pane = Style(grow=1.0, padding=12.0, gap=6.0),
      title = Style(size=15.0, weight=700.0, padding=8.0),
@@ -24,13 +23,11 @@ glob inbox: Inbox = seeded(),
 
 def seeded -> Inbox;
 
-def receive;
-
 def Entry(post: Post) -> View;
 
 def App -> View;
 
-with entry {
+with entry:__main__ {
     run_app(
         lambda -> View { return <App />; }, title="Inbox", width=720.0, height=420.0
     );

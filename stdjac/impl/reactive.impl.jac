@@ -162,6 +162,59 @@ impl batch(fn: Callable[[], None]) {
     }
 }
 
+impl update(fn: Callable[[], None]) {
+    context = writable_context();
+    context.updates += 1;
+    begin_update();
+    try {
+        fn();
+    } finally {
+        context.updates -= 1;
+        try {
+            if context.updates == 0 {
+                for read in context.collections.values() {
+                    if read.previous != read.items {
+                        read.previous = snapshot(read.items);
+                        read.source.invalidate();
+                    }
+                }
+            }
+        } finally {
+            end_update();
+        }
+    }
+}
+
+impl read_collection[T](items: T) -> T {
+    context = current_context();
+    if len(context.collecting) == 0 {
+        return items;
+    }
+    reading = context.reading;
+    context.reading = False;
+    try {
+        key = id(items);
+        if key not in context.collections {
+            if not (
+                isinstance(items, list)
+                or isinstance(items, dict)
+                or isinstance(items, set)
+            ) {
+                raise TypeError("read_collection expects a list, dict or set");
+            }
+            context.collections[key] = CollectionRead(
+                items=items,
+                previous=snapshot(items),
+                source=Source(idle=lambda { context.collections.pop(key, None); }),
+            );
+        }
+        context.collections[key].source.read();
+        return items;
+    } finally {
+        context.reading = reading;
+    }
+}
+
 impl Source.read {
     context = current_context();
     if len(context.collecting) == 0 {
@@ -176,10 +229,19 @@ impl Source.read {
     }
 }
 
+impl Source.owned_by(context: ExecutionContext) -> bool {
+    return self.owner is context;
+}
+
+impl Source.in_use -> bool {
+    return len(self.watchers) > 0
+        or (self.owner is not None and len(self.owner.collecting) > 0);
+}
+
 impl record_read(source: Source, context: ExecutionContext) {
     observation = context.collecting[-1];
-    if source.owner is not context or source.key == 0 {
-        if source.owner is not context and len(source.watchers) > 0 {
+    if not source.owned_by(context) or source.key == 0 {
+        if not source.owned_by(context) and len(source.watchers) > 0 {
             raise RuntimeError(FOREIGN);
         }
         source.owner = context;
@@ -201,7 +263,7 @@ impl writable_context -> ExecutionContext {
 
 impl Source.ensure_writable {
     context = writable_context();
-    if len(self.watchers) > 0 and self.owner is not context {
+    if len(self.watchers) > 0 and not self.owned_by(context) {
         raise RuntimeError(FOREIGN);
     }
 }
@@ -217,17 +279,12 @@ impl Broadcast.read {
         return;
     }
     for source in self.sources {
-        if source.owner is context {
+        if source.owned_by(context) {
             source.read();
             return;
         }
     }
-    self.sources = [
-        each
-        for each in self.sources
-        if len(each.watchers) > 0
-            or len((each.owner as ExecutionContext).collecting) > 0
-    ];
+    self.sources = [each for each in self.sources if each.in_use()];
     made = Source(owner=context, on_error=self.on_error);
     self.sources.append(made);
     made.read();
@@ -449,12 +506,12 @@ impl Query.cached(context: ExecutionContext) -> T {
     return self.kept[0];
 }
 
-impl Query.subscribe(on_change: Callable[[T], None]) -> Subscription {
+impl Query.subscribe(on_change: Callable[[T], None]) -> Subscription[T] {
     if self.disposed {
         raise RuntimeError("reactive: subscribe() on a disposed query");
     }
     self.ensure_home();
-    subscription = Subscription(query=self, on_change=on_change);
+    subscription = Subscription[T](query=self, on_change=on_change);
     done = False;
     try {
         batch(
@@ -645,7 +702,15 @@ impl Query.publish {
     }
 }
 
-impl Query.unsubscribe(subscription: Subscription) {
+impl Query.unsubscribe(subscription: Subscription[T]) {
+    if subscription.query is not self {
+        raise ValueError("reactive: subscription belongs to another query");
+    }
+    if not subscription.active {
+        return;
+    }
+    self.ensure_home();
+    subscription.active = False;
     self.subscribers = [each for each in self.subscribers if each is not subscription];
     if len(self.subscribers) == 0 {
         if self.observation is not None {
@@ -672,9 +737,5 @@ impl Query.dispose {
 }
 
 impl Subscription.dispose {
-    if self.active {
-        self.query.ensure_home();
-        self.active = False;
-        self.query.unsubscribe(self);
-    }
+    self.query.unsubscribe(self);
 }

@@ -59,7 +59,7 @@ test "the last client to leave releases the dependencies, and a later one starts
 test "a client that leaves from its own callback hears nothing more" {
     service = open_service();
     heard: list[int] = [];
-    held: list[Subscription] = [];
+    held: list[Subscription[int]] = [];
     held.append(
         service.subscribe(
             lambda (count: int) {
