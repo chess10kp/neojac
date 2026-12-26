@@ -68,7 +68,7 @@ if (android.sdk) {
     );
 }
 
-// What this read, for a build with none of it changed to run nothing (compiler/app): the
+// What this read, for a build with none of it changed to run nothing (neojac/app): the
 // space's modules as neojac wrote them, with any that appear, the packages its npm tree
 // pins, and of the environment what Expo hands the modules as constants.
 const files = [];

@@ -1,5 +1,9 @@
 impl static_file(
-    top: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []
+    top: str,
+    path: str,
+    headers: dict[str, str] = {},
+    routes: list[str] = [],
+    asked: dict[str, str] = {},
 ) -> Response {
     if top == "" {
         raise ValueError("static_file needs the directory it serves");
@@ -15,7 +19,7 @@ impl static_file(
         under = False;
     }
     if not under {
-        return page_answer("", None, None, path, headers, []);
+        return page_answer("", None, None, path, headers, [], asked);
     }
     rel: str = os.path.relpath(full, served);
     found: bytes | None = None;
@@ -30,18 +34,39 @@ impl static_file(
         }
     }
     return page_answer(
-        rel.replace(os.sep, "/"), found, document, path, headers, routes
+        rel.replace(os.sep, "/"), found, document, path, headers, routes, asked
     );
 }
 
+impl carried(name: str) -> bytes | None {
+    told = os.environ.get(DEV_FILES, "");
+    if told != "" {
+        try {
+            with open(told) as f {
+                sources: dict[str, any] = json.load(f);
+            }
+            if name in sources {
+                with open(str(sources[name]), "rb") as source {
+                    return source.read();
+                }
+            }
+        } except OSError {}
+    }
+    return __app_page(name);
+}
+
 impl carried_file(
-    space: str, path: str, headers: dict[str, str] = {}, routes: list[str] = []
+    space: str,
+    path: str,
+    headers: dict[str, str] = {},
+    routes: list[str] = [],
+    asked: dict[str, str] = {},
 ) -> Response {
     kept: list[str] = [];
     for part in urllib.parse.unquote(path).split("/") {
         if part == ".." {
             if len(kept) == 0 {
-                return page_answer("", None, None, path, headers, []);
+                return page_answer("", None, None, path, headers, [], asked);
             }
             kept.pop();
         } elif part != "" and part != "." {
@@ -49,18 +74,28 @@ impl carried_file(
         }
     }
     rel = "/".join(kept) if len(kept) > 0 else ".";
-    found: bytes | None = __app_page(space + "/" + rel) if rel != "." else None;
-    document: bytes | None = __app_page(space + "/index.html")
-        if found is None
-        else None;
-    return page_answer(rel, found, document, path, headers, routes);
+    found: bytes | None = carried(space + "/" + rel) if rel != "." else None;
+    document: bytes | None = carried(space + "/index.html") if found is None else None;
+    return page_answer(rel, found, document, path, headers, routes, asked);
+}
+
+impl page_file(space: str, path: str = "/", asked: dict[str, str] = {}) -> Response {
+    if carried(space + "/index.html") is None {
+        raise ValueError(f"this program carries no page of a space '{space}'");
+    }
+    for g in plan().pages {
+        if g.space == space {
+            return carried_file(space, path, dict(g.headers), g.routes, asked);
+        }
+    }
+    return carried_file(space, path, {}, [], asked);
 }
 
 impl write_pages(space: str, into: str) -> list[str] {
     held = space + "/";
     written: list[str] = [];
     for name in __app_page_names() {
-        found: bytes | None = __app_page(name) if name.startswith(held) else None;
+        found: bytes | None = carried(name) if name.startswith(held) else None;
         if found is None {
             continue;
         }
@@ -86,6 +121,7 @@ impl page_answer(
     path: str,
     headers: dict[str, str],
     routes: list[str],
+    asked: dict[str, str],
 ) -> Response {
     sent: dict[str, str] = {"X-Content-Type-Options": "nosniff"};
     cached = "";
@@ -124,12 +160,58 @@ impl page_answer(
     } elif ext == ".html" {
         sent["Cache-Control"] = "no-cache";
     }
-    return Response(
-        status=status,
-        ctype=CONTENT_TYPES.get(ext, "application/octet-stream"),
-        body=data,
-        headers=sent,
-    );
+    ctype = CONTENT_TYPES.get(ext, "application/octet-stream");
+    tag = hashlib.sha256(data).hexdigest()[:32];
+    sent["ETag"] = 'W/"' + tag + '"';
+    varies = ext in SQUEEZED and len(data) >= SQUEEZED_FROM;
+    if varies {
+        sent["Vary"] = "Accept-Encoding";
+    }
+    if status == 200 and held_already(tag, asked) {
+        return Response(status=304, ctype=ctype, headers=sent);
+    }
+    if varies and takes_gzip(asked) {
+        data = squeezed(tag, data);
+        sent["Content-Encoding"] = "gzip";
+    }
+    return Response(status=status, ctype=ctype, body=data, headers=sent);
+}
+
+impl held_already(tag: str, asked: dict[str, str]) -> bool {
+    held = [x.strip() for x in asked.get("if-none-match", "").split(",")];
+    return "*" in held or f'"{tag}"' in [x.removeprefix("W/") for x in held];
+}
+
+impl takes_gzip(asked: dict[str, str]) -> bool {
+    for said in asked.get("accept-encoding", "").lower().split(",") {
+        (coding, _, weight) = said.partition(";");
+        if coding.strip() == "gzip" {
+            q = weight.replace(" ", "");
+            return not (q.startswith("q=0") and q[3:].strip(".0") == "");
+        }
+    }
+    return False;
+}
+
+impl squeezed(tag: str, data: bytes) -> bytes {
+    with _squeezing {
+        held = _squeezed.get(tag, b"");
+    }
+    if len(held) > 0 {
+        return held;
+    }
+    made = gzip.compress(data, 6, mtime=0.0);
+    with _squeezing {
+        _squeezed[tag] = made;
+        size = sum([len(x) for x in _squeezed.values()]);
+        for oldest in list(_squeezed.keys()) {
+            if size <= SQUEEZED_KEPT {
+                break;
+            }
+            size -= len(_squeezed.pop(oldest));
+        }
+    }
+    return made;
 }
 
 impl routed(path: str, routes: list[str]) -> bool {

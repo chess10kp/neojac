@@ -6,22 +6,19 @@ import json;
 import time;
 import urllib.request;
 import from urllib.error { HTTPError }
-import from common.contract { Host, Secret }
-import from llm.contract {
+import from common.contract {
     ByError,
     ByEvent,
     ByEventKind,
     ByUsage,
     Effort,
-    Message,
-    Model,
-    ModelReply,
-    ModelRequest,
+    Host,
     Part,
     PartKind,
     Reads,
-    Stop,
+    Secret,
 }
+import from llm.contract { Message, Model, ModelReply, ModelRequest, Stop }
 
 glob FALLBACK_BETA: str = "server-side-fallback-2026-07-01";
 def api_message(m: Message) -> dict[str, any];

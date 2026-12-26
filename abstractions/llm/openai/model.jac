@@ -6,22 +6,19 @@ import json;
 import time;
 import urllib.request;
 import from urllib.error { HTTPError }
-import from common.contract { Host, Secret }
-import from llm.contract {
+import from common.contract {
     ByError,
     ByEvent,
     ByEventKind,
     ByUsage,
     Effort,
-    Message,
-    Model,
-    ModelReply,
-    ModelRequest,
+    Host,
     Part,
     PartKind,
     Reads,
-    Stop,
+    Secret,
 }
+import from llm.contract { Message, Model, ModelReply, ModelRequest, Stop }
 
 def api_messages(m: Message, pdf_part: str) -> list[dict[str, any]];
 def reply_message(m: dict[str, any]) -> Message;

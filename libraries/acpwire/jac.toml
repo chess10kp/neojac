@@ -1,0 +1,6 @@
+# acpwire: one coding agent's process, spoken to over the Agent Client
+# Protocol. A library: the `agent` plugin that starts an agent declares it in
+# its own [packages], and neojac's desktop sessions use it.
+[project]
+name = "acpwire"
+kind = "library"

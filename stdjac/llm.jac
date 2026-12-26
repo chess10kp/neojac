@@ -2,39 +2,33 @@
 calls, with its usage reported."""
 
 import json;
+import threading;
 import time;
-import from llm.contract {
+import from common.contract {
     ByEnd,
     ByError,
     ByEvent,
     ByEventKind,
     ByUsage,
     Effort,
-    Message,
-    Model,
-    ModelReply,
-    ModelRequest,
-    ModelTool,
     Part,
     PartKind,
-    Reads,
-    Stop,
+    Running,
 }
+import from llm.contract { Message, Model, ModelReply, ModelRequest, Stop }
 
 enum IterationAction {
     CONTINUE = "continue",
     ABORT_WITH_SUMMARY = "abort",
 }
 
-glob _models: dict[str, dyn Model] = {};
+glob _models: dict[str, dyn Model] = {},
+     _models_lock: threading.RLock = threading.RLock();
 
 obj IterationContext {
     has iteration: int = 0,
         usage: ByUsage = ByUsage();
 }
-
-glob _usage_hooks: list[Callable[[ByUsage], None]] = [];
-def on_usage(f: Callable[[ByUsage], None]);
 
 obj LLM(By, ByStreams, ByChooser) {
     has max_tokens: int = 4000,
@@ -47,14 +41,18 @@ obj LLM(By, ByStreams, ByChooser) {
         conversation: list[Message] | None = None,
         select: any = 1,
         intent: str = "",
-        model: str = "";
+        model: str = "",
+        key: str = "";
 
     def invoke(call: ByCall) -> any;
     def stream(call: ByCall) -> Iterator[ByEvent];
     def choose(choice: ByChoice) -> list[int];
     def answer(call: ByCall, live: bool) -> Iterator[ByEvent];
+    def rounds(call: ByCall, live: bool, running: Running) -> Iterator[ByEvent];
     def run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Part, Shown
         | None]];
+    def saw(event: ByEvent);
+    def check(result: any);
 }
 
 def llm(
@@ -71,10 +69,6 @@ def llm(
     model: str = "",
 ) -> LLM;
 def model_of(asker: LLM) -> dyn Model;
-def kind_most(kinds: dict[str, int], ctype: str) -> int;
-def shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part];
 def kept_message(m: Message) -> Message;
 def opens_turn(m: Message) -> bool;
 def latest_turns(history: list[Message], most: int) -> list[Message];
-def tool_args(raw: str) -> any;
-def run_tool(tool: &ByTool, call_id: str, raw: str) -> tuple[Part, Shown | None];

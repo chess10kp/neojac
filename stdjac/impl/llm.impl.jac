@@ -1,15 +1,13 @@
 impl model_of(asker: LLM) -> dyn Model {
     (table, made) = bound_as("llm", asker);
-    if table not in _models {
-        m: dyn Model = made;
-        m.open(host());
-        _models[table] = m;
+    with _models_lock {
+        if table not in _models {
+            m: dyn Model = made;
+            m.open(host());
+            _models[table] = m;
+        }
+        return _models[table];
     }
-    return _models[table];
-}
-
-impl on_usage(f: Callable[[ByUsage], None]) {
-    _usage_hooks.append(f);
 }
 
 impl llm(
@@ -40,67 +38,6 @@ impl llm(
     );
 }
 
-impl kind_most(kinds: dict[str, int], ctype: str) -> int {
-    for said in [ctype, ctype.split("/")[0] + "/*", "*/*"] {
-        if said in kinds {
-            return kinds[said];
-        }
-    }
-    return -1;
-}
-
-impl shown_files(call: ByCall, reads: Reads, names: list[str]) -> list[Part] {
-    parts: list[Part] = [];
-    if len(names) == 0 {
-        return parts;
-    }
-    if len(reads.kinds) == 0 {
-        raise ByError(
-            f"{call.name}: it shows the model {len(call.files)} "
-            f"{'file' if len(call.files) == 1 else 'files'}, and the model's plugin "
-            f"reads none",
-        );
-    }
-    if reads.files > 0 and len(call.files) > reads.files {
-        raise ByError(
-            f"{call.name}: it shows the model {len(call.files)} files, and the model "
-            f"reads {reads.files} at most in one request",
-        );
-    }
-    total = 0;
-    for (name, held) in call.files.items() {
-        f: File = held;
-        most = kind_most(reads.kinds, f.ctype);
-        if most < 0 {
-            raise ByError(
-                f"{call.name}: {name} is {f.ctype}, which the model does not read: it "
-                f"reads {', '.join(sorted(reads.kinds.keys()))}",
-            );
-        }
-        if f.size > most {
-            raise ByError(
-                f"{call.name}: {name} is {f.size} bytes of {f.ctype}, and the model "
-                f"reads {most} at most",
-            );
-        }
-        total += f.size;
-        if reads.most > 0 and total > reads.most {
-            raise ByError(
-                f"{call.name}: its files are more than the {reads.most} bytes the "
-                f"model reads in one request",
-            );
-        }
-    }
-    for name in names {
-        f: File = call.files[name];
-        parts.append(Part(kind=PartKind.TEXT, text=name + ":"));
-        parts.append(
-            Part(kind=PartKind.MEDIA, name=name, data=f.read(), ctype=f.ctype)
-        );
-    }
-    return parts;
-}
-
 impl kept_message(m: Message) -> Message {
     return Message(role=m.role, parts=[p for p in m.parts if p.kind != PartKind.KEPT]);
 }
@@ -108,17 +45,6 @@ impl kept_message(m: Message) -> Message {
 impl opens_turn(m: Message) -> bool {
     return m.role == "user"
         and not any([p.kind == PartKind.TOOL_RESULT for p in m.parts]);
-}
-
-impl tool_args(raw: str) -> any {
-    if raw == "" {
-        return {};
-    }
-    try {
-        return json.loads(raw);
-    } except json.JSONDecodeError {
-        return None;
-    }
 }
 
 impl latest_turns(history: list[Message], most: int) -> list[Message] {
@@ -139,21 +65,26 @@ impl latest_turns(history: list[Message], most: int) -> list[Message] {
 }
 
 impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
-    system = call.doc;
-    for k in call.arg_docs.keys() {
-        system += "\n" + k + ": " + call.arg_docs[k];
+    (id, running) = begun(self.key);
+    try {
+        for event in self.rounds(call, live, running) {
+            yield event;
+        }
+    } finally {
+        over(id);
     }
-    if self.system_prompt != "" {
-        system = self.system_prompt + "\n\n" + system;
-    }
-    system += "\n\nThe user message holds the arguments, as JSON.";
+}
+
+impl LLM.rounds(call: ByCall, live: bool, running: Running) -> Iterator[ByEvent] {
+    system = told_of(call, self.system_prompt)
+        + "\n\nThe user message holds the arguments, as JSON.";
     if len(call.files) > 0 {
         system += " A file among them is an object that says its name here (\"file\"), "
             "its size and its type; each file follows the arguments, after its name.";
     }
+    asked = model_of(self);
     kept = self.conversation;
     before: list[Message] = list(kept) if kept is not None else [];
-    asked = model_of(self);
     turn: list[Message] = [
         Message(
             role="user",
@@ -161,12 +92,8 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
                 + shown_files(call, asked.reads(), list(call.files.keys())),
         ),
     ];
-    tools: list[ModelTool] = [];
-    named: dict[str, ByTool] = {};
-    for t in self.tools {
-        named[t.name] = t;
-        tools.append(ModelTool(name=t.name, doc=t.doc, schema=t.schema));
-    }
+    tools = offered(self.tools);
+    named: dict[str, ByTool] = {t.name: t for t in self.tools};
     total = ByUsage();
     whole = "";
     tries = 0;
@@ -176,6 +103,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
     while True {
         began = time.time();
         got: ModelReply | None = None;
+        heard = "";
         for event in asked.ask(
             ModelRequest(
                 system=system,
@@ -191,9 +119,17 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         ) {
             if event.kind == ByEventKind.DONE {
                 got = event.value;
+            } elif running.stopping.is_set() {
+                break;
             } elif live {
+                heard += event.text if event.kind == ByEventKind.TEXT else "";
+                self.saw(event);
                 yield event;
             }
+        }
+        if got is None and running.stopping.is_set() {
+            yield halted(call.name, whole + heard, live);
+            return;
         }
         if got is None {
             raise ByError(call.name + ": the model gave no reply");
@@ -203,26 +139,35 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         used.requests = 1;
         used.seconds = time.time() - began;
         total.add(used);
-        for hook in _usage_hooks {
-            hook(used);
-        }
-        yield ByEvent(kind=ByEventKind.USAGE, usage=used);
+        spent(used);
+        cost = ByEvent(kind=ByEventKind.USAGE, usage=used);
+        self.saw(cost);
+        yield cost;
         if reply.stop == Stop.REFUSED {
             raise ByError(call.name + ": the model declined this request");
         }
         said = reply.message;
         text = "".join([p.text for p in said.parts if p.kind == PartKind.TEXT]);
         whole += text;
+        if text != "" and not live {
+            self.saw(ByEvent(kind=ByEventKind.TEXT, text=text));
+        }
+        if running.stopping.is_set() {
+            yield halted(call.name, whole, live);
+            return;
+        }
         uses = [p for p in said.parts if p.kind == PartKind.TOOL_CALL];
         if len(uses) > 0 {
             for u in uses {
                 given = tool_args(u.input);
-                yield ByEvent(
+                asks = ByEvent(
                     kind=ByEventKind.TOOL_CALL,
                     tool=u.name,
                     call_id=u.id,
                     args=given if isinstance(given, dict) else {},
                 );
+                self.saw(asks);
+                yield asks;
             }
             results: list[Part] = [];
             fresh: list[str] = [];
@@ -236,12 +181,15 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
                 results.append(r);
             }
             for (u, r) in zip(uses, results) {
-                yield ByEvent(
+                came = ByEvent(
                     kind=ByEventKind.TOOL_RESULT,
                     tool=u.name,
                     call_id=u.id,
                     result=r.text,
+                    failed=r.failed,
                 );
+                self.saw(came);
+                yield came;
             }
             turn.append(said);
             turn.append(
@@ -249,6 +197,10 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
                     role="user", parts=results + shown_files(call, asked.reads(), fresh)
                 ),
             );
+            if running.stopping.is_set() {
+                yield halted(call.name, whole, live);
+                return;
+            }
             steps += 1;
             if steps >= self.max_react_iterations {
                 finish = True;
@@ -287,6 +239,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
             }
             value: any = json.loads(text);
             result: any = call.decode(value) if call.decode is not None else value;
+            self.check(result);
             turn.append(said);
             if kept is not None {
                 kept.extend([kept_message(m) for m in turn]);
@@ -296,13 +249,7 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         } except Exception as e {
             tries += 1;
             if tries > self.max_output_retries {
-                raise ByError(
-                    call.name
-                        + ": the model's reply doesn't fit its result ("
-                        + str(e)
-                        + "): "
-                        + text[:300],
-                );
+                raise misfit(call.name, "model", str(e), text[:300]);
             }
             turn.append(said);
             turn.append(
@@ -321,6 +268,10 @@ impl LLM.answer(call: ByCall, live: bool) -> Iterator[ByEvent] {
         }
     }
 }
+
+impl LLM.check(result: any) {}
+
+impl LLM.saw(event: ByEvent) {}
 
 impl LLM.invoke(call: ByCall) -> any {
     for event in self.answer(call, False) {
@@ -425,21 +376,4 @@ impl LLM.run_tools(named: dict[str, ByTool], uses: list[Part]) -> list[tuple[Par
         k = j;
     }
     return out;
-}
-
-impl run_tool(tool: &ByTool, call_id: str, raw: str) -> tuple[Part, Shown | None] {
-    out = Part(kind=PartKind.TOOL_RESULT, id=call_id);
-    given = tool_args(raw);
-    if given is None {
-        out.text = "the tool was not run: its arguments are not JSON";
-        out.failed = True;
-        return (out, None);
-    }
-    try {
-        return (out, tool.call(given));
-    } except Exception as e {
-        out.text = "the tool failed: " + str(e);
-        out.failed = True;
-    }
-    return (out, None);
 }

@@ -181,7 +181,35 @@ impl space_scheduled -> list[Scheduled] {
 }
 
 impl handle(r: Request) -> Response {
-    return dispatch(r, auth_caller(r.headers), deployment_signed(r));
+    got = dispatch(r, auth_caller(r.headers), deployment_signed(r));
+    driver = os.environ.get(DEV_DRIVER, "");
+    return driven(got, driver) if driver != "" else got;
+}
+
+impl driven(got: Response, driver: str) -> Response {
+    if not got.ctype.startswith("text/html") or got.events is not None {
+        return got;
+    }
+    text = got.body.decode("utf-8", "replace");
+    opens = text.lower().find(HEAD_OPENS);
+    after = text.find(">", opens) + 1 if opens >= 0 else 0;
+    tag = f"<script type=\"module\" data-neojac src=\"{html.escape(driver)}\"></script>";
+    got.body = (text[:after] + tag + text[after:]).encode("utf-8");
+    got.headers.pop("ETag", None);
+    parts = urllib.parse.urlsplit(driver);
+    home = f"{parts.scheme}://{parts.netloc}";
+    for (name, value) in list(got.headers.items()) {
+        if name.lower() == "content-security-policy" {
+            rules = [rule.strip() for rule in value.split(";") if rule.strip() != ""];
+            named = [rule.split()[0].lower() for rule in rules];
+            scripts = "script-src" if "script-src" in named else "default-src";
+            got.headers[name] = "; ".join([
+                f"{rule} {home}" if rule.split()[0].lower() == scripts else rule
+                for rule in rules
+            ]);
+        }
+    }
+    return got;
 }
 
 impl reply_of(got: tuple[int, bytes]) -> Response {
@@ -329,7 +357,8 @@ impl dispatch(r: Request, caller: str, trusted: bool) -> Response {
         rest = r.path
             if g.base == "/"
             else r.path[len(g.base):] if len(r.path) > len(g.base) else "/";
-        return carried_file(g.space, rest, g.headers, g.routes);
+        asked_by = r.headers if os.environ.get(DEV_DRIVER, "") == "" else {};
+        return carried_file(g.space, rest, g.headers, g.routes, asked_by);
     }
     return Response(status=404, ctype="text/plain", body=b"not found");
 }
@@ -492,7 +521,18 @@ impl heard_at(
     listening: Callable[[str], None] | None,
     told: Callable[[str], None] | None,
 ) {
-    at = f"{host}:{urllib.parse.urlsplit(url).port}";
+    port = urllib.parse.urlsplit(url).port;
+    at = f"{host}:{port}";
+    if os.environ.get(DEV_LISTEN, "").endswith(":0") {
+        destination = os.environ.get("NEOJAC_DEV_TO", "");
+        if destination != "" {
+            try {
+                with open(destination, "a") as f {
+                    f.write(json.dumps({"at": "listening", "port": port}) + "\n");
+                }
+            } except OSError {}
+        }
+    }
     if listening is None {
         print(f"listening on {url}", flush=True);
     } else {

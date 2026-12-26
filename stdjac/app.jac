@@ -2,6 +2,7 @@
 scheduled work, a window or a job."""
 
 import datetime;
+import html;
 import json;
 import os;
 import signal;
@@ -28,12 +29,15 @@ glob _relaunch: list[bool] = [],
      _window: list[str] = [],
      _work: list[list[Scheduled]] = [];
 def app_route(r: Request) -> Response;
+def driven(got: Response, driver: str) -> Response;
 def shown_path(path: str) -> str;
 
 glob FRESH: str = "JAC_FRESH";
 
 glob DEV_LISTEN: str = "JAC_DEV_LISTEN",
      DEV_SERVED: str = "JAC_DEV_SERVED",
+     DEV_DRIVER: str = "JAC_DEV_DRIVER",
+     HEAD_OPENS: str = "<head",
      SERVES_WINDOW: str = "JAC_SERVES_WINDOW";
 
 obj CannotStart(Exception) {

@@ -1,0 +1,14 @@
+# The standard `agent` plugin: a coding agent's program, started here and
+# reached over the Agent Client Protocol (ACP) on its standard input and output.
+[project]
+name = "acp"
+kind = "plugin"
+
+[plugin]
+fills = "agent"
+interface_ver = 1
+class = "acp.worker.AcpWorker"
+
+# The agent's process and its messages.
+[packages]
+acpwire = { path = "../../../libraries/acpwire" }

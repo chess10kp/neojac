@@ -65,7 +65,7 @@ impl write_response(
     pieces = r.pieces;
     length = r.length if r.length >= 0 else len(r.body);
     lines: list[str] = ["HTTP/1.1 " + str(r.status) + " " + reason];
-    if r.status != 204 {
+    if r.status not in [204, 304] {
         lines = lines + ["Content-Type: " + r.ctype, "Content-Length: " + str(length)];
     }
     lines.append("Connection: close");

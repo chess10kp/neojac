@@ -117,6 +117,13 @@ export default function jac({ assets } = {}) {
         renderStart() {
             report("rendering " + parsed + " modules");
         },
+        transformIndexHtml() {
+            // The tool that shows the page as it is worked on reads and works it by a
+            // module of its own, which loads before the page's.
+            const driver = job.mode === "serve" ? process.env.JAC_DEV_DRIVER : "";
+            if (!driver) return [];
+            return [{ tag: "script", attrs: { type: "module", "data-neojac": "", src: driver }, injectTo: "head-prepend" }];
+        },
         configureServer(server) {
             // Vite's own (its client, the modules it serves by id, its packages) is
             // never the app's; the rest is asked of the app's program first.
@@ -138,7 +145,7 @@ export default function jac({ assets } = {}) {
         },
         writeBundle() {
             // Written, so read in full: neojac skips the next bundle of the space
-            // when none of this has changed (compiler/app).
+            // when none of this has changed (neojac/app).
             const root = resolved.root;
             const files = new Set();
             const missing = new Set();

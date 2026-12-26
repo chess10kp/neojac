@@ -1,8 +1,7 @@
 # stdjac: what a program's source says of the language's abstractions (`root`,
 # `by llm()`, `:prot`, `@job`), and what connects that to the plugin a
-# project binds for each. The abstractions, the contract a plugin of each
-# implements and the plugins neojac ships are the public repository's, in
-# `abstractions/`: this imports the contracts, and nothing of a plugin.
+# project binds for each. The contracts and the bundled plugins live in
+# this checkout under `abstractions/`. stdjac imports only the contracts.
 [project]
 name = "stdjac"
 kind = "library"

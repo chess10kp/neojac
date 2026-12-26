@@ -21,7 +21,7 @@ import from neojac {
     def __sem(f: any) -> str;
 }
 
-import from llm.contract { ByEnd, ByError, ByEvent, ByEventKind, ByUsage }
+import from common.contract { ByEnd, ByError, ByEvent, ByEventKind, ByMisfit, ByUsage }
 
 obj:pub Shown {
     has value: any,

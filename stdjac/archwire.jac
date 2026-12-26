@@ -10,8 +10,8 @@ graph layers {
     layer abstractions {
         auth | files | graph | jobs | limits | mail | schedule;
 
-        """`by llm()`: what a `by` call is, and the model that answers it."""
-        layer models { by | llm; }
+        """What a `by` call is, and the model or the coding agent that answers it."""
+        layer models { by | answers | agent | llm; }
 
         """Calls that cross into the app: endpoints between spaces, REST routes, and a
         space's files by path."""
@@ -47,9 +47,42 @@ graph import {
     edge Reply: reply --> abstractions;
 
     bound ++> app | auth | files | jobs | limits | mail | remote | schedule { bound }
+    bound ++> agent { bound }
     bound ++> llm { bound_as }
-    by ++> llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool, Shown }
+    by ++> [
+        agent { By, ByCall, ByStreams, ByTool },
+        answers { ByCall, ByTool, Shown },
+        llm { By, ByCall, ByChoice, ByChooser, ByStreams, ByTool, Shown },
+    ]
+    answers ++> [
+        agent {
+            Handle,
+            begun,
+            halted,
+            last_json,
+            misfit,
+            offered,
+            over,
+            run_tool,
+            shown_files,
+            spent,
+            told_of,
+        },
+        llm {
+            begun,
+            halted,
+            misfit,
+            offered,
+            over,
+            run_tool,
+            shown_files,
+            spent,
+            told_of,
+            tool_args,
+        },
+    ]
     codec ++> [
+        agent { CodecError },
         bound { decode },
         by { decode, each_sent, encode },
         crossing { CodecError, declares_reports, decode, each_held, each_sent, encode },
@@ -92,16 +125,18 @@ graph import {
         files { ProgramHost, app_data, plan },
         jobs { ProgramHost, plan, space_code },
         limits { host },
+        agent { host },
         llm { host },
         mail { host },
         remote { host, plan, remote_url },
         schedule { host },
+        static_files { plan },
     ]
     files ++> [
+        answers { File },
         app { asked, files_route, open_files },
         graph { File, depart, files_in, holds_files, sweep_files },
         jobs { depart },
-        llm { File },
         remote {
             File,
             FileSource,

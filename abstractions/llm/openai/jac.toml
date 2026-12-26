@@ -5,5 +5,5 @@ kind = "plugin"
 
 [plugin]
 fills = "llm"
-interface_ver = 3
+interface_ver = 4
 class = "openai.model.OpenAI"
