@@ -156,7 +156,7 @@ obj:pub Flight {
 
 obj:pub GraphFeed {
     has signal: threading.Event = threading.Event(),
-        source: Source = Source(),
+        changes: Broadcast = Broadcast(on_error=observer_failed),
         owner: int = threading.get_ident(),
         closed: bool = False;
 
@@ -210,6 +210,11 @@ def:pub sweep -> int;
 def:pub held_files -> list[str];
 def files_held -> dict[str, bool];
 def sweep_kept -> int;
+def written(w: Writing) -> int;
+def drop_link(link: any);
+def take_out(id: str);
+def refill(id: str, text: str);
+def reawait(n: Node);
 def node_text(n: Node, nid: str) -> str;
 def root_ids -> dict[str, bool];
 def write_changes;
