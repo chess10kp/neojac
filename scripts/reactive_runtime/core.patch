@@ -1,0 +1,934 @@
+--- a/rt/core.jac
++++ b/rt/core.jac
+@@ -127,6 +127,18 @@
+ 
+ glob rt_keeper: RtKeeper | None = None;
+ 
++obj RtObserver {
++    has send: Callable[[int, int], None],
++        collections: dict[int, int];
++}
++
++glob rt_observer: RtObserver | None = None,
++     rt_observe_muted: int = 0;
++def rt_observe_with(send: Callable[[int, int], None] | None, collections: dict[int, int]);
++def rt_changed_endpoints(a: int, b: int);
++def rt_notify(kind: int, addr: int);
++def rt_collect_adjacent(n: int, slot: int, want: int, pick: int) -> int;
++
+ glob rt_awaiting: int = 0;
+ def rt_reach_with(reach: Callable[[Node], None]);
+ def rt_node_at(n: int) -> Node;
+@@ -340,6 +351,7 @@
+ def rt_rc_in_use -> int;
+ def rt_rc_paced;
+ def rt_rc_collect;
++def rt_rc_collect_do;
+ def rt_rc_trace;
+ def rt_rc_find(garbage: list[int], hooks: list[int], run: bool);
+ def rt_rc_dispose(garbage: list[int]);
+@@ -1150,16 +1162,19 @@
+ def rt_list_view(l: int, d: int) -> int;
+ def rt_list_concat_as(a: int, b: int, d: int) -> int;
+ def rt_list_extend_as(l: int, other: int, d: int, od: int) -> int;
++def rt_list_extend_as_do(l: int, other: int, d: int, od: int) -> int;
+ def rt_list_sort_as(l: int, d: int, key: int, rev: int) -> int;
+ def rt_desc_counts(d: int) -> bool;
+ def rt_list_like(l: int) -> int;
+ def rt_unary_of(op: int, a: int) -> int;
+ 
+ def rt_list_append(l: int, v: int) -> int;
++def rt_list_append_do(l: int, v: int) -> int;
+ @__comptime.cold
+ def rt_list_grow(l: int);
+ 
+ def rt_list_move_from(l: int, other: int);
++def rt_list_move_from_do(l: int, other: int);
+ def rt_list_release(l: int, data: int, n: int);
+ 
+ struct RtOwnedSlots {
+@@ -1187,8 +1202,10 @@
+ def rt_list_get(l: int, i: int) -> int;
+ 
+ def rt_list_set(l: int, i: int, v: int) -> int;
++def rt_list_set_do(l: int, i: int, v: int) -> int;
+ 
+ def rt_list_pop(l: int, i: int, d: int) -> int;
++def rt_list_pop_do(l: int, i: int, d: int) -> int;
+ 
+ def rt_list_slice(l: int, lo: int, hi: int) -> int;
+ 
+@@ -1403,6 +1420,7 @@
+ 
+ def rt_sort_removal(l: int);
+ def rt_sort_detached(l: int, d: int, key: int, rev: int, erased: bool) -> int;
++def rt_sort_detached_do(l: int, d: int, key: int, rev: int, erased: bool) -> int;
+ def rt_sort_storage(l: int, d: int, key: int, rev: int);
+ def rt_sort_snapshot(l: int, d: int, key: int, rev: int) -> int;
+ def rt_sort_items(l: int, d: int, key: int, rev: int, keys: int, a: int, b: int) -> int;
+@@ -1567,6 +1585,7 @@
+ def rt_dict_del(d: int, k: int) -> int;
+ 
+ def rt_list_remove_range(l: int, lo: int, hi: int);
++def rt_list_remove_range_do(l: int, lo: int, hi: int);
+ 
+ def rt_list_del(l: int, i: int) -> int;
+ 
+@@ -1577,9 +1596,13 @@
+ def rt_slice_bound(i: int, n: int, step: int) -> int;
+ def rt_buf_splice(o: int, a: int, b: int, data: int, n: int);
+ def rt_list_del_step(l: int, lo: int, hi: int, step: int, given: int) -> int;
++def rt_list_del_step_do(l: int, lo: int, hi: int, step: int, given: int) -> int;
+ def rt_slice_set(
+     kind: int, o: int, lo: int, hi: int, step: int, given: int, data: int, n: int
+ ) -> int;
++def rt_slice_set_do(
++    kind: int, o: int, lo: int, hi: int, step: int, given: int, data: int, n: int
++) -> int;
+ 
+ def rt_dict_values(d: int) -> int;
+ def rt_dir_of(x: any) -> list[str];
+@@ -1652,10 +1675,12 @@
+ def rt_list_repeat(l: int, n: int) -> int;
+ 
+ def rt_list_extend(l: int, other: int) -> int;
++def rt_list_extend_do(l: int, other: int) -> int;
+ 
+ def rt_list_concat(a: int, b: int) -> int;
+ 
+ def rt_list_insert(l: int, i: int, v: int) -> int;
++def rt_list_insert_do(l: int, i: int, v: int) -> int;
+ 
+ def rt_list_sorted(l: int, desc: int) -> int;
+ 
+@@ -1745,6 +1770,7 @@
+ def rt_dequeue(w: int) -> int;
+ 
+ def rt_spawn(w: int, start: int) -> int;
++def rt_walk_run(w: int, start: int) -> int;
+ def rt_walk_done(w: int, nodes: int, phases: int);
+ def rt_walk_queue -> int;
+ def rt_list_dispose(l: int);
+--- a/rt/impl/core.impl.jac
++++ b/rt/impl/core.impl.jac
+@@ -1786,6 +1786,7 @@
+ }
+ 
+ impl rt_list_item_as(l: int, i: int, d: int) -> int {
++    rt_notify(5, l);
+     if rt_list_pyl(l) {
+         return rt_list_out(l, rt_list_pyget(l, i), d);
+     }
+@@ -1977,6 +1978,15 @@
+ }
+ 
+ impl rt_list_extend_as(l: int, other: int, d: int, od: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_extend_as_do(l, other, d, od);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_extend_as_do(l: int, other: int, d: int, od: int) -> int {
+     other = rt_list_local(other);
+     if rt_list_pyl(l) {
+         t = rt_list_new();
+@@ -2005,7 +2015,7 @@
+         if checking and rt_exc is not None {
+             return 0;
+         }
+-        rt_list_append(into, v);
++        rt_list_append_do(into, v);
+         if checking and rt_exc is not None {
+             return 0;
+         }
+@@ -2029,13 +2039,22 @@
+ }
+ 
+ impl rt_sort_detached(l: int, d: int, key: int, rev: int, erased: bool) -> int {
++    rt_notify(8, l);
++    r = rt_sort_detached_do(l, d, key, rev, erased);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_sort_detached_do(l: int, d: int, key: int, rev: int, erased: bool) -> int {
+     rt_sort_removal(l);
+     external = rt_list_pyl(l);
+     saved = rt_list_local(l) if external else rt_list_like(l);
+     if external {
+         rt_pylists().pcut(__load64(l + 16), 0, __load64(saved));
+     } else {
+-        rt_list_move_from(saved, l);
++        rt_list_move_from_do(saved, l);
+     }
+     chain = __load64(l + 24);
+     prior = chain & RT_SORT_BITS;
+@@ -2060,7 +2079,7 @@
+         if rt_list_pyl(l) {
+             rt_list_writeback(l, saved);
+         } else {
+-            rt_list_move_from(l, saved);
++            rt_list_move_from_do(l, saved);
+         }
+         __store64(l + 24, (__load64(l + 24) & ~RT_SORT_BITS) | prior);
+         if not external and rt_rc_like(saved) < 0 {
+@@ -2126,6 +2145,15 @@
+ }
+ 
+ impl rt_list_append(l: int, v: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_append_do(l, v);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_append_do(l: int, v: int) -> int {
+     if rt_list_pyl(l) {
+         rt_pylists().pappend(__load64(l + 16), v, __load64(l + 8));
+         return 0;
+@@ -2158,6 +2186,16 @@
+ }
+ 
+ impl rt_list_move_from(l: int, other: int) {
++    rt_notify(8, l);
++    rt_notify(8, other);
++    rt_list_move_from_do(l, other);
++    if rt_exc is None {
++        rt_notify(6, l);
++        rt_notify(6, other);
++    }
++}
++
++impl rt_list_move_from_do(l: int, other: int) {
+     if rt_list_pyl(l) or rt_list_pyl(other) {
+         raise TypeError("list.move_from() requires native list storage");
+     }
+@@ -2243,6 +2281,7 @@
+     if n < 2 {
+         return;
+     }
++    rt_notify(8, l);
+     if rt_list_pyl(l) {
+         i = 0;
+         while i < n // 2 {
+@@ -2252,13 +2291,14 @@
+                 rt_rc_retain(left);
+             }
+             try {
+-                rt_list_set(l, i, rt_list_pyget(l, j));
+-                rt_list_set(l, j, left);
++                rt_list_set_do(l, i, rt_list_pyget(l, j));
++                rt_list_set_do(l, j, left);
+             } finally {
+                 rt_list_release_item(l, left);
+             }
+             i += 1;
+         }
++        rt_notify(6, l);
+         return;
+     }
+     pk = rt_list_pk(l);
+@@ -2282,6 +2322,7 @@
+         a = a +% width;
+         b = b -% width;
+     }
++    rt_notify(6, l);
+ }
+ 
+ impl rt_list_reserve(l: int, wanted: int, exact: bool = False) {
+@@ -2426,6 +2467,7 @@
+ }
+ 
+ impl rt_list_get(l: int, i: int) -> int {
++    rt_notify(5, l);
+     if rt_list_pyl(l) {
+         return rt_list_pyget(l, i);
+     }
+@@ -2433,6 +2475,15 @@
+ }
+ 
+ impl rt_list_set(l: int, i: int, v: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_set_do(l, i, v);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_set_do(l: int, i: int, v: int) -> int {
+     if rt_list_pyl(l) {
+         rt_pylists().pset(__load64(l + 16), i, v, __load64(l + 8));
+         return 0;
+@@ -2468,6 +2519,15 @@
+ }
+ 
+ impl rt_list_pop(l: int, i: int, d: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_pop_do(l, i, d);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_pop_do(l: int, i: int, d: int) -> int {
+     rt_sort_removal(l);
+     if rt_list_pyl(l) {
+         return rt_list_out(
+@@ -2555,6 +2615,7 @@
+ }
+ 
+ impl rt_list_item(l: int, i: int) -> int {
++    rt_notify(5, l);
+     if rt_list_pyl(l) {
+         return rt_list_pyfit(
+             l, rt_pylists().pnext(__load64(l + 16), i, __load64(l + 8))
+@@ -2628,6 +2689,7 @@
+ }
+ 
+ impl rt_list_slice(l: int, lo: int, hi: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_local(l);
+     n = __load64(l);
+     a = rt_clamp(lo, n);
+@@ -2649,6 +2711,7 @@
+ }
+ 
+ impl rt_list_contains(l: int, v: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_words(rt_list_local(l));
+     n = __load64(l);
+     data = __load64(l + 16);
+@@ -2663,6 +2726,7 @@
+ }
+ 
+ impl rt_list_contains_of(l: int, d: int, v: int) -> int {
++    rt_notify(5, l);
+     i = 0;
+     while i < rt_list_size(l) {
+         value = rt_list_hold_item(l, i);
+@@ -2679,6 +2743,7 @@
+ }
+ 
+ impl rt_list_contains_str(l: int, v: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_local(l);
+     n = __load64(l);
+     data = __load64(l + 16);
+@@ -3001,6 +3066,8 @@
+         return a == b;
+     }
+     if m == -1 {
++        rt_notify(5, a);
++        rt_notify(5, b);
+         if rt_list_size(a) != rt_list_size(b) {
+             return False;
+         }
+@@ -3236,6 +3303,10 @@
+         m = __load64(da);
+         mb = __load64(db);
+         if (m >= 0 and mb >= 0) or (m == -1 and mb == -1) {
++            if m == -1 {
++                rt_notify(5, a);
++                rt_notify(5, b);
++            }
+             na = rt_list_size(a) if m == -1 else m;
+             nb = rt_list_size(b) if m == -1 else mb;
+             i = 0;
+@@ -3349,6 +3420,7 @@
+ }
+ 
+ impl rt_dict_find(d: int, k: int) -> int {
++    rt_notify(5, d);
+     return rt_dict_probe(d, k, rt_hash(d, k));
+ }
+ 
+@@ -3420,6 +3492,7 @@
+ }
+ 
+ impl rt_dict_list(d: int, which: int) -> int {
++    rt_notify(5, d);
+     l = __load64(d + which);
+     if __load64(l) == __load64(d) {
+         return l;
+@@ -3488,14 +3561,16 @@
+     kind = rt_rc_kind(d);
+     if at >= 0 {
+         slot = __load64(__load64(d + 32) + 16) + at * 8;
++        rt_notify(8, d);
+         if (kind & 3) == 2 {
+             old = __load64(slot);
+             rt_rc_retain(v);
+             __store64(slot, v);
+             rt_rc_release(old);
+-            return 0;
++        } else {
++            __store64(slot, v);
+         }
+-        __store64(slot, v);
++        rt_notify(6, d);
+         return 0;
+     }
+     rt_dict_add(d, k, v, h, at, kind);
+@@ -3503,6 +3578,7 @@
+ }
+ 
+ impl rt_dict_add(d: int, k: int, v: int, h: int, at: int, kind: int) {
++    rt_notify(8, d);
+     if (kind & 3) == 2 {
+         rt_rc_retain(v);
+     }
+@@ -3514,13 +3590,15 @@
+         rt_dict_grow(d);
+         at = rt_dict_probe(d, k, h);
+     }
+-    rt_list_append(kl, k);
+-    rt_list_append(__load64(d + 32), v);
++    # Internal storage: observers know the dictionary, never its arrays.
++    rt_list_append_do(kl, k);
++    rt_list_append_do(__load64(d + 32), v);
+     __store64(d, __load64(d) +% 1);
+     __store64(
+         __load64(d + 40) + (-1 - at) * 8,
+         wrapping_shl(h & 4294967295, 32) | __load64(kl),
+     );
++    rt_notify(6, d);
+ }
+ 
+ impl rt_dict_get(d: int, k: int) -> int {
+@@ -3548,6 +3626,7 @@
+ }
+ 
+ impl rt_dict_remove_at(d: int, at: int, result: int = 0) {
++    rt_notify(8, d);
+     kind = rt_rc_kind(d);
+     kl = __load64(d + 24);
+     vl = __load64(d + 32);
+@@ -3597,6 +3676,7 @@
+         __store64(vals + at * 8, 0);
+     }
+     __store64(d, __load64(d) - 1);
++    rt_notify(6, d);
+ }
+ 
+ impl rt_dict_del(d: int, k: int) -> int {
+@@ -3609,6 +3689,14 @@
+ }
+ 
+ impl rt_list_remove_range(l: int, lo: int, hi: int) {
++    rt_notify(8, l);
++    rt_list_remove_range_do(l, lo, hi);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++}
++
++impl rt_list_remove_range_do(l: int, lo: int, hi: int) {
+     if lo >= rt_list_size(l) {
+         return;
+     }
+@@ -3688,6 +3776,7 @@
+ }
+ 
+ impl rt_dict_setdefault(d: int, k: int, dflt: int) -> int {
++    rt_notify(5, d);
+     h = rt_hash(d, k);
+     at = rt_dict_probe(d, k, h);
+     if at >= 0 {
+@@ -3698,6 +3787,7 @@
+ }
+ 
+ impl rt_dict_popitem(d: int) -> int {
++    rt_notify(5, d);
+     n = __load64(d);
+     if n == 0 {
+         rt_raise(KeyError(message="'popitem(): dictionary is empty'"));
+@@ -3751,6 +3841,7 @@
+ }
+ 
+ impl rt_dict_clear(d: int) {
++    rt_notify(8, d);
+     if rt_rc_kind(d) != 0 {
+         rt_rc_release_items(d);
+     }
+@@ -3760,6 +3851,7 @@
+     __store64(__load64(d + 24), 0);
+     __store64(__load64(d + 32), 0);
+     __store64(d, 0);
++    rt_notify(6, d);
+ }
+ 
+ impl rt_connect(e: int, a: int, b: int) -> int {
+@@ -3768,6 +3860,8 @@
+             "an edge connects one pair of nodes, and this one is already connected"
+         );
+     }
++    rt_notify(7, a);
++    rt_notify(7, b);
+     __store64(e + 8, a);
+     __store64(e + 16, b);
+     if rt_rc_bufs {
+@@ -3783,6 +3877,7 @@
+         __store64(b + 16, rt_edge_list(b));
+     }
+     rt_list_append(__load64(b + 16), e);
++    rt_changed_endpoints(a, b);
+     return b;
+ }
+ 
+@@ -3805,6 +3900,20 @@
+ 
+ impl rt_adjacent(n: int, slot: int, want: int, pick: int) -> int {
+     rt_reach(n);
++    rt_notify(1, n);
++    # Deduplication reads and writes scratch lists, not graph dependencies.
++    if rt_thread_main == 0 or rt_observer is None {
++        return rt_collect_adjacent(n, slot, want, pick);
++    }
++    rt_observe_muted += 1;
++    try {
++        return rt_collect_adjacent(n, slot, want, pick);
++    } finally {
++        rt_observe_muted -= 1;
++    }
++}
++
++impl rt_collect_adjacent(n: int, slot: int, want: int, pick: int) -> int {
+     r = rt_list_new();
+     l = __load64(n + slot);
+     if l == 0 {
+@@ -3982,6 +4078,15 @@
+ }
+ 
+ impl rt_spawn(w: int, start: int) -> int {
++    rt_notify(3, 0);
++    try {
++        return rt_walk_run(w, start);
++    } finally {
++        rt_notify(4, 0);
++    }
++}
++
++impl rt_walk_run(w: int, start: int) -> int {
+     __store64(w + 8, 0);
+     __store64(w + 16, rt_walk_queue());
+     __store64(w + 24, 0);
+@@ -4050,11 +4155,13 @@
+ }
+ 
+ impl rt_list_dispose(l: int) {
++    rt_notify(9, l);
+     rt_list_free_storage(l);
+     rt_free(l);
+ }
+ 
+ impl rt_dict_dispose(d: int) {
++    rt_notify(9, d);
+     if rt_dict_spare == 0
+         and __load64(d) == 0
+         and __load64(d + 8) == 8
+@@ -4834,6 +4941,7 @@
+         );
+     }
+     if n == -1 {
++        rt_notify(5, v);
+         return rt_repr_items(d, v);
+     }
+     if n == -3 {
+@@ -5011,6 +5119,7 @@
+ }
+ 
+ impl rt_list_repeat(l: int, n: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_local(l);
+     r = rt_list_like(l);
+     k = __load64(l);
+@@ -5058,6 +5167,16 @@
+ }
+ 
+ impl rt_list_extend(l: int, other: int) -> int {
++    rt_notify(8, l);
++    rt_notify(5, other);
++    r = rt_list_extend_do(l, other);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_extend_do(l: int, other: int) -> int {
+     other = rt_list_local(other);
+     if rt_list_pyl(l) {
+         p = __load64(l + 16);
+@@ -5074,7 +5193,7 @@
+     }
+     i = 0;
+     while i < k {
+-        rt_list_append(l, rt_list_word(other, i));
++        rt_list_append_do(l, rt_list_word(other, i));
+         i += 1;
+     }
+     return 0;
+@@ -5090,6 +5209,15 @@
+ }
+ 
+ impl rt_list_insert(l: int, i: int, v: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_insert_do(l, i, v);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_insert_do(l: int, i: int, v: int) -> int {
+     if rt_list_pyl(l) {
+         rt_pylists().pinsert(__load64(l + 16), i, v, __load64(l + 8));
+         return 0;
+@@ -5105,7 +5233,7 @@
+     }
+     n = __load64(l);
+     j = rt_clamp(i, n);
+-    rt_list_append(l, 0);
++    rt_list_append_do(l, 0);
+     data = __load64(l + 16);
+     k = n;
+     while k > j {
+@@ -5120,6 +5248,7 @@
+ }
+ 
+ impl rt_sum_int(l: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_words(l);
+     data = __load64(l + 16);
+     total = 0;
+@@ -5132,6 +5261,7 @@
+ }
+ 
+ impl rt_sum_float(l: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_words(l);
+     data = __load64(l + 16);
+     total = 0.0;
+@@ -5155,6 +5285,7 @@
+ }
+ 
+ impl rt_list_sorted(l: int, desc: int) -> int {
++    rt_notify(5, l);
+     l = rt_list_local(l);
+     if rt_list_pk(l) != 0 {
+         out = rt_list_like(l);
+@@ -6728,9 +6859,11 @@
+                 return m;
+             }
+             if m == -1 {
++                rt_notify(5, v);
+                 return rt_list_size(v);
+             }
+             if m == -2 or m == -3 or m == -9 {
++                rt_notify(5, v);
+                 return __load64(v);
+             }
+             if m == -5 and v != 0 and (__dunder(v, 5) & 2251799813685248) != 0 {
+@@ -7340,6 +7473,7 @@
+             if m == -1 {
+                 kind = 1;
+                 e = __load64(d + 8);
++                rt_notify(5, v);
+                 coll = rt_list_local(v);
+             } elif m == -2 or m == -3 {
+                 e = __load64(d + 8);
+@@ -10776,6 +10910,15 @@
+ }
+ 
+ impl rt_list_del_step(l: int, lo: int, hi: int, step: int, given: int) -> int {
++    rt_notify(8, l);
++    r = rt_list_del_step_do(l, lo, hi, step, given);
++    if rt_exc is None {
++        rt_notify(6, l);
++    }
++    return r;
++}
++
++impl rt_list_del_step_do(l: int, lo: int, hi: int, step: int, given: int) -> int {
+     if rt_list_pyl(l) {
+         s = rt_list_local(l);
+         r = rt_list_del_step(s, lo, hi, step, given);
+@@ -10790,14 +10933,14 @@
+         k = m - 1;
+         while k >= 0 {
+             i = __load64(xd + k * 8);
+-            rt_list_remove_range(l, i, i + 1);
++            rt_list_remove_range_do(l, i, i + 1);
+             k -= 1;
+         }
+         return 0;
+     }
+     while k < m {
+         i = __load64(xd + k * 8);
+-        rt_list_remove_range(l, i, i + 1);
++        rt_list_remove_range_do(l, i, i + 1);
+         k += 1;
+     }
+     return 0;
+@@ -10820,10 +10963,10 @@
+         if b < a {
+             b = a;
+         }
+-        rt_list_remove_range(o, a, b);
++        rt_list_remove_range_do(o, a, b);
+         k = 0;
+         while k < n {
+-            rt_list_insert(o, a + k, __load64(__load64(data + 16) + k * 8));
++            rt_list_insert_do(o, a + k, __load64(__load64(data + 16) + k * 8));
+             k += 1;
+         }
+         return 0;
+@@ -10857,6 +11000,21 @@
+ impl rt_slice_set(
+     kind: int, o: int, lo: int, hi: int, step: int, given: int, data: int, n: int
+ ) -> int {
++    if kind != 0 {
++        return rt_slice_set_do(kind, o, lo, hi, step, given, data, n);
++    }
++    rt_notify(8, o);
++    rt_notify(5, data);
++    r = rt_slice_set_do(kind, o, lo, hi, step, given, data, n);
++    if rt_exc is None {
++        rt_notify(6, o);
++    }
++    return r;
++}
++
++impl rt_slice_set_do(
++    kind: int, o: int, lo: int, hi: int, step: int, given: int, data: int, n: int
++) -> int {
+     if kind == 0 {
+         rt_sort_removal(o);
+     }
+@@ -10912,12 +11070,12 @@
+         }
+         if kind == 0 {
+             items = rt_list_slice(data, 0, __load64(data));
+-            rt_list_remove_range(o, a, b);
++            rt_list_remove_range_do(o, a, b);
+             m = __load64(items);
+             idata = __load64(items + 16);
+             k = 0;
+             while k < m {
+-                rt_list_insert(o, a + k, __load64(idata + k * 8));
++                rt_list_insert_do(o, a + k, __load64(idata + k * 8));
+                 k += 1;
+             }
+             return 0;
+@@ -11479,9 +11637,14 @@
+ impl rt_detach_edges(l: int) {
+     k = __load64(l);
+     j = 0;
+-    while j < k {
+-        rt_detach_edge(__load64(__load64(l + 16) + j * 8));
+-        j += 1;
++    rt_notify(3, 0);
++    try {
++        while j < k {
++            rt_detach_edge(__load64(__load64(l + 16) + j * 8));
++            j += 1;
++        }
++    } finally {
++        rt_notify(4, 0);
+     }
+ }
+ 
+@@ -11506,15 +11669,21 @@
+     if a == 0 {
+         return;
+     }
++    rt_notify(7, a);
++    rt_notify(7, b);
+     out = __load64(a + 8);
+     into = __load64(b + 16);
+     __store64(e + 8, 0);
+     __store64(e + 16, 0);
+     rt_drop_edge(out, e);
+     rt_drop_edge(into, e);
+-    if rt_rc_bufs {
+-        rt_rc_release(a);
+-        rt_rc_release(b);
++    try {
++        rt_changed_endpoints(a, b);
++    } finally {
++        if rt_rc_bufs {
++            rt_rc_release(a);
++            rt_rc_release(b);
++        }
+     }
+ }
+ 
+@@ -11523,17 +11692,22 @@
+         return;
+     }
+     rt_reach(n);
+-    out = __load64(n + 8);
+-    if out != 0 {
+-        while __load64(out) > 0 {
+-            rt_detach_edge(__load64(__load64(out + 16) + (__load64(out) - 1) * 8));
++    rt_notify(3, 0);
++    try {
++        out = __load64(n + 8);
++        if out != 0 {
++            while __load64(out) > 0 {
++                rt_detach_edge(__load64(__load64(out + 16) + (__load64(out) - 1) * 8));
++            }
+         }
+-    }
+-    inn = __load64(n + 16);
+-    if inn != 0 {
+-        while __load64(inn) > 0 {
+-            rt_detach_edge(__load64(__load64(inn + 16) + (__load64(inn) - 1) * 8));
++        inn = __load64(n + 16);
++        if inn != 0 {
++            while __load64(inn) > 0 {
++                rt_detach_edge(__load64(__load64(inn + 16) + (__load64(inn) - 1) * 8));
++            }
+         }
++    } finally {
++        rt_notify(4, 0);
+     }
+ }
+ 
+@@ -11558,12 +11732,17 @@
+     if dir == 1 or dir == 2 {
+         rt_reach(b);
+     }
+-    if dir == 0 or dir == 2 {
+-        rt_drop_edges(__load64(a + 8), want, 16, b);
++    rt_notify(3, 0);
++    try {
++        if dir == 0 or dir == 2 {
++            rt_drop_edges(__load64(a + 8), want, 16, b);
++        }
++        if dir == 1 or dir == 2 {
++            rt_drop_edges(__load64(b + 8), want, 16, a);
++        }
++    } finally {
++        rt_notify(4, 0);
+     }
+-    if dir == 1 or dir == 2 {
+-        rt_drop_edges(__load64(b + 8), want, 16, a);
+-    }
+     return 0;
+ }
+ 
+@@ -13445,6 +13624,22 @@
+ }
+ 
+ impl rt_rc_collect {
++    # The collector walks its own containers, inside whatever computation
++    # happened to allocate; none of those reads is a dependency.
++    main = rt_thread_main != 0;
++    if main {
++        rt_observe_muted += 1;
++    }
++    try {
++        rt_rc_collect_do();
++    } finally {
++        if main {
++            rt_observe_muted -= 1;
++        }
++    }
++}
++
++impl rt_rc_collect_do {
+     limit = rt_stack_limit;
+     rt_stack_limit = 0;
+     try {
+@@ -15271,6 +15466,58 @@
+     return who.name;
+ }
+ 
++impl rt_changed_endpoints(a: int, b: int) {
++    rt_notify(3, 0);
++    try {
++        rt_notify(2, a);
++        if b != a {
++            rt_notify(2, b);
++        }
++    } finally {
++        rt_notify(4, 0);
++    }
++}
++
++impl rt_observe_with(send: Callable[[int, int], None] | None, collections: dict[int, int]) {
++    if rt_thread_main == 0 {
++        raise RuntimeError("observation belongs to the main execution context");
++    }
++    old = rt_observer;
++    if send is None {
++        rt_observer = None;
++    } else {
++        observer = RtObserver(send=send, collections=collections);
++        rt_rc_retain(__addr(observer));
++        rt_observer = observer;
++    }
++    if old is not None {
++        rt_rc_release(__addr(old));
++    }
++}
++
++impl rt_notify(kind: int, addr: int) {
++    if rt_thread_main != 0 {
++        observer = rt_observer;
++        if observer is not None {
++            if kind == 5 {
++                # Any collection may become a dependency. The observer itself
++                # ignores the reads it makes while answering this one.
++                if rt_observe_muted != 0 or rt_exc is not None {
++                    return;
++                }
++            } elif kind == 6 or kind == 8 or kind == 9 {
++                # Writes and disposal matter only for observed collections. The
++                # raw probe neither observes the registry nor allocates.
++                registry = id(observer.collections);
++                if rt_dict_probe(registry, addr, rt_hash(registry, addr)) < 0 {
++                    return;
++                }
++            }
++            observer.send(kind, addr);
++        }
++    }
++}
++
+ impl rt_caller_call -> int {
+     who = rt_caller;
+     if who is None {
+--- a/rt/stdjac/impl/reactive.impl.jac
++++ b/rt/stdjac/impl/reactive.impl.jac
+@@ -1,4 +1,20 @@
+ impl current_context -> ExecutionContext {
++    # ContextVar looks up the active context in runtime-owned collections.
++    # Never make these maps dependencies of the query requesting its context.
++    main = rt_thread_main != 0;
++    if main {
++        rt_observe_muted += 1;
++    }
++    try {
++        return lookup_context();
++    } finally {
++        if main {
++            rt_observe_muted -= 1;
++        }
++    }
++}
++
++impl lookup_context -> ExecutionContext {
+     found = _current.get(None);
+     if found is None {
+         found = ExecutionContext();

@@ -1,0 +1,48 @@
+name: Reactive runtime
+
+on:
+  pull_request:
+    paths:
+      - 'stdjac/**'
+      - 'scripts/reactive_runtime/**'
+      - '.github/workflows/reactive-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEOJAC_TELEMETRY: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the release matching the native core patch
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o neojac.gz https://github.com/exojac/exojac/releases/download/v0.8.4/neojac-0.8.4-linux-x86_64.gz
+          echo '2fb664d2718c0951459ccbc1e91a418afa3189eac8dc26042b5adba0f3d561de  neojac.gz' | sha256sum -c -
+          mkdir -p bin
+          gzip -dc neojac.gz > bin/neojac
+          chmod 755 bin/neojac
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Assemble and test the carried runtime
+        run: |
+          export XDG_CACHE_HOME="$RUNNER_TEMP/native-cache"
+          printf 'with entry:__main__ { print(1); }\n' > "$RUNNER_TEMP/seed.jac"
+          neojac run "$RUNNER_TEMP/seed.jac"
+          export NEOJAC_CARRIED="$RUNNER_TEMP/observed"
+          python3 scripts/reactive_runtime/overlay.py "$XDG_CACHE_HOME"/neojac/artifacts-v3/carried/*/rt "$NEOJAC_CARRIED"
+          tar -C "$NEOJAC_CARRIED" -czf "$RUNNER_TEMP/reactive-runtime.tar.gz" LICENSE rt
+          cd scripts/reactive_runtime
+          neojac test
+          neojac run native.jac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reactive-runtime-0.8.4-linux-x86_64
+          path: ${{ runner.temp }}/reactive-runtime.tar.gz
+          if-no-files-found: error
