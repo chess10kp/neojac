@@ -823,7 +823,12 @@ fn close_requested(app: &mut App, tx: &mut Tx) -> CloseResponse {
             deliver(app, Some(tx), || heard());
             CloseResponse::Defer
         }
-        None => CloseResponse::Close,
+        None => {
+            if let Some(key) = tx.window_key() {
+                forget_window(key);
+            }
+            CloseResponse::Close
+        }
     }
 }
 

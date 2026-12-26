@@ -1,4 +1,13 @@
-import from native_runtime { native_root, begin_view, submit_view, commit_view }
+import from native_runtime {
+    native_root,
+    begin_view,
+    submit_view,
+    commit_view,
+    mark_shown,
+    close_root,
+    on_wake,
+}
+import from stdjac { Source, Observation }
 
 test "a hook's text box, list and map are made once and kept across renders" {
     ui = native_root();
@@ -52,4 +61,67 @@ test "use() is refused when no view is being rendered" {
         refused = str(error);
     }
     assert refused == "use() works only while run_app is rendering";
+}
+
+test "each window's lazy rows wake their own root until they are dropped" {
+    left_source = Source();
+    right_source = Source();
+    left = native_root();
+    right = native_root();
+    woken: list[str] = [];
+    on_wake(left, lambda { woken.append("left"); });
+    on_wake(right, lambda { woken.append("right"); });
+    for ui in [left, right] {
+        token = begin_view(ui);
+        submit_view(ui, token);
+        commit_view(ui, token);
+    }
+    left_rows: dict[int, Observation] = {};
+    right_rows: dict[int, Observation] = {};
+    watched_row(
+        left,
+        left_rows,
+        0,
+        lambda -> El {
+            left_source.read();
+            return col();
+        },
+    );
+    watched_row(
+        right,
+        right_rows,
+        0,
+        lambda -> El {
+            right_source.read();
+            return col();
+        },
+    );
+    left_source.invalidate();
+    assert woken == ["left"];
+    drop_rows({1: [right_rows]});
+    right_source.invalidate();
+    assert woken == ["left"];
+    assert right_source.watchers == {};
+    assert len(left_source.watchers) == 1;
+    drop_rows({1: [left_rows]});
+}
+
+test "a handler left over from a closed root does nothing" {
+    ui = native_root();
+    token = begin_view(ui);
+    submit_view(ui, token);
+    commit_view(ui, token);
+    mark_shown(ui, token);
+    ran: list[int] = [];
+    close_root(ui);
+    assert dispatch_event(
+        ui,
+        token,
+        lambda -> int {
+            ran.append(1);
+            return 1;
+        },
+    )
+        == 0;
+    assert ran == [];
 }

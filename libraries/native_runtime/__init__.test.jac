@@ -591,3 +591,34 @@ test "a closed root hears no more changes" {
     assert woken == [];
     assert not ui.schedule.dirty;
 }
+
+test "a root left dirty by an abandoned render is woken by the next change" {
+    source = Source();
+    ui = native_root();
+    woken: list[str] = [];
+    _draw(ui, [source]);
+    on_wake(ui, lambda { woken.append("wake"); });
+    token = begin_view(ui);
+    abort_view(ui, token);
+    assert woken == [];
+    source.invalidate();
+    source.invalidate();
+    assert woken == ["wake"];
+}
+
+test "closing one root leaves another's subscription to the same source" {
+    shared = Source();
+    left = native_root();
+    right = native_root();
+    woken: list[str] = [];
+    on_wake(left, lambda { woken.append("left"); });
+    on_wake(right, lambda { woken.append("right"); });
+    _draw(left, [shared]);
+    _draw(right, [shared]);
+    close_root(left);
+    shared.invalidate();
+    assert woken == ["right"];
+    assert len(shared.watchers) == 1;
+    close_root(right);
+    assert shared.watchers == {};
+}

@@ -70,7 +70,7 @@ impl WindowHooks.text_box(name: str, initial: str = "") -> EditorId {
 }
 
 impl dispatch_event(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
-    if token != ui.installed and token != ui.shown {
+    if ui.schedule.closed or (token != ui.installed and token != ui.shown) {
         return 0;
     }
     return dispatch(ui, token, handler);
@@ -549,7 +549,7 @@ impl run_app(
     try {
         run_scene_component(
             lambda (now: NativeRoot, token: int) -> ComponentScene {
-                drop_rows(watches, now.shown);
+                drop_rows(watches, now.installed);
                 with Render(ui=now, token=token, kit=kit) as render {
                     scene = app().place(
                         ComponentScene.new(col().w_full().h_full()), render

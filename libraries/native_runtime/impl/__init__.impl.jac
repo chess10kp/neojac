@@ -26,10 +26,11 @@ impl invalidate_root(ui: NativeRoot) {
 }
 
 impl request_view(s: Schedule) {
-    if s.closed or s.dirty {
+    if s.closed or s.signalled {
         return;
     }
     s.dirty = True;
+    s.signalled = True;
     wake = s.wake;
     if wake is not None {
         wake();
@@ -57,6 +58,7 @@ impl begin_view(ui: NativeRoot) -> int {
     s.rendering = True;
     s.busy = True;
     s.dirty = False;
+    s.signalled = False;
     ui.serial += 1;
     ui.pending = ui.serial;
     ui.observation.begin();
@@ -204,6 +206,7 @@ impl submit_view(ui: NativeRoot, token: int) {
 impl abort_view(ui: NativeRoot, token: int) {
     ensure_ui(not ui.schedule.busy or ui.schedule.rendering, "root busy");
     ensure_ui(token > 0 and token == ui.pending, "invalid discard");
+    ui.schedule.signalled = False;
     ui.observation.abort();
     ui.staged = {};
     ui.ordinals = {};
