@@ -23,19 +23,10 @@ impl Entry(post: Post) -> View {
 impl App -> View {
     with use("App") as me {
         current = me.state("channel", "general");
-        revision = me.state("revision", 0);
         now = current.read();
         channel = channel_named(inbox, now);
         log = posts(channel);
-        me.effect(
-            "mark",
-            [now, len(log)],
-            lambda {
-                if mark_seen(channel) > 0 {
-                    revision.write(revision.read() + 1);
-                }
-            },
-        );
+        me.effect("mark", mark_deps(channel, log), lambda { mark_seen(channel); });
 
         items: list[View] = [];
         for each in channels(inbox) {

@@ -1,5 +1,7 @@
 """Value and display widgets from Rune Kit, as views."""
 
+import from stdjac { Binding }
+
 obj WidgetView(View) {
     has build: Callable[[Render], El],
         style: Style | None = None,
@@ -131,6 +133,32 @@ def Switch(
     id: str = "",
 ) -> View;
 
+def BoundToggle(
+    label: str,
+    value: Binding[bool],
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
+def BoundCheckbox(
+    label: str,
+    value: Binding[bool],
+    description: str = "",
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
+def BoundSwitch(
+    label: str,
+    value: Binding[bool],
+    description: str = "",
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
 def RadioGroup(
     options: list[str],
     selected: int,
@@ -169,6 +197,17 @@ def Slider(
     maximum: float = 1.0,
     step: float = 0.01,
     on_commit: Callable[[float], None] | None = None,
+    disabled: bool = False,
+    style: Style | None = None,
+) -> View;
+
+def BoundSlider(
+    value: Binding[float],
+    id: str,
+    label: str = "",
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    step: float = 0.01,
     disabled: bool = False,
     style: Style | None = None,
 ) -> View;

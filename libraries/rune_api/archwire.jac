@@ -17,6 +17,7 @@ graph import {
         stage_component_window,
         update_window_revision,
         run_staged_window,
+        wake_window,
     }
     native ++> ui {
         El,
@@ -68,7 +69,7 @@ graph import {
 }
 
 graph import {
-    ui ++> inputs { View, Render, WindowHooks, nothing }
+    ui ++> inputs { View, Render, WindowHooks, nothing, text_of, set_text }
     native ++> inputs {
         ComponentScene,
         StateId,

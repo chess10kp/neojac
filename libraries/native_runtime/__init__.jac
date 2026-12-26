@@ -1,5 +1,7 @@
 """The native component runtime: roots, frames, state, effects and keyed subtrees."""
 
+import from stdjac { Observation, batch }
+
 obj Schedule {
     has dirty: bool = True,
         rendering: bool = False,
@@ -7,7 +9,8 @@ obj Schedule {
         closed: bool = False,
         running_effects: bool = False,
         effect_wrote: bool = False,
-        feedback: int = 0;
+        feedback: int = 0,
+        wake: Callable[[], None] | None = None;
 }
 
 obj Lifetime {
@@ -76,6 +79,7 @@ obj Frame {
 
 obj NativeRoot {
     has schedule: Schedule,
+        observation: Observation,
         live: dict[str, Frame],
         staged: dict[str, Frame],
         ordinals: dict[str, int],
@@ -110,6 +114,14 @@ obj Hooks {
 def native_root -> NativeRoot;
 
 def ensure_ui(ok: bool, why: str);
+
+def on_wake(ui: NativeRoot, wake: Callable[[], None]);
+
+def invalidate_root(ui: NativeRoot);
+
+def:priv request_view(s: Schedule);
+
+def:priv observed_change(s: Schedule);
 
 def begin_view(ui: NativeRoot) -> int;
 
@@ -149,6 +161,8 @@ def abort_view(ui: NativeRoot, token: int);
 def:priv start_effect(item: Effect, errors: list[Exception]);
 
 def install_frames(ui: NativeRoot, token: int);
+
+def:priv start_waiting(ui: NativeRoot, token: int, errors: list[Exception]);
 
 def commit_view(ui: NativeRoot, token: int);
 

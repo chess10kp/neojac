@@ -1,5 +1,6 @@
 impl run_scene_component(view: Callable[[NativeRoot, int], ComponentScene]) {
     ui = native_root();
+    on_wake(ui, lambda { wake_window(); });
     errors: list[Exception] = [];
     shown = lambda (revision: int) -> int {
         try {

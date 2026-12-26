@@ -18,5 +18,6 @@ graph import {
         deliver,
         unseen_in,
         mark_seen,
+        mark_deps,
     }
 }

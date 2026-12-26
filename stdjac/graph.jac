@@ -101,10 +101,14 @@ glob _store: dyn Store | None = None,
      _mark: list[int] = [0],
      _shapes: dict[str, str] = {},
      _new_shapes: dict[str, str] = {},
-     _home: Root = root;
+     _home: Root = root,
+     _changes: Source = Source(),
+     _changed: list[bool] = [False];
 
 glob TRIES: int = 4;
 def:pub grant(n: Node, level: AccessLevel = AccessLevel.READ);
+def:pub observe_graph;
+
 def keeper -> tuple[dyn Store, dyn Codec];
 def unmade(r: Row, why: str) -> DataError;
 def take_node(r: Row) -> Node;

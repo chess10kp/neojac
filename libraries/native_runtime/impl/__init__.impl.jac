@@ -7,7 +7,38 @@ impl Cell.write(value: T) {
 }
 
 impl native_root -> NativeRoot {
-    return NativeRoot(schedule=Schedule(), live={}, staged={}, ordinals={});
+    s = Schedule();
+    return NativeRoot(
+        schedule=s,
+        observation=Observation(notify=lambda { observed_change(s); }),
+        live={},
+        staged={},
+        ordinals={},
+    );
+}
+
+impl on_wake(ui: NativeRoot, wake: Callable[[], None]) {
+    ui.schedule.wake = wake;
+}
+
+impl invalidate_root(ui: NativeRoot) {
+    observed_change(ui.schedule);
+}
+
+impl request_view(s: Schedule) {
+    if s.closed or s.dirty {
+        return;
+    }
+    s.dirty = True;
+    wake = s.wake;
+    if wake is not None {
+        wake();
+    }
+}
+
+impl observed_change(s: Schedule) {
+    s.effect_wrote = s.effect_wrote or s.running_effects;
+    request_view(s);
 }
 
 impl ensure_ui(ok: bool, why: str) {
@@ -28,6 +59,7 @@ impl begin_view(ui: NativeRoot) -> int {
     s.dirty = False;
     ui.serial += 1;
     ui.pending = ui.serial;
+    ui.observation.begin();
     return ui.pending;
 }
 
@@ -164,6 +196,7 @@ impl submit_view(ui: NativeRoot, token: int) {
             len(frame.slots) == len(frame.cells) + len(frame.effects), "incomplete hook"
         );
     }
+    ui.observation.end();
     ui.schedule.rendering = False;
     ui.schedule.busy = False;
 }
@@ -171,6 +204,7 @@ impl submit_view(ui: NativeRoot, token: int) {
 impl abort_view(ui: NativeRoot, token: int) {
     ensure_ui(not ui.schedule.busy or ui.schedule.rendering, "root busy");
     ensure_ui(token > 0 and token == ui.pending, "invalid discard");
+    ui.observation.abort();
     ui.staged = {};
     ui.ordinals = {};
     ui.pending = 0;
@@ -250,9 +284,10 @@ impl commit_view(ui: NativeRoot, token: int) {
     s = ui.schedule;
     ensure_ui(not s.busy and token > 0 and token == ui.pending, "invalid commit");
     s.busy = True;
-    s.running_effects = True;
     try {
-        install_frames(ui, token);
+        ui.observation.commit();
+        s.running_effects = True;
+        batch(lambda { install_frames(ui, token); });
     } finally {
         s.busy = False;
         s.running_effects = False;
@@ -271,26 +306,7 @@ impl mark_shown(ui: NativeRoot, token: int) {
     s.running_effects = True;
     errors: list[Exception] = [];
     try {
-        keep: list[Waiting] = [];
-        for w in ui.waiting {
-            if w.token > token {
-                keep.append(w);
-                continue;
-            }
-            if w.frame not in ui.live {
-                continue;
-            }
-            frame = ui.live[w.frame];
-            if w.slot not in frame.effects {
-                continue;
-            }
-            item = frame.effects[w.slot];
-            if item is not w.item or item.active {
-                continue;
-            }
-            start_effect(item, errors);
-        }
-        ui.waiting = keep;
+        batch(lambda { start_waiting(ui, token, errors); });
     } finally {
         s.busy = False;
         s.running_effects = False;
@@ -298,6 +314,29 @@ impl mark_shown(ui: NativeRoot, token: int) {
     if len(errors) > 0 {
         raise errors[0];
     }
+}
+
+impl start_waiting(ui: NativeRoot, token: int, errors: list[Exception]) {
+    keep: list[Waiting] = [];
+    for w in ui.waiting {
+        if w.token > token {
+            keep.append(w);
+            continue;
+        }
+        if w.frame not in ui.live {
+            continue;
+        }
+        frame = ui.live[w.frame];
+        if w.slot not in frame.effects {
+            continue;
+        }
+        item = frame.effects[w.slot];
+        if item is not w.item or item.active {
+            continue;
+        }
+        start_effect(item, errors);
+    }
+    ui.waiting = keep;
 }
 
 impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
@@ -312,9 +351,10 @@ impl dispatch(ui: NativeRoot, token: int, handler: Callable[[], int]) -> int {
     s.busy = True;
     s.feedback = 0;
     try {
-        answer = handler();
-        s.dirty = True;
-        return answer;
+        answer: list[int] = [];
+        batch(lambda { answer.append(handler()); });
+        request_view(s);
+        return answer[0];
     } finally {
         s.busy = False;
     }
@@ -328,8 +368,10 @@ impl close_root(ui: NativeRoot) {
     ensure_ui(not s.busy, "root busy");
     s.closed = True;
     s.dirty = False;
+    s.wake = None;
+    ui.observation.dispose();
     ui.staged = {};
-    install_frames(ui, 0);
+    batch(lambda { install_frames(ui, 0); });
     ui.waiting = [];
 }
 
@@ -346,8 +388,7 @@ impl make_access(owner: Lifetime, initial: any, reactive: bool) -> Access {
         ensure_ui(type(storage[0]) == type(value), "changed cell type");
         storage[0] = value;
         if reactive {
-            s.dirty = True;
-            s.effect_wrote = s.effect_wrote or s.running_effects;
+            observed_change(s);
         }
     };
     return Access(fetch=read, store_value=write);

@@ -1,6 +1,7 @@
 """Components for a Rune window, written as JSX tags that return views."""
 
-import from native_runtime { NativeRoot, Hooks, component, dispatch }
+import from native_runtime { NativeRoot, Hooks, component, dispatch, invalidate_root }
+import from stdjac { Observation }
 
 obj WindowHooks(Hooks) {
     def text_box(name: str, initial: str = "") -> EditorId;
@@ -10,7 +11,8 @@ obj Render {
     has ui: NativeRoot,
         token: int,
         kit: Kit,
-        parents: list[str] = [];
+        parents: list[str] = [],
+        row_watches: list[dict[int, Observation]] = [];
 
     def guard(handler: Callable[[], None]) -> Callable[[], int];
 
@@ -26,6 +28,14 @@ obj Render {
 
     def __exit__(exc_type: any, exc: any, trace: any) -> bool;
 }
+
+def watched_row(
+    ui: NativeRoot, watches: dict[int, Observation], at: int, build: Callable[[], El]
+) -> El;
+
+def drop_rows(
+    watches: dict[int, list[dict[int, Observation]]], before: int | None = None
+);
 
 glob rendering: Render | None = None;
 

@@ -10,6 +10,7 @@ import from native_runtime {
     commit_view,
     mark_shown,
     close_root,
+    on_wake,
 }
 
 def run_scene_component(view: Callable[[NativeRoot, int], ComponentScene]);

@@ -283,6 +283,11 @@ pub(crate) fn window_frame() -> (String, (f32, f32), Kit) {
     WINDOW_FRAME.with(|slot| slot.borrow().clone())
 }
 
+/// Makes the window poll again, from any thread; nothing while no window is open.
+pub fn wake_window() {
+    shell::wake();
+}
+
 /// Opens the window `stage_component_window` prepared and runs Rune's event loop until a poll
 /// quits it. No arguments, so Jac can call it with `wait flow` and release the program's lock
 /// while the loop runs; a `flow` worker keeps running meanwhile, and a callback takes the lock

@@ -1,5 +1,7 @@
 """Fields, pickers, tables, trees, grids and logs, whose state Rune edits."""
 
+import from stdjac { Binding }
+
 obj SceneView(View) {
     has build: Callable[[ComponentScene, Render], ComponentScene];
 
@@ -297,3 +299,23 @@ def EditableGrid(
     on_sort: Callable[[str, int], None] = ignore_grid_sort,
     on_select: Callable[[str, str], None] = ignore_cell,
 ) -> View;
+
+obj Seen[T] {
+    has value: T;
+}
+
+obj BoundText {
+    has box: EditorId,
+        on_change: Callable[[], None];
+}
+
+obj BoundNumber {
+    has state: StateId,
+        on_change: Callable[[], None];
+}
+
+def bound_text(me: WindowHooks, name: str, value: Binding[str]) -> BoundText;
+
+def bound_number(
+    me: WindowHooks, name: str, value: Binding[float | None]
+) -> BoundNumber;

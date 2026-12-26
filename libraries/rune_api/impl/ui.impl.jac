@@ -273,8 +273,47 @@ impl CodeView.place(scene: ComponentScene, render: Render) -> ComponentScene {
     );
 }
 
+impl watched_row(
+    ui: NativeRoot, watches: dict[int, Observation], at: int, build: Callable[[], El]
+) -> El {
+    watch = watches.get(at);
+    if watch is None {
+        watch = Observation(notify=lambda { invalidate_root(ui); });
+        watches[at] = watch;
+    }
+    watch.begin();
+    built = False;
+    try {
+        element = build();
+        built = True;
+        return element;
+    } finally {
+        watch.end();
+        if built {
+            watch.commit();
+        } else {
+            watch.abort();
+        }
+    }
+}
+
+impl drop_rows(
+    watches: dict[int, list[dict[int, Observation]]], before: int | None = None
+) {
+    for token in [t for t in watches if before is None or t < before] {
+        for rows in watches.pop(token) {
+            for watch in rows.values() {
+                watch.dispose();
+            }
+        }
+    }
+}
+
 impl LazyListView.place(scene: ComponentScene, render: Render) -> ComponentScene {
     build = self.item;
+    ui = render.ui;
+    watches: dict[int, Observation] = {};
+    render.row_watches.append(watches);
     return scene_list(
         scene,
         self.id,
@@ -282,7 +321,11 @@ impl LazyListView.place(scene: ComponentScene, render: Render) -> ComponentScene
         self.row_height,
         self.follow_end,
         self.row_id,
-        lambda (at: int) -> El { return build(at).el(render); },
+        lambda (at: int) -> El {
+            return watched_row(
+                ui, watches, at, lambda -> El { return build(at).el(render); }
+            );
+        },
     );
 }
 
@@ -502,11 +545,21 @@ impl run_app(
     kit: Kit = Kit.neutral(True),
 ) {
     window_setup(title, width, height, kit);
-    run_scene_component(
-        lambda (now: NativeRoot, token: int) -> ComponentScene {
-            with Render(ui=now, token=token, kit=kit) as render {
-                return app().place(ComponentScene.new(col().w_full().h_full()), render);
-            }
-        },
-    );
+    watches: dict[int, list[dict[int, Observation]]] = {};
+    try {
+        run_scene_component(
+            lambda (now: NativeRoot, token: int) -> ComponentScene {
+                drop_rows(watches, now.shown);
+                with Render(ui=now, token=token, kit=kit) as render {
+                    scene = app().place(
+                        ComponentScene.new(col().w_full().h_full()), render
+                    );
+                    watches[token] = render.row_watches;
+                    return scene;
+                }
+            },
+        );
+    } finally {
+        drop_rows(watches);
+    }
 }

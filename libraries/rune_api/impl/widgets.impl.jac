@@ -291,6 +291,57 @@ impl Switch(
     );
 }
 
+impl BoundToggle(
+    label: str,
+    value: Binding[bool],
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    get = value.get;
+    return Toggle(label, get(), value.put, disabled=disabled, style=style, id=id);
+}
+
+impl BoundCheckbox(
+    label: str,
+    value: Binding[bool],
+    description: str = "",
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    get = value.get;
+    return Checkbox(
+        label,
+        get(),
+        value.put,
+        description=description,
+        disabled=disabled,
+        style=style,
+        id=id,
+    );
+}
+
+impl BoundSwitch(
+    label: str,
+    value: Binding[bool],
+    description: str = "",
+    disabled: bool = False,
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    get = value.get;
+    return Switch(
+        label,
+        get(),
+        value.put,
+        description=description,
+        disabled=disabled,
+        style=style,
+        id=id,
+    );
+}
+
 impl RadioGroup(
     options: list[str],
     selected: int,
@@ -403,6 +454,30 @@ impl Slider(
                 ),
             );
         },
+        style=style,
+    );
+}
+
+impl BoundSlider(
+    value: Binding[float],
+    id: str,
+    label: str = "",
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    step: float = 0.01,
+    disabled: bool = False,
+    style: Style | None = None,
+) -> View {
+    get = value.get;
+    return Slider(
+        get(),
+        value.put,
+        id,
+        label=label,
+        minimum=minimum,
+        maximum=maximum,
+        step=step,
+        disabled=disabled,
         style=style,
     );
 }

@@ -1,4 +1,8 @@
+import from stdjac { Source }
+
 glob log: list[str] = [];
+
+def _draw(ui: NativeRoot, reads: list[Source]);
 
 def _publish(ui: NativeRoot, label: str, layout: bool) -> int;
 def _refusal(attempt: Callable[[], None]) -> str;
@@ -469,4 +473,121 @@ test "a list or map cell cannot change its type between renders" {
         == "changed cell type";
     assert _refusal(lambda { again.map_state("m", "s", {"a": "a"}); })
         == "changed map type";
+}
+
+impl _draw(ui: NativeRoot, reads: list[Source]) {
+    token = begin_view(ui);
+    for source in reads {
+        source.read();
+    }
+    submit_view(ui, token);
+    commit_view(ui, token);
+}
+
+test "each root wakes once for a change to what its own view read" {
+    shared = Source();
+    local_source = Source();
+    left = native_root();
+    right = native_root();
+    woken: list[str] = [];
+    on_wake(left, lambda { woken.append("left"); });
+    on_wake(right, lambda { woken.append("right"); });
+    _draw(left, [shared, local_source]);
+    _draw(right, [shared]);
+    local_source.invalidate();
+    local_source.invalidate();
+    assert woken == ["left"];
+    assert not right.schedule.dirty;
+    shared.invalidate();
+    assert woken == ["left", "right"];
+}
+
+test "a render replaces what the root depends on" {
+    first = Source();
+    second = Source();
+    ui = native_root();
+    _draw(ui, [first]);
+    _draw(ui, [second]);
+    first.invalidate();
+    assert not ui.schedule.dirty;
+    second.invalidate();
+    assert ui.schedule.dirty;
+}
+
+test "an aborted render keeps the dependencies of the committed one" {
+    kept = Source();
+    dropped = Source();
+    ui = native_root();
+    _draw(ui, [kept]);
+    token = begin_view(ui);
+    dropped.read();
+    abort_view(ui, token);
+    _draw(ui, [kept]);
+    token = begin_view(ui);
+    dropped.read();
+    submit_view(ui, token);
+    abort_view(ui, token);
+    ui.schedule.dirty = False;
+    dropped.invalidate();
+    assert not ui.schedule.dirty;
+    kept.invalidate();
+    assert ui.schedule.dirty;
+}
+
+test "a change between a read and its commit makes the root render again" {
+    source = Source();
+    ui = native_root();
+    token = begin_view(ui);
+    source.read();
+    submit_view(ui, token);
+    source.invalidate();
+    commit_view(ui, token);
+    assert ui.schedule.dirty;
+}
+
+test "an effect that changes what the view read renders again, up to the limit" {
+    source = Source();
+    ui = native_root();
+    publish = lambda (token: int) {
+        source.read();
+        _box(ui).effect("bump", [token], lambda { source.invalidate(); });
+        submit_view(ui, token);
+        commit_view(ui, token);
+    };
+    for _ in range(50) {
+        assert poll_view(ui, publish) > 0;
+        assert ui.schedule.effect_wrote;
+    }
+    assert _refusal(lambda { poll_view(ui, publish); }) == "effect update limit";
+}
+
+test "a handler's changes reach the root after it returns" {
+    source = Source();
+    ui = native_root();
+    _draw(ui, [source]);
+    woken: list[str] = [];
+    on_wake(ui, lambda { woken.append("wake"); });
+    dispatch(
+        ui,
+        ui.installed,
+        lambda -> int {
+            source.invalidate();
+            source.invalidate();
+            assert woken == [];
+            return 1;
+        },
+    );
+    assert woken == ["wake"];
+}
+
+test "a closed root hears no more changes" {
+    source = Source();
+    ui = native_root();
+    woken: list[str] = [];
+    _draw(ui, [source]);
+    on_wake(ui, lambda { woken.append("wake"); });
+    close_root(ui);
+    source.invalidate();
+    assert woken == [];
+    assert not ui.schedule.dirty;
 }

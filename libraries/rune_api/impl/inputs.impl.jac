@@ -650,3 +650,50 @@ impl EditableGrid(
         },
     );
 }
+
+impl bound_text(me: WindowHooks, name: str, value: Binding[str]) -> BoundText {
+    get = value.get;
+    now = get();
+    box = me.text_box("bound:" + name, now);
+    seen = me.lazy(
+        "bound-text:" + name, lambda -> Seen[str] { return Seen[str](value=now); }
+    ).read();
+    if now != seen.value {
+        seen.value = now;
+        set_text(box, now);
+    }
+    edited = box.clone();
+    return BoundText(
+        box=box,
+        on_change=lambda {
+            put = value.put;
+            put(text_of(edited));
+            seen.value = get();
+        },
+    );
+}
+
+impl bound_number(
+    me: WindowHooks, name: str, value: Binding[float | None]
+) -> BoundNumber {
+    get = value.get;
+    now = get();
+    state = number_state(me, "bound:" + name, now);
+    seen = me.lazy(
+        "bound-number:" + name,
+        lambda -> Seen[float | None] { return Seen[float | None](value=now); },
+    ).read();
+    if now != seen.value {
+        seen.value = now;
+        set_number(state, now);
+    }
+    edited = state.clone();
+    return BoundNumber(
+        state=state,
+        on_change=lambda {
+            put = value.put;
+            put(number_value(edited));
+            seen.value = get();
+        },
+    );
+}
