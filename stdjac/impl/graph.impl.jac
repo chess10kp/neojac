@@ -187,7 +187,19 @@ impl grant(n: Node, level: AccessLevel = AccessLevel.READ) {
 }
 
 impl observe_graph {
-    _changes.read();
+    if not isinstance(_gate.turns, Alone) {
+        raise RuntimeError(
+            "observe_graph: the graph is observed on a single execution context"
+        );
+    }
+    source = _gate.changes;
+    if source is None {
+        made = Source(on_error=observer_failed);
+        _gate.changes = made;
+        _gate.observed = lambda { made.invalidate(); };
+        source = made;
+    }
+    source.read();
 }
 
 impl keeper -> tuple[dyn Store, dyn Codec] {
@@ -551,7 +563,7 @@ impl find_root(user: str) {
         mine = Root();
         _roots[jid(mine)] = mine;
         _user_roots[user] = mine;
-        _changed[0] = True;
+        _gate.changed = True;
         return;
     }
     kept = node_kept(s.root_of(user));
@@ -580,7 +592,7 @@ impl find_root(user: str) {
         _user_roots[user] = winner as Root;
         return;
     }
-    _changed[0] = True;
+    _gate.changed = True;
     _nodes[rid] = r;
     _kept[rid] = data;
     _versions[rid] = 1;
@@ -624,26 +636,33 @@ impl Alone.waits -> bool {
 
 impl store_in_turn(turns: dyn Turns) {
     _gate.turns = turns;
+    if not isinstance(turns, Alone) {
+        _gate.observed = None;
+        _gate.changes = None;
+    }
 }
 
 impl in_turn(work: Callable[[], None]) {
-    told: list[bool] = [];
+    told: list[Callable[[], None]] = [];
     try {
         _gate.turns.take(
             lambda {
                 try {
                     work();
                 } finally {
-                    if _changed[0] {
-                        _changed[0] = False;
-                        told.append(True);
+                    if _gate.changed {
+                        _gate.changed = False;
+                        observed = _gate.observed;
+                        if observed is not None {
+                            told.append(observed);
+                        }
                     }
                 }
             },
         );
     } finally {
-        if told {
-            _changes.invalidate();
+        for tell in told {
+            tell();
         }
     }
 }
@@ -976,7 +995,7 @@ impl sweep_kept -> int {
         return 0;
     }
     mark = s.write(w);
-    _changed[0] = True;
+    _gate.changed = True;
     for r in w.gone {
         if r.kind == "e" and r.id in _edges {
             rt_drop_held_edge(_edges[r.id]);
@@ -1147,7 +1166,7 @@ impl write_changes {
     }
     mark = s.write(w);
     if w.rows or w.gone {
-        _changed[0] = True;
+        _gate.changed = True;
     }
     for r in w.rows {
         _kept[r.id] = r.data;
@@ -1271,7 +1290,7 @@ impl take_in {
                     held_back = True;
                     continue;
                 }
-                _changed[0] = True;
+                _gate.changed = True;
                 del _edges_at[nid];
                 rt_await_edges(n);
             }
@@ -1284,7 +1303,7 @@ impl take_in {
                 held_back = True;
                 continue;
             }
-            _changed[0] = True;
+            _gate.changed = True;
             rt_drop_held_edge(_edges[i]);
             forget(i);
         }
@@ -1295,7 +1314,7 @@ impl take_in {
                 held_back = True;
                 continue;
             }
-            _changed[0] = True;
+            _gate.changed = True;
             n = _nodes[i];
             for into in [False, True] {
                 for e in rt_edges_held(n, into) {
@@ -1316,7 +1335,7 @@ impl take_in {
                 }
                 if r.data != _kept[r.id] {
                     data: dict[str, any] = json.loads(r.data);
-                    _changed[0] = True;
+                    _gate.changed = True;
                     c.fill_node(_nodes[r.id], data);
                     if "__grant" in data {
                         _grants[r.id] = int(data["__grant"]);
@@ -1327,7 +1346,7 @@ impl take_in {
                 }
                 _versions[r.id] = r.version;
             } elif r.id not in _nodes and r.type_name == "Root" {
-                _changed[0] = True;
+                _gate.changed = True;
             }
             continue;
         }
@@ -1338,7 +1357,7 @@ impl take_in {
                     continue;
                 }
                 if r.data != _kept[r.id] {
-                    _changed[0] = True;
+                    _gate.changed = True;
                     c.fill_edge(_edges[r.id], json.loads(r.data));
                     _kept[r.id] = r.data;
                 }
@@ -1349,7 +1368,7 @@ impl take_in {
         if r.src in _edges_at or r.dst in _edges_at {
             bring_nodes([r.src, r.dst]);
             if r.src in _nodes and r.dst in _nodes {
-                _changed[0] = True;
+                _gate.changed = True;
                 take_edge(r);
                 for end in [r.src, r.dst] {
                     if end in _edges_at {
@@ -1373,7 +1392,7 @@ impl adopt_shared {
     kept = node_kept(s.shared_root());
     if kept is not None {
         _new_shared.clear();
-        _changed[0] = True;
+        _gate.changed = True;
         rt_set_shared_root(kept as Root);
     }
 }
@@ -1441,7 +1460,7 @@ impl put_back {
     for r in fresh {
         for into in [False, True] {
             for link in rt_edges_held(r, into) {
-                _changed[0] = True;
+                _gate.changed = True;
                 rt_drop_held_edge(link);
             }
         }
@@ -1449,7 +1468,7 @@ impl put_back {
     for (nid, n) in _nodes.items() {
         if node_differs(n, nid) {
             data: dict[str, any] = json.loads(_kept[nid]);
-            _changed[0] = True;
+            _gate.changed = True;
             c.fill_node(n, data);
             if "__grant" in data {
                 _grants[nid] = int(data["__grant"]);
@@ -1460,7 +1479,7 @@ impl put_back {
     }
     for (eid, link) in _edges.items() {
         if edge_differs(link, eid) {
-            _changed[0] = True;
+            _gate.changed = True;
             c.fill_edge(link, json.loads(_kept[eid]));
         }
     }
@@ -1468,7 +1487,7 @@ impl put_back {
         for into in [False, True] {
             for link in rt_edges_held(n, into) {
                 if jid(link) not in _edges {
-                    _changed[0] = True;
+                    _gate.changed = True;
                     rt_drop_held_edge(link);
                 }
             }
@@ -1477,7 +1496,7 @@ impl put_back {
             now = edges_here(n);
             for eid in _edges_at[nid] {
                 if eid not in now {
-                    _changed[0] = True;
+                    _gate.changed = True;
                     del _edges_at[nid];
                     rt_await_edges(n);
                     break;
@@ -1486,7 +1505,7 @@ impl put_back {
         }
     }
     if _removed {
-        _changed[0] = True;
+        _gate.changed = True;
     }
     _removed.clear();
     adopt_shared();

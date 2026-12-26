@@ -249,3 +249,50 @@ test "a call that fails to enter or enter again holds no place at the gate" {
     assert len(ran) == 1;
     assert len(_gate.running) == 0;
 }
+
+obj Threaded(Turns) {
+    def take(work: Callable[[], None]) {
+        work();
+    }
+
+    def rest {}
+
+    def wake {}
+
+    def waits -> bool {
+        return True;
+    }
+}
+
+test "handing the graph to threads detaches observers and refuses new ones" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("dee");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+
+    told: list[bool] = [];
+    seen = Observation(notify=lambda { told.append(True) });
+    seen.begin();
+    observe_graph();
+    seen.end();
+    seen.commit();
+
+    store_in_turn(Threaded());
+    refused = False;
+    try {
+        note.text = "second";
+        commit();
+        observe_graph();
+    } except RuntimeError {
+        refused = True;
+    } finally {
+        store_in_turn(Alone());
+    }
+    assert refused;
+    assert "second" in store.kept[jid(note)].data;
+    assert len(told) == 0;
+    seen.dispose();
+}

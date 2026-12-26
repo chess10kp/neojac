@@ -102,9 +102,7 @@ glob _store: dyn Store | None = None,
      _mark: list[int] = [0],
      _shapes: dict[str, str] = {},
      _new_shapes: dict[str, str] = {},
-     _home: Root = root,
-     _changes: Source = Source(on_error=observer_failed),
-     _changed: list[bool] = [False];
+     _home: Root = root;
 
 glob TRIES: int = 4;
 def:pub grant(n: Node, level: AccessLevel = AccessLevel.READ);
@@ -161,7 +159,10 @@ obj StoreGate {
         numbered: int = 0,
         settling: bool = False,
         epoch: int = 0,
-        refused: list[str] = [];
+        refused: list[str] = [],
+        changed: bool = False,
+        observed: Callable[[], None] | None = None,
+        changes: Source | None = None;
 
     def refusal -> StoreConflict;
     def pass_gate(f: Flight);

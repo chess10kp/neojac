@@ -31,15 +31,19 @@ generator writes, each example that declares that library (`neojac check` of
 its spaces and `neojac build` of its apps), and the window checks, which drive
 those examples with no display.
 
-What it does not reach: the directory NEOJAC_CARRIED names holds the pages and
-nothing else, so everything but the pages is the release's. A package's modules
-are checked against the contracts the release carries, not this checkout's, and
-an example is checked with the release's stdjac, abstractions, standard plugins
-and libraries. A package's own modules, and the libraries it declares by their
-place, are this checkout's.
+What it does not reach: the directory NEOJAC_CARRIED names for the pages holds
+them and nothing else, so everything but the pages is the release's. A package's
+modules are checked against the contracts the release carries, not this
+checkout's, and an example is checked with the release's stdjac, abstractions,
+standard plugins and libraries. A package's own modules, and the libraries it
+declares by their place, are this checkout's. The exception is
+libraries/native_runtime, what declares it or compiles Rune, and the window
+checks: they import what only this checkout's stdjac has, so for them
+NEOJAC_CARRIED names a directory that holds that stdjac and nothing else.
 """
 
 import fnmatch
+import functools
 import json
 import os
 import shutil
@@ -70,6 +74,7 @@ MODULES_LEFT_OUT = {
 # What compiles Rune is left to `--rune`: the library that binds it, and a
 # project that declares that library.
 RUNE = "libraries/rune_api"
+NATIVE = "libraries/native_runtime"
 BUILDS_RUNE = "it compiles Rune: minutes of a processor's time, more than this check takes (--rune runs it)"
 TESTS_LEFT_OUT = {
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
@@ -79,15 +84,16 @@ TESTS_LEFT_OUT = {
 
 class Job:
     """One run of neojac: what it checks, the directory it runs in, its
-    arguments, whether it reads this checkout's pages, and whether it compiles
-    Rune."""
+    arguments, whether it reads this checkout's pages, whether it compiles
+    Rune, and whether it reads this checkout's stdjac."""
 
-    def __init__(self, what, at, args, pages=False, rune=False):
+    def __init__(self, what, at, args, pages=False, rune=False, stdjac=False):
         self.what = what
         self.at = at
         self.args = args
         self.pages = pages
         self.rune = rune
+        self.stdjac = stdjac
 
 
 def neojac():
@@ -171,12 +177,27 @@ def spaces(n, d):
     return out, ""
 
 
-def builds_rune(d):
-    """Whether package or example `d` compiles Rune."""
+@functools.cache
+def places(d):
+    """The directories, from the root, of the packages that package or example
+    `d` declares by their place."""
     with open(os.path.join(ROOT, d, "jac.toml"), "rb") as f:
         declared = tomllib.load(f).get("packages", {})
-    paths = [p["path"] for p in declared.values() if isinstance(p, dict) and "path" in p]
-    return d == RUNE or any(os.path.normpath(os.path.join(d, p)) == RUNE for p in paths)
+    return frozenset(
+        os.path.normpath(os.path.join(d, p["path"]))
+        for p in declared.values()
+        if isinstance(p, dict) and "path" in p
+    )
+
+
+def builds_rune(d):
+    """Whether package or example `d` compiles Rune."""
+    return d == RUNE or RUNE in places(d)
+
+
+def reads_stdjac(d):
+    """Whether package or example `d` needs this checkout's stdjac."""
+    return d == NATIVE or NATIVE in places(d) or builds_rune(d)
 
 
 def space_checks(d, declared, out, left):
@@ -253,17 +274,24 @@ def planned(n, rune):
             ".",
             ["python", "-I", "scripts/verify_rune_windows.py"],
             rune=True,
+            stdjac=True,
         )
     )
+    reading = {d for d in packages + examples if reads_stdjac(d)}
+    for job in out:
+        if job.at in reading:
+            job.stdjac = True
     if rune:
         return [job for job in out if job.rune], [], unplanned
     left += [(job.what, BUILDS_RUNE) for job in out if job.rune]
     return [job for job in out if not job.rune], left, unplanned
 
 
-def run(n, job, pages_store):
+def run(n, job, pages_store, stdjac_store):
     """Whether `job` passed, how long it took, and what it said."""
     env = os.environ.copy()
+    if job.stdjac:
+        env["NEOJAC_CARRIED"] = stdjac_store
     if job.pages:
         env["NEOJAC_CARRIED"] = pages_store
         placed = subprocess.run([n, "docs", "--path"], env=env, capture_output=True, text=True)
@@ -290,10 +318,15 @@ def main():
     for what, said in unplanned:
         print(f"FAIL  {what}\n      " + said.rstrip("\n").replace("\n", "\n      "), flush=True)
         failed.append(what)
-    with tempfile.TemporaryDirectory(prefix="neojac-check-") as pages_store:
+    with (
+        tempfile.TemporaryDirectory(prefix="neojac-check-") as pages_store,
+        tempfile.TemporaryDirectory(prefix="neojac-check-") as stdjac_store,
+    ):
         os.symlink(os.path.join(ROOT, "docs"), os.path.join(pages_store, "docs"))
+        os.mkdir(os.path.join(stdjac_store, "rt"))
+        os.symlink(os.path.join(ROOT, "stdjac"), os.path.join(stdjac_store, "rt", "stdjac"))
         for job in jobs:
-            ok, took, said = run(n, job, pages_store)
+            ok, took, said = run(n, job, pages_store, stdjac_store)
             print(f"{'ok  ' if ok else 'FAIL'}  {job.what} ({took:.1f}s)", flush=True)
             if not ok:
                 failed.append(job.what)
