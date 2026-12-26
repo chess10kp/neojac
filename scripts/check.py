@@ -202,7 +202,7 @@ def planned(n, rune):
         Job(
             "exports: the committed Rune exports are the generator's",
             ".",
-            ["python", "-I", "scripts/gen_rune_exports.py", "--check"],
+            ["python", "-I", "scripts/gen_rune_exports.py", "--check", "--probe"],
             rune=True,
         ),
     ]

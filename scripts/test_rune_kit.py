@@ -151,5 +151,117 @@ class KitTests(unittest.TestCase):
         self.assertNotEqual(kit_map["rune_kit_core::List"], "KitList")
 
 
+def specialization(name):
+    return next(spec for spec in rune_kit._SPECIALIZED if spec["name"] == name)
+
+
+def spelled_type(shape):
+    """The rustdoc JSON of a type as rune_kit spells it."""
+    if shape.startswith("impl "):
+        return {"impl_trait": [{"trait_bound": {"trait": {"path": shape[5:]}}}, {"outlives": "'static"}]}
+    if shape.startswith("&"):
+        mutable = shape.startswith("&mut ")
+        return {"borrowed_ref": {"is_mutable": mutable, "type": spelled_type(shape[5 if mutable else 1:])}}
+    if shape == "[f32; 2]":
+        return {"array": {"type": {"primitive": "f32"}, "len": "2"}}
+    if shape.startswith("["):
+        return {"slice": spelled_type(shape[1:-1])}
+    if shape in ("bool", "f32"):
+        return {"primitive": shape}
+    if shape == "Self":
+        return SELF
+    return {"resolved_path": {"path": shape, "id": 999}}
+
+
+class FakeDefinitions:
+    """Definitions of just the methods a specialization calls."""
+
+    def __init__(self, methods):
+        self.types = {}
+        for (key, name), (inputs, output) in methods.items():
+            self.types.setdefault(key, {})[name] = function(
+                [["self", SELF], *([f"a{i}", spelled_type(t)] for i, t in enumerate(inputs))], spelled_type(output))
+
+    def find(self, key):
+        if key not in self.types:
+            return None
+        data = crate({"T": (self.types[key], [])})
+        return data, next(i for i, item in data["index"].items() if item["name"] == "T")
+
+
+class SpecializationTests(unittest.TestCase):
+    def check(self, spec, methods=None, exported=lambda key: key.split("::")[-1]):
+        defs = FakeDefinitions(spec["methods"] if methods is None else methods)
+        return rune_kit._specialize(gen, defs, exported, spec)
+
+    def test_every_specialization_is_accepted_when_its_methods_are_there(self):
+        for spec in rune_kit._SPECIALIZED:
+            names, problem = self.check(spec)
+            self.assertIsNone(problem, spec["name"])
+            declaration, implementation, rust = rune_kit._specialized_component("Kit", spec, names, "El")
+            self.assertIn("state: StateId", declaration)
+            self.assertIn(f"return {spec['function']}(", implementation)
+            self.assertIn("::<App>::new(", rust)
+
+    def test_a_changed_viewport_or_a_missing_method_is_refused_by_name(self):
+        spec = specialization("HeadlessErasedNodeGraph")
+        key = (spec["erased"], "build")
+        changed = {**spec["methods"], key: (["&NodeGraphState", "f32"], "El")}
+        names, problem = self.check(spec, changed)
+        self.assertIsNone(names)
+        self.assertIn("ErasedNodeGraph::build", problem)
+        missing = {k: v for k, v in spec["methods"].items() if k[1] != "into_erased"}
+        self.assertIn("NodeGraph::into_erased", self.check(spec, missing)[1])
+
+    def test_a_type_a_target_lacks_is_refused(self):
+        spec = specialization("HeadlessCombobox")
+        names, problem = self.check(spec, exported=lambda key: None if key.endswith("Option") else key)
+        self.assertIsNone(names)
+        self.assertEqual(problem, "ComboboxOption is not exported on every target")
+
+    def test_a_viewport_is_two_f32_and_chip_removal_falls_back_to_choose(self):
+        graph = specialization("HeadlessNodeGraph")
+        _, implementation, rust = rune_kit._specialized_component("Kit", graph, self.check(graph)[0], "El")
+        self.assertIn("f32(width),\n                f32(height),", implementation)
+        self.assertIn("[width, height]", rust)
+        combo = specialization("HeadlessCombobox")
+        _, implementation, _ = rune_kit._specialized_component("Kit", combo, self.check(combo)[0], "El")
+        self.assertIn("remove_handler = choose_handler;", implementation)
+        self.assertIn("data.select(picked);", implementation)
+
+    def test_renderer_discovery_uses_the_callback_signature_not_widget_or_method_names(self):
+        def setter(output=EL, lifetime="'static", args=()):
+            sig = {"inputs": list(args), "output": output}
+            trait = {"path": "Fn", "args": {"parenthesized": sig}}
+            callback = {"impl_trait": [{"trait_bound": {"trait": trait}}, {"outlives": lifetime}]}
+            return function([["self", SELF], ["draw", callback]], SELF)
+
+        state = {"resolved_path": {"path": "Tile", "id": 3}}
+        doc = crate({"Tile": ({}, []), "Grid": ({
+            "cell": setter(args=[state, {"primitive": "usize"}, spelled_type("Mode")]),
+            "empty": setter(), "predicate": setter({"primitive": "bool"}),
+            "temporary": setter(lifetime="'a"), "wrap": setter(args=[EL]),
+        }, [])})
+        doc["paths"]["901"] = {"path": ["rune", "El"]}
+        doc["paths"]["999"] = {"path": ["rune", "Mode"], "kind": "enum"}
+        defs = gen.Definitions(lambda name, required: doc)
+        public = {"rune_kit_core::Tile": "GridTile", "rune::Mode": "Mode"}
+        renderers = rune_kit._renderers(gen, defs, "rune_kit_core::Grid", public, "rune::El")
+        self.assertEqual(set(renderers), {"cell", "empty"})
+        imports = set()
+        declaration, implementation = rune_kit._component(
+            "KitGrid", "Grid", [], ([], False, True), "El", None, renderers, imports)
+        self.assertIn("cell: Callable[[&GridTile, usize, Mode], View]", declaration)
+        self.assertIn("empty: Callable[[], View]", declaration)
+        self.assertEqual(imports, {"GridTile", "Mode"})
+        self.assertLess(implementation.index("draw_cell(&a0, a1, a2).el(render)"), implementation.index("apply = configure;"))
+
+    def test_shortcut_content_returns_a_view(self):
+        recorder = specialization("HeadlessShortcutRecorder")
+        declaration, implementation, _ = rune_kit._specialized_component("Kit", recorder, self.check(recorder)[0], "El")
+        self.assertIn("content: Callable[[], View]", declaration)
+        self.assertIn("return content().el(render);", implementation)
+
+
 if __name__ == "__main__":
     unittest.main()

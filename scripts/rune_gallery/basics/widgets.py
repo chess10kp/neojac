@@ -14,6 +14,11 @@ def page(script, expect):
     script.tap("name")
     script.type("ada")
     script.mark("chosen")
+    script.tap("basket-value-trigger")
+    script.mark("basket-open")
+    script.tap("basket-option-banana")
+    script.mark("basketed")
+    script.press("Escape")
 
     script.tap("sections-2")
     script.tap("volume")  # the middle of the track
@@ -65,6 +70,11 @@ def page(script, expect):
         expect("A name is required" in trees["choices"].texts("page"), True, "the field's error")
         expect("A name is required" in trees["chosen"].texts("page"), False, "the error once typed")
 
+        offered = trees["basket-open"].texts("basket-option-banana")
+        expect("Banana" in offered and "Sweet" in offered, True, "the custom combobox option")
+        for fruit, label in (("apple", "Apple picked"), ("banana", "Banana picked")):
+            expect(label in trees["basketed"].texts(f"basket-chip-{fruit}"), True, "the custom combobox chip")
+
         slid = trees["slid"].texts("page")
         expect("volume 60" in slid, True, "a tap and an arrow on the slider")
         expect("price 30 to 70" in slid, True, "both handles of the range")
@@ -84,7 +94,7 @@ def page(script, expect):
 
         expect([line for line in printed if not line.startswith(("select ", "close ", "reorder "))],
                ["agree True", "wifi True", "bold True", "size 2", "view 1", "add", "docs",
-                "color #00ff00", "copied", "fruit 2", "date 2026-04-10", "time 10:30"], "handlers")
+                "basket apple banana", "color #00ff00", "copied", "fruit 2", "date 2026-04-10", "time 10:30"], "handlers")
         expect([line for line in printed if line.startswith(("close ", "reorder "))],
                ["close b", "reorder 0 1"], "tab changes")
 

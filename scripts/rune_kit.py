@@ -9,9 +9,15 @@ native/src/kit_layers.rs that builds it at each view pass, where the layer is; t
 takes the style, so one that returns none takes no style. A struct with a build method that cannot be called this way is listed, with the reason, in the
 inventory.
 
+A few headless builders that are generic over the application state, or take a viewport, have a component
+of their own with S fixed to the crate's App (see _SPECIALIZED); one whose Rust methods changed is listed
+with why instead.
+
 The generator module of gen_rune_exports is passed in as `gen`, so this does not import it.
 """
 import re
+
+import rune_types
 
 # A constructor argument of one of these is a Jac value of the second, converted by the third.
 PRIMITIVES = {
@@ -67,8 +73,8 @@ def _prop(t):
     return None
 
 
-def _methods(gen, doc, item, name):
-    """The public, documented inherent methods called `name` of a struct."""
+def _methods(gen, doc, item, name=None):
+    """Public documented inherent methods, optionally filtered by name."""
     for impl_id in item["inner"]["struct"].get("impls", []):
         impl_item = doc["index"].get(str(impl_id))
         if not impl_item or gen.hidden(impl_item):
@@ -80,7 +86,7 @@ def _methods(gen, doc, item, name):
             method = doc["index"].get(str(ident))
             if (
                 method
-                and method.get("name") == name
+                and (name is None or method.get("name") == name)
                 and "function" in method["inner"]
                 and method.get("visibility") == "public"
                 and not gen.hidden(method)
@@ -265,7 +271,89 @@ def _signature(keyword, name, params, end):
     return f"{keyword} {name}({', '.join(params)}) -> View{end}"
 
 
-def _component(name, choice, props, call, el, layer_function):
+def _renderers(gen, defs, key, public, el_key):
+    """Find consuming setters of stored Fn callbacks returning Rune's El."""
+    found = defs.find(key)
+    if not found or not el_key:
+        return {}
+    doc, ident = found
+
+    def canonical(t):
+        path = (t or {}).get("resolved_path", {})
+        entry = doc["paths"].get(str(path.get("id")))
+        return "::".join(entry["path"]) if entry and not _type_args(path) else None
+
+    result = {}
+    for method in _methods(gen, doc, doc["index"][ident]):
+        fn = method["inner"]["function"]
+        inputs = fn["sig"]["inputs"]
+        if len(inputs) != 2 or inputs[0] != ["self", {"generic": "Self"}]:
+            continue
+        output = fn["sig"]["output"]
+        if output != {"generic": "Self"} and canonical(output) != key:
+            continue
+        bounds = rune_types.callback_bounds(inputs[1][1], fn["generics"])
+        if not any(b.get("outlives") == "'static" for b in bounds):
+            continue
+        for bound in bounds:
+            trait = bound.get("trait_bound", {}).get("trait", {})
+            sig = (trait.get("args") or {}).get("parenthesized") or {}
+            if _last(trait.get("path", "")) != "Fn" or canonical(sig.get("output")) != el_key:
+                continue
+            args = []
+            for t in sig["inputs"]:
+                ref = t.get("borrowed_ref")
+                if ref and ref["is_mutable"]:
+                    break
+                inner = ref["type"] if ref else t
+                key_name = canonical(inner)
+                native = public.get(key_name)
+                if native and key_name != el_key:
+                    entry = doc["paths"][str(inner["resolved_path"]["id"])]
+                    record = entry["kind"] == "struct"
+                    if ref and not record:
+                        break
+                    args.append(("&" if ref else "", native, record))
+                elif not ref and inner.get("primitive") in rune_types.PRIMITIVES:
+                    args.append(("", inner["primitive"], False))
+                else:
+                    break
+            else:
+                result[method["name"]] = args
+    return result
+
+
+def _renderer_props(params, renderers, el, imports):
+    """Borrow native records for the duration of the draw. Never store a callback's state in a View."""
+    body = []
+    used = {p.split(":")[0] for p in params} | RESERVED | {"id"}
+    for method, args in renderers.items():
+        if method in used:
+            continue
+        types, native, passed = [], [], []
+        for i, (ref, name, record) in enumerate(args):
+            if name not in rune_types.PRIMITIVES:
+                imports.add(name)
+            types.append(("&" if record else "") + name)
+            native.append(f"a{i}: {ref}{name}")
+            passed.append(("&" if record and not ref else "") + f"a{i}")
+        callback = f"Callable[[{', '.join(types)}], View]"
+        params.append(f"{method}: {callback} | None = None")
+        draw = f"draw_{method}"
+        signature = f"lambda ({', '.join(native)})" if native else "lambda"
+        body += [
+            f"given_{draw} = {method};",
+            f"if given_{draw} is not None {{",
+            f"    {draw}: {callback} = given_{draw};",
+            f"    builder = builder.{method}(",
+            f"        {signature} -> {el} {{ return {draw}({', '.join(passed)}).el(render); }}",
+            "    );",
+            "}",
+        ]
+    return body
+
+
+def _component(name, choice, props, call, el, layer_function, renderers, imports):
     """(declaration, implementation) of one component."""
     args, layered, returns_el = call
     # A builder that takes the id keys its own element, which styled() must not key again.
@@ -289,16 +377,21 @@ def _component(name, choice, props, call, el, layer_function):
     else:
         params = [f"{prop}: {jac}" for prop, jac, _ in props]
         params += build_params
+        configured = _renderer_props(params, renderers, el, imports)
         params.append(f"configure: Callable[[{choice}], {choice}] | None = None")
         arguments = ", ".join(conversion.format(prop) for prop, _, conversion in props)
         made = "builder"
         body = [
             f"builder = {choice}.new({arguments});",
+            *configured,
             "apply = configure;",
             "if apply is not None {",
             "    builder = apply(builder);",
             "}",
         ]
+    if props is None and renderers:
+        body = ["builder = factory();", *_renderer_props(params, renderers, el, imports)]
+        made = "builder"
     finished = []
     if returns_el:
         params.append("style: Style | None = None")
@@ -359,6 +452,314 @@ def _layer_function(name, choice, call, el):
     )
 
 
+# The headless builders no generic rule covers: they are generic over the state S their lens borrows from,
+# or take a [f32; 2] viewport. Each component fixes S to the crate's App, holds its state as a StateId,
+# and builds the type-erased builder at each view pass, where that state can be read. The methods each
+# one calls are checked against rustdoc first, as (struct, method): (argument types, returned type).
+_COMBOBOX = "rune_headless::combobox::builder::facade::Combobox"
+_ERASED_COMBOBOX = "rune_headless::combobox::builder::ErasedCombobox"
+_COMBOBOX_STATE = "rune_headless::combobox::ComboboxState"
+_COMBOBOX_OPTION = "rune_headless::combobox::ComboboxOption"
+_GRAPH = "rune_headless::node_graph::view::facade::NodeGraph"
+_ERASED_GRAPH = "rune_headless::node_graph::view::ErasedNodeGraph"
+_GRAPH_STATE = "rune_headless::node_graph::state::NodeGraphState"
+_GRAPH_CHANGE = "rune_headless::node_graph::types::NodeGraphChange"
+_RECORDER = "rune_headless::shortcut::ShortcutRecorder"
+_ERASED_RECORDER = "rune_headless::shortcut::ErasedShortcutRecorder"
+_RECORDER_STATE = "rune_headless::shortcut::ShortcutRecorderState"
+
+_HANDLER = (["impl Fn"], "Self")
+_GRAPH_BUILD = (["&NodeGraphState", "[f32; 2]"], "El")
+_GRAPH_NEW = {(_GRAPH, "new"): (["impl Fn"], "Self"), (_GRAPH, "into_erased"): ([], "ErasedNodeGraph"),
+              (_ERASED_GRAPH, "key"): (["impl Into"], "Self"), (_ERASED_GRAPH, "build"): _GRAPH_BUILD}
+
+_COMBOBOX_RUST = """pub fn kit_layer_headless_combobox(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    options: ComboData,
+    choose: impl Fn(&str) -> i64 + 'static,
+    remove: impl Fn(&str) -> i64 + 'static,
+    search: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn({erased}) -> {erased} + 'static,
+    finish: impl Fn({el}) -> {el} + 'static,
+) -> ComponentScene {{
+    let (held, key) = (held.clone(), key.into());
+    let (choose, remove, search) = (Rc::new(choose), Rc::new(remove), Rc::new(search));
+    scene.built(move |paint| {{
+        let (choose, remove, search) = (choose.clone(), remove.clone(), search.clone());
+        let builder = {facade}::<App>::new(
+            key.clone(),
+            state::<{state}>(paint.app, &held),
+            &options.options,
+            lens::<{state}>(&held),
+        )
+        .selected(options.selected.iter())
+        .on_choose(move |app, option, tx| {{
+            deliver(app, Some(tx), || choose(option));
+        }})
+        .on_remove(move |app, option, tx| {{
+            deliver(app, Some(tx), || remove(option));
+        }})
+        .on_search_change(move |app, query, tx| {{
+            deliver(app, Some(tx), || search(query));
+        }})
+        .into_erased();
+        finish(configure(builder).build(&mut paint.layer))
+    }})
+}}
+"""
+
+_ERASED_GRAPH_RUST = """pub fn kit_layer_headless_erased_node_graph(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    width: f32,
+    height: f32,
+    configure: impl Fn({erased}) -> {erased} + 'static,
+    finish: impl Fn({el}) -> {el} + 'static,
+) -> ComponentScene {{
+    let (held, key) = (held.clone(), key.into());
+    scene.built(move |paint| {{
+        let builder = {facade}::<App>::new(lens::<{state}>(&held)).into_erased().key(key.clone());
+        finish(configure(builder).build(state::<{state}>(paint.app, &held), [width, height]))
+    }})
+}}
+"""
+
+_GRAPH_RUST = """pub fn kit_layer_headless_node_graph(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    width: f32,
+    height: f32,
+    changed: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn({erased}) -> {erased} + 'static,
+    finish: impl Fn({el}) -> {el} + 'static,
+) -> ComponentScene {{
+    let (held, key) = (held.clone(), key.into());
+    let changed = Rc::new(changed);
+    scene.built(move |paint| {{
+        let changed = changed.clone();
+        let builder = {facade}::<App>::new(lens::<{state}>(&held))
+            .on_change(move |app, change, tx| {{
+                let kind = match change {{
+                    {change}::MoveNodes {{ .. }} => "move",
+                    {change}::Reparent {{ .. }} => "reparent",
+                    {change}::Connect {{ .. }} => "connect",
+                    {change}::RemoveNodes {{ .. }} | {change}::RemoveEdges {{ .. }} => "remove",
+                    {change}::SelectionChanged {{ .. }} => "select",
+                }};
+                deliver(app, Some(tx), || changed(kind));
+            }})
+            .into_erased()
+            .key(key.clone());
+        finish(configure(builder).build(state::<{state}>(paint.app, &held), [width, height]))
+    }})
+}}
+"""
+
+_RECORDER_RUST = """pub fn kit_layer_headless_shortcut_recorder(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    content: impl Fn() -> {el} + 'static,
+    label: impl Into<String>,
+    allow_unmodified: bool,
+    disabled: bool,
+    begin: impl Fn() -> i64 + 'static,
+    cancel: impl Fn() -> i64 + 'static,
+    changed: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn({erased}) -> {erased} + 'static,
+    finish: impl Fn({el}) -> {el} + 'static,
+) -> ComponentScene {{
+    let (held, key, label) = (held.clone(), key.into(), label.into());
+    let (begin, cancel, changed) = (Rc::new(begin), Rc::new(cancel), Rc::new(changed));
+    scene.built(move |paint| {{
+        let (begin, cancel, changed) = (begin.clone(), cancel.clone(), changed.clone());
+        let builder = {facade}::<App>::new(
+            key.clone(),
+            state::<{state}>(paint.app, &held),
+            content(),
+            lens::<{state}>(&held),
+        )
+        .label(label.clone())
+        .allow_unmodified(allow_unmodified)
+        .disabled(disabled)
+        .on_begin(move |app, tx| {{
+            deliver(app, Some(tx), || begin());
+        }})
+        .on_cancel(move |app, tx| {{
+            deliver(app, Some(tx), || cancel());
+        }})
+        .on_change(move |app, chord: Option<&rune::Shortcut>, tx| {{
+            let chord = chord.map(|chord| chord.to_string()).unwrap_or_default();
+            deliver(app, Some(tx), || changed(&chord));
+            Ok(())
+        }})
+        .into_erased();
+        finish(configure(builder).build())
+    }})
+}}
+"""
+
+# A Jac handler prop: (prop, argument of the Jac handler or "", the prop whose handler it falls back to).
+_SPECIALIZED = (
+    {
+        "key": _COMBOBOX, "name": "HeadlessCombobox", "erased": _ERASED_COMBOBOX, "facade": _COMBOBOX,
+        "types": {"state": _COMBOBOX_STATE, "option": _COMBOBOX_OPTION},
+        "methods": {
+            (_COMBOBOX, "new"): (["impl Into", "&ComboboxState", "&[ComboboxOption]", "impl Fn"], "Self"),
+            (_COMBOBOX, "into_erased"): ([], "ErasedCombobox"),
+            (_COMBOBOX, "selected"): (["impl IntoIterator"], "Self"),
+            (_COMBOBOX, "on_choose"): _HANDLER, (_COMBOBOX, "on_remove"): _HANDLER,
+            (_COMBOBOX, "on_search_change"): _HANDLER,
+            (_ERASED_COMBOBOX, "build"): (["&mut Vec"], "El"),
+        },
+        "function": "kit_layer_headless_combobox", "rust": _COMBOBOX_RUST,
+        "params": ["state: StateId", "options: Callable[[], ComboData]", "id: str", "selected: list[str] = []"],
+        "passed": ["state", "id", "data"],
+        "prelude": ["data = options();", "for picked in selected {", "    data.select(picked);", "}"],
+        "handlers": [("on_choose", "str", None), ("on_remove", "str", "on_choose"), ("on_search_change", "str", None)],
+        "imports": ["ComboData"],
+    },
+    {
+        "key": _ERASED_GRAPH, "name": "HeadlessErasedNodeGraph", "erased": _ERASED_GRAPH, "facade": _GRAPH,
+        "types": {"state": _GRAPH_STATE},
+        "methods": _GRAPH_NEW,
+        "function": "kit_layer_headless_erased_node_graph", "rust": _ERASED_GRAPH_RUST,
+        "params": ["state: StateId", "width: float", "height: float", 'id: str = "node-graph"'],
+        "passed": ["state", "id", "f32(width)", "f32(height)"],
+        "handlers": [], "imports": [],
+    },
+    {
+        "key": _GRAPH, "name": "HeadlessNodeGraph", "erased": _ERASED_GRAPH, "facade": _GRAPH,
+        "types": {"state": _GRAPH_STATE, "change": _GRAPH_CHANGE},
+        "methods": {**_GRAPH_NEW, (_GRAPH, "on_change"): _HANDLER},
+        "function": "kit_layer_headless_node_graph", "rust": _GRAPH_RUST,
+        "params": ["state: StateId", "width: float", "height: float", 'id: str = "node-graph"'],
+        "passed": ["state", "id", "f32(width)", "f32(height)"],
+        "handlers": [("on_change", "str", None)], "imports": [],
+    },
+    {
+        "key": _RECORDER, "name": "HeadlessShortcutRecorder", "erased": _ERASED_RECORDER, "facade": _RECORDER,
+        "types": {"state": _RECORDER_STATE},
+        "methods": {
+            (_RECORDER, "new"): (["impl Into", "&ShortcutRecorderState", "El", "impl Fn"], "Self"),
+            (_RECORDER, "into_erased"): ([], "ErasedShortcutRecorder"),
+            (_RECORDER, "label"): (["impl Into"], "Self"),
+            (_RECORDER, "allow_unmodified"): (["bool"], "Self"), (_RECORDER, "disabled"): (["bool"], "Self"),
+            (_RECORDER, "on_begin"): _HANDLER, (_RECORDER, "on_cancel"): _HANDLER,
+            (_RECORDER, "on_change"): _HANDLER,
+            (_ERASED_RECORDER, "build"): ([], "El"),
+        },
+        "function": "kit_layer_headless_shortcut_recorder", "rust": _RECORDER_RUST,
+        "params": ["state: StateId", "content: Callable[[], View]", "label: str", "id: str",
+                   "allow_unmodified: bool = False", "disabled: bool = False"],
+        "passed": ["state", "id", "lambda -> {el} {{ return content().el(render); }}", "label", "allow_unmodified", "disabled"],
+        "handlers": [("on_begin", "", None), ("on_cancel", "", None), ("on_change", "str", None)],
+        "imports": [],
+    },
+)
+
+
+def _shape(t):
+    """A short spelling of a rustdoc type, to check a signature by."""
+    if not t:
+        return "()"
+    if "primitive" in t:
+        return t["primitive"]
+    if "generic" in t:
+        return t["generic"]
+    if "borrowed_ref" in t:
+        ref = t["borrowed_ref"]
+        return ("&mut " if ref["is_mutable"] else "&") + _shape(ref["type"])
+    if "slice" in t:
+        return f"[{_shape(t['slice'])}]"
+    if "array" in t:
+        return f"[{_shape(t['array']['type'])}; {t['array']['len']}]"
+    if "impl_trait" in t:
+        traits = [b["trait_bound"]["trait"]["path"] for b in t["impl_trait"] if "trait_bound" in b]
+        return "impl " + " + ".join(_last(path) for path in traits)
+    return _named(t)
+
+
+def _specialize(gen, defs, exported, spec):
+    """(native names of the types it needs, None) when rustdoc shows what the component calls, else
+    (None, why not). `exported(key)` is the native name of a type every target exports, or None."""
+    names = {}
+    for role, key in {"erased": spec["erased"], "facade": spec["facade"], **spec["types"]}.items():
+        names[role] = exported(key)
+        if not names[role]:
+            return None, f"{_last(key)} is not exported on every target"
+    for (key, method), (inputs, output) in spec["methods"].items():
+        found = defs.find(key)
+        matches = []
+        if found:
+            doc, ident = found
+            for candidate in _methods(gen, doc, doc["index"][ident], method):
+                sig = candidate["inner"]["function"]["sig"]
+                given = [_shape(t) for name, t in sig["inputs"] if name != "self"]
+                returned = _shape(sig["output"])
+                # Self may be spelled out as the struct itself.
+                if returned == _last(key):
+                    returned = "Self"
+                wanted = "Self" if output == _last(key) else output
+                if given == inputs and returned == wanted:
+                    matches.append(candidate)
+        if not matches:
+            wanted = f"({', '.join(inputs)}) -> {output}"
+            return None, f"{_last(key)}::{method} is missing or no longer takes {wanted}"
+    return names, None
+
+
+def _specialized_component(component, spec, names, el, renderers=None, imports=None):
+    """(declaration, implementation, Rust) of a specialized component."""
+    erased = names["erased"]
+    params = [p.format(el=el) for p in spec["params"]]
+    body, handlers = list(spec.get("prelude", [])), []
+    for prop, argument, fallback in spec["handlers"]:
+        takes = "value: str" if argument else ""
+        params.append(f"{prop}: Callable[[{argument}], int] | None = None")
+        local = prop.removeprefix("on_") + "_handler"
+        if fallback:
+            body.append(f"{local} = {fallback.removeprefix('on_')}_handler;")
+        else:
+            signature = f"lambda ({takes})" if takes else "lambda"
+            body.append(f"{local} = {signature} -> int {{ return 0; }};")
+        body += [f"given_{local} = {prop};", f"if given_{local} is not None {{", f"    {local} = given_{local};", "}"]
+        handlers.append(local)
+    configured = _renderer_props(params, renderers or {}, el, imports)
+    params += [f"configure: Callable[[{erased}], {erased}] | None = None", "style: Style | None = None"]
+    passed = [p.format(el=el) for p in spec["passed"]] + handlers
+    implementation = "\n".join([
+        _signature("impl", component, params, " {"),
+        "    return SceneWidgetView(",
+        "        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {",
+        *(f"            {line}" for line in body),
+        f"            return {spec['function']}(",
+        "                scene,",
+        *(f"                {value}," for value in passed),
+        f"                lambda (builder: {erased}) -> {erased} {{",
+        *(f"                    {line}" for line in configured),
+        "                    apply = configure;",
+        "                    if apply is not None {",
+        "                        return apply(builder);",
+        "                    }",
+        "                    return builder;",
+        "                },",
+        f"                lambda (element: {el}) -> {el} {{",
+        '                    return styled(element, style, "", render.kit);',
+        "                },",
+        "            );",
+        "        },",
+        "    );",
+        "}",
+    ])
+    rust = spec["rust"].format(el=el, **names)
+    return _signature("def", component, params, ";"), implementation, rust
+
+
 def generate(gen, scans, resolved):
     """Jac and Rust files, component names, native imports and skipped builders."""
     builders, skipped = classify(gen, scans, resolved)
@@ -367,6 +768,26 @@ def generate(gen, scans, resolved):
     header = '"""Rune Kit views. Generated by scripts/gen_rune_exports.py; do not edit."""'
     declarations, implementations, layers, kit_map = [header], [], [], {}
     imports = {el} if builders else set()
+    _, _, definitions = scans["linux"]
+    defs = gen.Definitions(definitions)
+    elsewhere = [gen.paths_of(docs, crate_doc) for target, (docs, crate_doc, _) in scans.items() if target != "linux"]
+    public = {
+        key: choice
+        for via, path, kind, key, choice in resolved
+        if kind in ("struct", "enum") and all((via, tuple(path)) in paths for paths in elsewhere)
+    }
+    el_key = next((key for via, path, _, key, _ in resolved if via == "rune" and path == ["El"]), None)
+    targets = [gen.Definitions(scan[2]) for os, scan in scans.items() if os != "linux"]
+
+    def renderers(key):
+        common = _renderers(gen, defs, key, public, el_key)
+        for target in targets:
+            if not common:
+                break
+            other = _renderers(gen, target, key, public, el_key)
+            common = {m: args for m, args in common.items() if other.get(m) == args}
+        return common
+
     for key, name, choice, props, call in builders:
         # Headless re-exports must not displace a themed tag such as KitButton.
         if key.startswith("rune_headless::"):
@@ -379,11 +800,31 @@ def generate(gen, scans, resolved):
             layer_function = f"kit_layer_{gen.snake(choice)}"
             layers.append(_layer_function(layer_function, choice, call, el))
             imports |= {"ComponentScene", layer_function}
-        declaration, implementation = _component(component, choice, props, call, el, layer_function)
+        declaration, implementation = _component(component, choice, props, call, el, layer_function, renderers(key), imports)
         declarations.append(declaration)
         implementations.append(implementation)
         imports.add(choice)
         imports.update(arg[3] for arg in call[0] if not isinstance(arg, str) and arg[3])
+    specialized = False
+    for spec in _SPECIALIZED:
+        key = spec["key"]
+        if key not in skipped:
+            continue
+        names, problem = _specialize(gen, defs, public.get, spec)
+        if problem:
+            skipped[key] = skipped[key][0], f"{skipped[key][1]}; no App specialization: {problem}"
+            continue
+        del skipped[key]
+        component = _component_name(spec["name"], names["erased"], used)
+        used.add(component)
+        kit_map[key] = component
+        declaration, implementation, rust = _specialized_component(
+            component, spec, names, el, renderers(spec["erased"]), imports)
+        declarations.append(declaration)
+        implementations.append(implementation)
+        layers.append(rust)
+        specialized = True
+        imports |= {el, "ComponentScene", "StateId", names["erased"], spec["function"], *spec["imports"]}
     files = {
         "kit.jac": "\n\n".join(declarations) + "\n",
         "impl/kit.impl.jac": "\n\n".join(implementations) + "\n" if implementations else "",
@@ -392,6 +833,8 @@ def generate(gen, scans, resolved):
     files["native/src/kit_layers.rs"] = (
         "// Generated by scripts/gen_rune_exports.py from Rune's rustdoc JSON. Do not edit.\n"
         "// Rune Kit builders that draw into the window's overlay layer, built at each view pass.\n"
-        "#![allow(deprecated, unused_imports)]\nuse super::*;\n\n" + "\n".join(layers)
+        "#![allow(deprecated, unused_imports)]\nuse super::*;\n"
+        + ("use crate::slots::{lens, state};\nuse std::rc::Rc;\n" if specialized else "")
+        + "\n" + "\n".join(layers)
     )
     return files, kit_map, sorted(imports), {key: reason for key, (_, reason) in skipped.items()}

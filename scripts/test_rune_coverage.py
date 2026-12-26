@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 import gen_rune_exports as gen
@@ -51,6 +52,17 @@ class InventoryTests(unittest.TestCase):
         docs, crate_doc, _ = scans["linux"]
         out = rune_coverage.inventory(gen, scans, gen.resolve(docs, crate_doc), dict(adapters), dict(kit), targets)
         return json.loads(json.dumps(out))
+
+    def test_a_callback_constructor_is_not_an_unmatched_method(self):
+        data = slider()
+        callback = data["index"]["6"]["inner"]["function"]["sig"]["inputs"][1]
+        data["index"]["5"]["inner"]["function"]["sig"]["inputs"].append(callback)
+        out = self.inventory({"linux": scan(data)}, {("rune::Slider", "new"): "slider_new"})
+        total = out["counts"]["linux"]["total"]
+        self.assertEqual(total["constructors_with_adapter"], 1)
+        self.assertEqual(total["methods_with_adapter"], 0)
+        self.assertEqual(total["callback_candidates_without_adapter"], 2)
+        self.assertEqual(out["unmatched"]["adapters"], [])
 
     def test_members_adapters_and_unadapted_callbacks_are_told_apart(self):
         data = slider()
@@ -168,11 +180,139 @@ class InventoryTests(unittest.TestCase):
             "linux": {"reason": "unsupported_callback_argument", "detail": "[u8]"},
             "macos": {"reason": "no_linux_adapter"},
         })
-        self.assertEqual(gaps["on_pick"]["linux"], {"reason": "generic_type"})
-        self.assertEqual(items["rune::watch"]["platforms"]["linux"]["callback_gap"], {"reason": "free_function"})
+        self.assertEqual(gaps["on_pick"]["linux"], {"reason": "unsupported_type_generics", "detail": "T"})
+        self.assertEqual(
+            items["rune::watch"]["platforms"]["linux"]["callback_gap"],
+            {"reason": "callback_state_not_mut_s", "detail": "&mut S"})
         for target, counts in out["counts"].items():
             total = counts["total"]
             self.assertEqual(sum(total["callback_gaps"].values()), total["callback_candidates_without_adapter"], target)
+
+    def test_callbacks_are_classified_by_what_they_return_and_how_long_they_live(self):
+        this = ["self", {"generic": "Self"}]
+        state = {"borrowed_ref": {"is_mutable": True, "lifetime": None, "type": {"generic": "S"}}}
+
+        def bounds(output=None, static=True, inputs=(state,)):
+            args = {"parenthesized": {"inputs": list(inputs), "output": output}}
+            out = [{"trait_bound": {"trait": {"path": "Fn", "args": args}}}]
+            return out + [{"outlives": "'static"}] if static else out
+
+        def taking(*callbacks):
+            return method([this, *(["f", {"impl_trait": b}] for b in callbacks)], {"generic": "Self"})
+
+        functions = {
+            "on_press": taking(bounds()),
+            "on_edit": taking(bounds(state)),
+            "render": taking(bounds({"primitive": "u32"})),
+            "visit": taking(bounds(static=False)),
+            "menu": taking(bounds({"primitive": "u32"}), bounds()),
+            # The bound is the impl's alone.
+            "with_stored": method([this, ["f", {"generic": "F"}]], {"generic": "Self"}),
+        }
+        impl_generics = {"params": [{"name": "F", "kind": {"type": {"bounds": bounds()}}}]}
+        items = {
+            1: ("struct", "Widget", {"kind": "unit", "impls": [2], "generics": {"params": []}}),
+            2: ("impl", None, {"trait": None, "items": list(range(3, 3 + len(functions))), "generics": impl_generics}),
+        }
+        items.update({3 + n: ("function", name, body) for n, (name, body) in enumerate(functions.items())})
+        scans = {"linux": scan(doc("rune", items, [1]))}
+        resolved = gen.resolve(*scans["linux"][:2])
+        decisions = {"linux": {("rune::Widget", name): ("generic_impl", None) for name in functions}}
+        out = rune_coverage.inventory(gen, scans, resolved, {}, {}, decisions=decisions)
+        members = {m["name"]: m for m in out["items"][0]["members"]}
+
+        self.assertEqual(
+            {name: m["callback_roles"]["linux"] for name, m in members.items()},
+            {"on_press": "event", "on_edit": "lens", "render": "provider", "visit": "non_event", "menu": "event",
+             "with_stored": "event"},
+        )
+        gap = members["with_stored"]["callback_gaps"]["linux"]
+        self.assertEqual(gap, {"reason": "unsupported_impl_generics", "detail": "F: Fn + 'static"})
+        total = out["counts"]["linux"]["total"]
+        self.assertEqual(sum(total["callback_roles"].values()), total["callback_candidates_without_adapter"])
+
+    def test_a_free_function_takes_the_generators_decision_or_adapter(self):
+        pointer = {"function_pointer": {"sig": {"inputs": [], "output": None}}}
+        function = method([["f", pointer]])
+        data = doc("rune", {1: ("function", "adapted", function), 2: ("function", "refused", function)}, [1, 2])
+        scans = {"linux": scan(data)}
+        decisions = {"linux": {("rune::adapted", None): None, ("rune::refused", None): ("no_app", "fn()")}}
+        out = rune_coverage.inventory(
+            gen, scans, gen.resolve(*scans["linux"][:2]),
+            {("rune::adapted", None): "adapted_fn", ("rune::gone", None): "gone_fn"}, {}, decisions=decisions)
+        items = {item["key"]: item for item in out["items"]}
+
+        self.assertEqual(items["rune::adapted"]["adapter_platforms"], ["linux"])
+        self.assertNotIn("callback_gap", items["rune::adapted"]["platforms"]["linux"])
+        self.assertEqual(items["rune::refused"]["platforms"]["linux"]["callback_gap"], {"reason": "no_app", "detail": "fn()"})
+        total = out["counts"]["linux"]["total"]
+        self.assertEqual(
+            [total[n] for n in ("callback_candidates", "callback_candidates_without_adapter", "functions_with_adapter")],
+            [2, 1, 1])
+        self.assertEqual(out["unmatched"]["adapters"], [["rune::gone", None, "gone_fn"]])
+
+    def test_two_items_exported_from_one_path_both_keep_their_names(self):
+        data = doc("rune", {1: ("struct", "Desc", {"kind": "unit", "impls": []})}, [1])
+        scans = {"linux": scan(data)}
+        data["paths"]["9"] = {"kind": "type_alias", "path": ["rune", "other", "Desc"]}
+        resolved = gen.resolve(*scans["linux"][:2])
+        via, path, _, _, _ = resolved[0]
+        resolved.append((via, path, "type_alias", "rune::other::Desc", "RuneDesc"))
+        out = rune_coverage.inventory(gen, scans, resolved, {}, {})
+        self.assertEqual(out["items"][0]["platforms"]["linux"]["exported_names"], ["Desc", "RuneDesc"])
+
+
+class AccessTests(unittest.TestCase):
+    def report(self):
+        def member(name, adapter=None, reason=None):
+            out = {"name": name, "callback_platforms": ["linux"]}
+            if adapter:
+                out.update({"adapter": adapter, "adapter_platforms": ["linux"]})
+            else:
+                out["callback_gaps"] = {"linux": {"reason": reason}}
+            return out
+
+        members = [
+            member("on_drag", reason="unsupported_callback_argument"),
+            member("on_key", adapter="el_on_key"),
+            member("on_press", adapter="el_on_press"),
+            member("on_hook", reason="callback_is_fn_pointer"),
+            member("on_odd", reason="unsupported_callback_argument"),
+        ]
+        free = {"key": "rune::free", "members": [], "platforms": {"linux": {
+            "callback_candidate": True, "callback_gap": {"reason": "free_function"}}}}
+        return {"items": [{"key": "rune_el::el::El", "members": members, "platforms": {"linux": {}}}, free]}
+
+    def test_only_jac_evidence_is_direct_and_a_failure_alone_is_not_unsupported(self):
+        failed = {"status": "failed", "diagnostic": "E5138"}
+        report = self.report()
+        rune_coverage.classify_access(report, "linux", {
+            "rune_el::el::El::on_press": {"status": "direct"},
+            "rune_el::el::El::on_key": failed,
+            "rune_el::el::El::on_hook": {"status": "failed", "diagnostic": "E5138: Rust type other(fn(i64) -> i64)"},
+            "rune_el::el::El::on_odd": failed,
+            "rune::gone": failed,
+        })
+        access = report["access"]["linux"]
+        self.assertEqual(
+            {key.split("::")[-1]: entry["status"] for key, entry in access["candidates"].items()},
+            {"on_drag": "handwritten_adapter", "on_key": "generated_adapter", "on_press": "direct",
+             "on_hook": "unsupported", "on_odd": "unverified", "free": "unverified"},
+        )
+        self.assertEqual(access["candidates"]["rune_el::el::El::on_odd"]["evidence"], failed)
+        self.assertEqual(access["totals"], {
+            "direct": 1, "generated_adapter": 1, "handwritten_adapter": 1, "unsupported": 1, "unverified": 2})
+        self.assertEqual(access["unmatched_evidence"], ["rune::gone"])
+
+    def test_every_handwritten_route_is_in_the_sources(self):
+        for key in rune_coverage.HANDWRITTEN:
+            with self.subTest(key):
+                self.assertIsNotNone(rune_coverage.handwritten_route(key))
+
+    def test_a_route_that_no_longer_calls_the_candidate_is_refused(self):
+        stale = {"rune_el::el::El::on_drag": ("events", "region_on_drop_files", "region_on_drop_files")}
+        with mock.patch.object(rune_coverage, "HANDWRITTEN", stale), self.assertRaises(ValueError):
+            rune_coverage.classify_access(self.report(), "linux", {})
 
 
 if __name__ == "__main__":

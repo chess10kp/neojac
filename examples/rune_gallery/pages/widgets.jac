@@ -12,8 +12,9 @@ import from rune_api.ui {
     use,
     text_of,
 }
-import from rune_api.kit { KitBadge, KitTooltip }
-import from rune_api.native { Tooltip, rune_text }
+import from rune_api.kit { KitBadge, KitHeadlessCombobox, KitTooltip }
+import from rune_api.inputs { combobox_state }
+import from rune_api.native { Tooltip, ComboData, ErasedCombobox, rune_text }
 import from rune_api.widgets {
     Icon,
     SvgIcon,
@@ -65,6 +66,8 @@ glob page = Style(gap=10.0),
          "height=\"12\" fill=\"currentColor\"/></svg>";
 
 def display_section(me: WindowHooks) -> View;
+
+def fruit_data -> ComboData;
 
 def choice_section(me: WindowHooks) -> View;
 

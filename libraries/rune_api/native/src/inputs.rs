@@ -634,16 +634,22 @@ pub fn scene_number_pad(
 
 /// The options of a combobox.
 pub struct ComboData {
-    options: Vec<rune_kit::ComboboxOption>,
+    pub(crate) options: Vec<rune_kit::ComboboxOption>,
+    /// The ids shown as chips in a multi-select combobox.
+    pub(crate) selected: Vec<String>,
 }
 
 impl ComboData {
     pub fn new() -> Self {
-        ComboData { options: Vec::new() }
+        ComboData { options: Vec::new(), selected: Vec::new() }
     }
 
     pub fn add(&mut self, id: &str, label: &str, detail: &str, disabled: bool) {
         self.options.push(rune_kit::ComboboxOption::new(id, label).detail(detail).disabled(disabled));
+    }
+
+    pub fn select(&mut self, id: &str) {
+        self.selected.push(id.to_owned());
     }
 }
 

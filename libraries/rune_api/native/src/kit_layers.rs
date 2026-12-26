@@ -2,6 +2,8 @@
 // Rune Kit builders that draw into the window's overlay layer, built at each view pass.
 #![allow(deprecated, unused_imports)]
 use super::*;
+use crate::slots::{lens, state};
+use std::rc::Rc;
 
 pub fn kit_layer_alert_dialog(scene: ComponentScene, make: impl Fn() -> AlertDialog + 'static) -> ComponentScene {
     scene.built(move |paint| {
@@ -81,4 +83,130 @@ pub fn kit_layer_rune_kit_tooltip(scene: ComponentScene, make: impl Fn() -> Rune
 
 pub fn kit_layer_tooltip(scene: ComponentScene, make: impl Fn() -> Tooltip + 'static, finish: impl Fn(El) -> El + 'static) -> ComponentScene {
     scene.built(move |paint| finish(make().build(&paint.app.kit, &mut paint.layer)))
+}
+
+pub fn kit_layer_headless_combobox(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    options: ComboData,
+    choose: impl Fn(&str) -> i64 + 'static,
+    remove: impl Fn(&str) -> i64 + 'static,
+    search: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn(ErasedCombobox) -> ErasedCombobox + 'static,
+    finish: impl Fn(El) -> El + 'static,
+) -> ComponentScene {
+    let (held, key) = (held.clone(), key.into());
+    let (choose, remove, search) = (Rc::new(choose), Rc::new(remove), Rc::new(search));
+    scene.built(move |paint| {
+        let (choose, remove, search) = (choose.clone(), remove.clone(), search.clone());
+        let builder = RuneKitCombobox::<App>::new(
+            key.clone(),
+            state::<ComboboxState>(paint.app, &held),
+            &options.options,
+            lens::<ComboboxState>(&held),
+        )
+        .selected(options.selected.iter())
+        .on_choose(move |app, option, tx| {
+            deliver(app, Some(tx), || choose(option));
+        })
+        .on_remove(move |app, option, tx| {
+            deliver(app, Some(tx), || remove(option));
+        })
+        .on_search_change(move |app, query, tx| {
+            deliver(app, Some(tx), || search(query));
+        })
+        .into_erased();
+        finish(configure(builder).build(&mut paint.layer))
+    })
+}
+
+pub fn kit_layer_headless_erased_node_graph(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    width: f32,
+    height: f32,
+    configure: impl Fn(ErasedNodeGraph) -> ErasedNodeGraph + 'static,
+    finish: impl Fn(El) -> El + 'static,
+) -> ComponentScene {
+    let (held, key) = (held.clone(), key.into());
+    scene.built(move |paint| {
+        let builder = RuneKitNodeGraph::<App>::new(lens::<NodeGraphState>(&held)).into_erased().key(key.clone());
+        finish(configure(builder).build(state::<NodeGraphState>(paint.app, &held), [width, height]))
+    })
+}
+
+pub fn kit_layer_headless_node_graph(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    width: f32,
+    height: f32,
+    changed: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn(ErasedNodeGraph) -> ErasedNodeGraph + 'static,
+    finish: impl Fn(El) -> El + 'static,
+) -> ComponentScene {
+    let (held, key) = (held.clone(), key.into());
+    let changed = Rc::new(changed);
+    scene.built(move |paint| {
+        let changed = changed.clone();
+        let builder = RuneKitNodeGraph::<App>::new(lens::<NodeGraphState>(&held))
+            .on_change(move |app, change, tx| {
+                let kind = match change {
+                    NodeGraphChange::MoveNodes { .. } => "move",
+                    NodeGraphChange::Reparent { .. } => "reparent",
+                    NodeGraphChange::Connect { .. } => "connect",
+                    NodeGraphChange::RemoveNodes { .. } | NodeGraphChange::RemoveEdges { .. } => "remove",
+                    NodeGraphChange::SelectionChanged { .. } => "select",
+                };
+                deliver(app, Some(tx), || changed(kind));
+            })
+            .into_erased()
+            .key(key.clone());
+        finish(configure(builder).build(state::<NodeGraphState>(paint.app, &held), [width, height]))
+    })
+}
+
+pub fn kit_layer_headless_shortcut_recorder(
+    scene: ComponentScene,
+    held: &StateId,
+    key: impl Into<String>,
+    content: impl Fn() -> El + 'static,
+    label: impl Into<String>,
+    allow_unmodified: bool,
+    disabled: bool,
+    begin: impl Fn() -> i64 + 'static,
+    cancel: impl Fn() -> i64 + 'static,
+    changed: impl Fn(&str) -> i64 + 'static,
+    configure: impl Fn(ErasedShortcutRecorder) -> ErasedShortcutRecorder + 'static,
+    finish: impl Fn(El) -> El + 'static,
+) -> ComponentScene {
+    let (held, key, label) = (held.clone(), key.into(), label.into());
+    let (begin, cancel, changed) = (Rc::new(begin), Rc::new(cancel), Rc::new(changed));
+    scene.built(move |paint| {
+        let (begin, cancel, changed) = (begin.clone(), cancel.clone(), changed.clone());
+        let builder = RuneKitShortcutRecorder::<App>::new(
+            key.clone(),
+            state::<ShortcutRecorderState>(paint.app, &held),
+            content(),
+            lens::<ShortcutRecorderState>(&held),
+        )
+        .label(label.clone())
+        .allow_unmodified(allow_unmodified)
+        .disabled(disabled)
+        .on_begin(move |app, tx| {
+            deliver(app, Some(tx), || begin());
+        })
+        .on_cancel(move |app, tx| {
+            deliver(app, Some(tx), || cancel());
+        })
+        .on_change(move |app, chord: Option<&rune::Shortcut>, tx| {
+            let chord = chord.map(|chord| chord.to_string()).unwrap_or_default();
+            deliver(app, Some(tx), || changed(&chord));
+            Ok(())
+        })
+        .into_erased();
+        finish(configure(builder).build())
+    })
 }

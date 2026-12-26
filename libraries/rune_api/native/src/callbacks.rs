@@ -3,12 +3,34 @@
 #![allow(deprecated)]
 use super::*;
 
+pub fn a11y_action_handler_new(f: impl Fn(String, RuneAction) -> i64 + 'static) -> A11yActionHandler {
+    A11yActionHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
+}
+
 pub fn accordion_item_on_toggle(b: AccordionItem, f: impl Fn() -> i64 + 'static) -> AccordionItem {
     b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
 }
 
 pub fn accordion_item_on_toggle_tx(b: AccordionItem, f: impl Fn() -> i64 + 'static) -> AccordionItem {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn action_handler_new(f: impl Fn() -> i64 + 'static) -> ActionHandler {
+    ActionHandler::new(move |app: &mut App, tx: &mut Tx| deliver(app, Some(tx), || f()))
+}
+
+pub fn action_handler_try_new(f: impl Fn() -> i64 + 'static) -> ActionHandler {
+    ActionHandler::try_new(move |app: &mut App, tx: &mut Tx| deliver(app, Some(tx), || f()))
+}
+
+pub fn acts_press(mut b: Acts, f: impl Fn() -> i64 + 'static) -> Acts {
+    b.press(move |app: &mut App| { deliver(app, None, || f()); });
+    b
+}
+
+pub fn acts_press_tx(mut b: Acts, f: impl Fn() -> i64 + 'static) -> Acts {
+    b.press_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); });
+    b
 }
 
 pub fn alert_dialog_on_close(b: AlertDialog, f: impl Fn() -> i64 + 'static) -> AlertDialog {
@@ -23,8 +45,56 @@ pub fn alert_dialog_on_key(b: AlertDialog, f: impl Fn(KeyEvent) -> i64 + 'static
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn any_press_handler_new(f: impl Fn(PointerButton, PointerEvent) -> i64 + 'static) -> AnyPressHandler {
+    AnyPressHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn app_escape_dismiss(v0: El, f: impl Fn() -> i64 + 'static) -> El {
+    escape_dismiss(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn app_escape_dismiss_tx(v0: El, f: impl Fn() -> i64 + 'static) -> El {
+    escape_dismiss_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn app_modal_dismiss(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    modal_dismiss(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn app_modal_dismiss_tx(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    modal_dismiss_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn app_outside_dismiss(v0: String, f: impl Fn() -> i64 + 'static) -> El {
+    outside_dismiss(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn app_outside_dismiss_tx(v0: String, f: impl Fn() -> i64 + 'static) -> El {
+    outside_dismiss_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn app_scrim(v0: String, f: impl Fn() -> i64 + 'static) -> El {
+    scrim(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn app_scrim_tx(v0: String, f: impl Fn() -> i64 + 'static) -> El {
+    scrim_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn back_gesture_handler_new(f: impl Fn(BackGestureEvent) -> i64 + 'static) -> BackGestureHandler {
+    BackGestureHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
 pub fn bar_chart_on_hover(b: BarChart, f: impl Fn(Option<usize>) -> i64 + 'static) -> BarChart {
     b.on_hover(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn bool_handler_new(f: impl Fn(bool) -> i64 + 'static) -> BoolHandler {
+    BoolHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn button_handler_new(f: impl Fn(PointerButton) -> i64 + 'static) -> ButtonHandler {
+    ButtonHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
 }
 
 pub fn callout_on_close(b: Callout, f: impl Fn() -> i64 + 'static) -> Callout {
@@ -51,6 +121,14 @@ pub fn code_editor_on_change(b: CodeEditor, f: impl Fn() -> i64 + 'static) -> Co
     b.on_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn code_editor_on_edit(b: CodeEditor, id: EditorId) -> CodeEditor {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn code_editor_on_edit_opt(b: CodeEditor, id: Option<EditorId>) -> CodeEditor {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn code_editor_on_focus_change(b: CodeEditor, f: impl Fn(bool) -> i64 + 'static) -> CodeEditor {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -65,6 +143,10 @@ pub fn code_editor_on_gutter_press(b: CodeEditor, f: impl Fn(GutterEvent) -> i64
 
 pub fn code_editor_on_hover_offset(b: CodeEditor, f: impl Fn(Option<usize>) -> i64 + 'static) -> CodeEditor {
     b.on_hover_offset(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn code_editor_on_input_copy(b: CodeEditor, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> CodeEditor {
+    b.on_input_copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
 }
 
 pub fn code_editor_on_input_paste(b: CodeEditor, f: impl Fn(ClipboardContent) -> i64 + 'static) -> CodeEditor {
@@ -103,6 +185,18 @@ pub fn collapsible_on_toggle_tx(b: Collapsible, f: impl Fn() -> i64 + 'static) -
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn color_picker_eyedropper(b: ColorPicker, v0: bool, f: impl Fn() -> i64 + 'static) -> ColorPicker {
+    b.eyedropper(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn color_picker_hex_field(b: ColorPicker, v0: TextEdit, id: EditorId) -> ColorPicker {
+    b.hex_field(&v0, text_box::lend_draft(id))
+}
+
+pub fn color_picker_inputs(b: ColorPicker, v0: ColorInputState, id: EditSlot<ColorInputState>) -> ColorPicker {
+    b.inputs(&v0, move |app: &mut App| id.edit(app))
+}
+
 pub fn color_picker_on_cancel(b: ColorPicker, f: impl Fn(Hsv) -> i64 + 'static) -> ColorPicker {
     b.on_cancel(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -115,8 +209,32 @@ pub fn color_picker_on_commit(b: ColorPicker, f: impl Fn(Hsv) -> i64 + 'static) 
     b.on_commit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn combobox_on_choose(b: Combobox<App>, f: impl Fn(String) -> i64 + 'static) -> Combobox<App> {
+    b.on_choose(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn combobox_on_remove(b: Combobox<App>, f: impl Fn(String) -> i64 + 'static) -> Combobox<App> {
+    b.on_remove(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn combobox_on_search_change(b: Combobox<App>, f: impl Fn(String) -> i64 + 'static) -> Combobox<App> {
+    b.on_search_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn copy_button_bind(b: CopyButton, v0: CopyButtonState, id: EditSlot<CopyButtonState>) -> CopyButton {
+    b.bind(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn copy_button_lazy(f: impl Fn() -> Option<String> + 'static) -> CopyButton {
+    CopyButton::lazy(move |app: &mut App| provide(app, None, || f()))
+}
+
 pub fn copy_button_on_copy(b: CopyButton, f: impl Fn() -> i64 + 'static) -> CopyButton {
     b.on_copy(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn copy_button_on_press_tx(f: impl Fn() -> i64 + 'static) -> CopyButton {
+    CopyButton::on_press_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
 pub fn date_field_on_change(b: DateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> DateField {
@@ -135,6 +253,10 @@ pub fn date_field_on_commit_tx(b: DateField, f: impl Fn(Option<DateValue>) -> i6
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn date_field_on_edit(b: DateField, id: EditSlot<DateFieldState>) -> DateField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
 pub fn date_field_on_focus_change(b: DateField, f: impl Fn(bool) -> i64 + 'static) -> DateField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -145,6 +267,10 @@ pub fn date_field_on_key(b: DateField, f: impl Fn(KeyEvent) -> i64 + 'static) ->
 
 pub fn date_field_on_paste_rejected(b: DateField, f: impl Fn(String) -> i64 + 'static) -> DateField {
     b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn date_picker_on_edit(b: DatePicker, id: EditSlot<DatePickerState>) -> DatePicker {
+    b.on_edit(move |app: &mut App| id.edit(app))
 }
 
 pub fn date_picker_on_escape(b: DatePicker, f: impl Fn() -> i64 + 'static) -> DatePicker {
@@ -195,6 +321,10 @@ pub fn date_time_field_on_date_picker_toggle(b: DateTimeField, f: impl Fn() -> i
     b.on_date_picker_toggle(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn date_time_field_on_edit(b: DateTimeField, id: EditSlot<DateTimeFieldState>) -> DateTimeField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
 pub fn date_time_field_on_focus_change(b: DateTimeField, f: impl Fn(bool) -> i64 + 'static) -> DateTimeField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -219,12 +349,80 @@ pub fn dialog_on_key(b: Dialog, f: impl Fn(KeyEvent) -> i64 + 'static) -> Dialog
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn diff_view_on_comment(b: DiffView<App>, f: impl Fn(LineRange) -> i64 + 'static) -> DiffView<App> {
+    b.on_comment(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn diff_view_on_edit(b: DiffView<App>, f: impl Fn(usize, DiffEdit) -> i64 + 'static) -> DiffView<App> {
+    b.on_edit(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn diff_view_on_fetch_text(b: DiffView<App>, f: impl Fn(usize) -> i64 + 'static) -> DiffView<App> {
+    b.on_fetch_text(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn diff_view_on_file_toggle(b: DiffView<App>, f: impl Fn(usize, bool) -> i64 + 'static) -> DiffView<App> {
+    b.on_file_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn diff_view_on_select(b: DiffView<App>, f: impl Fn(Option<LineRange>) -> i64 + 'static) -> DiffView<App> {
+    b.on_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn diff_view_on_select_event(b: DiffView<App>, f: impl Fn(DiffSelectEvent) -> i64 + 'static) -> DiffView<App> {
+    b.on_select_event(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn diff_view_on_visible_file(b: DiffView<App>, f: impl Fn(usize) -> i64 + 'static) -> DiffView<App> {
+    b.on_visible_file(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn diff_view_on_visible_rows(b: DiffView<App>, f: impl Fn(Vec<usize>) -> i64 + 'static) -> DiffView<App> {
+    b.on_visible_rows(move |app: &mut App, a0| deliver(app, None, || f((|r: std::ops::Range<usize>| vec![r.start, r.end])(a0))))
+}
+
 pub fn disclosure_on_toggle(b: Disclosure, f: impl Fn() -> i64 + 'static) -> Disclosure {
     b.on_toggle(move |app: &mut App| { deliver(app, None, || f()); })
 }
 
 pub fn disclosure_on_toggle_tx(b: Disclosure, f: impl Fn() -> i64 + 'static) -> Disclosure {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn dismiss_escape_only_tx(f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::escape_only_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn dismiss_modal(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::modal(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn dismiss_modal_tx(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::modal_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn dismiss_non_modal(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::non_modal(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn dismiss_non_modal_tx(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::non_modal_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn dismiss_outside_only(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::outside_only(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn dismiss_outside_only_tx(v0: String, f: impl Fn() -> i64 + 'static) -> Dismiss {
+    Dismiss::outside_only_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn drag_end_handler_new(f: impl Fn(DragOutcome) -> i64 + 'static) -> DragEndHandler {
+    DragEndHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn drawer_bind(b: Drawer, id: EditSlot<DrawerState>) -> Drawer {
+    b.bind(move |app: &mut App| id.edit(app))
 }
 
 pub fn drawer_on_close(b: Drawer, f: impl Fn() -> i64 + 'static) -> Drawer {
@@ -241,6 +439,130 @@ pub fn drawer_on_open(b: Drawer, f: impl Fn() -> i64 + 'static) -> Drawer {
 
 pub fn drawer_on_open_tx(b: Drawer, f: impl Fn() -> i64 + 'static) -> Drawer {
     b.on_open_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn drop_file_handles_handler_new(f: impl Fn(Vec<FileHandle>) -> i64 + 'static) -> DropFileHandlesHandler {
+    DropFileHandlesHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_vec())); })
+}
+
+pub fn drop_text_handler_new(f: impl Fn(String) -> i64 + 'static) -> DropTextHandler {
+    DropTextHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn edit_acts_blur(mut b: EditActs, f: impl Fn() -> i64 + 'static) -> EditActs {
+    b.blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); });
+    b
+}
+
+pub fn edit_acts_change(mut b: EditActs, f: impl Fn() -> i64 + 'static) -> EditActs {
+    b.change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); });
+    b
+}
+
+pub fn edit_acts_copy(mut b: EditActs, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> EditActs {
+    b.copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)));
+    b
+}
+
+pub fn edit_acts_edit(mut b: EditActs, id: EditorId) -> EditActs {
+    b.edit(text_box::lend_draft(id));
+    b
+}
+
+pub fn edit_acts_edit_opt(mut b: EditActs, id: Option<EditorId>) -> EditActs {
+    b.edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0));
+    b
+}
+
+pub fn edit_acts_focus_change(mut b: EditActs, f: impl Fn(bool) -> i64 + 'static) -> EditActs {
+    b.focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+    b
+}
+
+pub fn edit_acts_input_press(mut b: EditActs, f: impl Fn(InputPress) -> i64 + 'static) -> EditActs {
+    b.input_press(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())));
+    b
+}
+
+pub fn edit_acts_key(mut b: EditActs, f: impl Fn(KeyEvent) -> i64 + 'static) -> EditActs {
+    b.key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())));
+    b
+}
+
+pub fn edit_acts_on_physical_input(mut b: EditActs, f: impl Fn(PhysicalInput) -> i64 + 'static) -> EditActs {
+    b.on_physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())));
+    b
+}
+
+pub fn edit_acts_paste(mut b: EditActs, f: impl Fn(ClipboardContent) -> i64 + 'static) -> EditActs {
+    b.paste(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())));
+    b
+}
+
+pub fn edit_acts_physical_input(mut b: EditActs, f: impl Fn(PhysicalInput) -> i64 + 'static) -> EditActs {
+    b.physical_input(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())));
+    b
+}
+
+pub fn edit_acts_pill_press(mut b: EditActs, f: impl Fn(String, PointerPress) -> i64 + 'static) -> EditActs {
+    b.pill_press(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)));
+    b
+}
+
+pub fn edit_acts_pill_secondary(mut b: EditActs, f: impl Fn(String, PointerPress) -> i64 + 'static) -> EditActs {
+    b.pill_secondary(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)));
+    b
+}
+
+pub fn edit_acts_secondary_press(mut b: EditActs, f: impl Fn(PointerPress) -> i64 + 'static) -> EditActs {
+    b.secondary_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+    b
+}
+
+pub fn edit_acts_selection(mut b: EditActs, f: impl Fn() -> i64 + 'static) -> EditActs {
+    b.selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); });
+    b
+}
+
+pub fn edit_acts_submit(mut b: EditActs, f: impl Fn() -> i64 + 'static) -> EditActs {
+    b.submit(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); });
+    b
+}
+
+pub fn edit_lens_new(id: EditorId) -> EditLens {
+    EditLens::new(text_box::lend_draft(id))
+}
+
+pub fn edit_lens_new_opt(id: Option<EditorId>) -> EditLens {
+    EditLens::new_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
+pub fn editable_grid_on_commit_batch(b: EditableGrid<App>, f: impl Fn(Vec<GridCellEdit>, GridCommitKind) -> i64 + 'static) -> EditableGrid<App> {
+    b.on_commit_batch(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0), a1)); })
+}
+
+pub fn editable_grid_on_commit_cell(b: EditableGrid<App>, f: impl Fn(GridCellEdit, GridCommitKind) -> i64 + 'static) -> EditableGrid<App> {
+    b.on_commit_cell(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn editable_grid_on_select(b: EditableGrid<App>, f: impl Fn(CellCoord) -> i64 + 'static) -> EditableGrid<App> {
+    b.on_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn editable_grid_on_sort(b: EditableGrid<App>, f: impl Fn(String, Option<SortDir>) -> i64 + 'static) -> EditableGrid<App> {
+    b.on_sort(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn el_a11y_action(b: El, v0: String, v1: String, f: impl Fn() -> i64 + 'static) -> El {
+    b.a11y_action(v0, v1, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_accepts_extensions(b: El, v0: Vec<String>) -> El {
+    b.accepts_extensions(&v0.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+pub fn el_chain_on_drawn_layout_tx(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.chain_on_drawn_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
 }
 
 pub fn el_chain_on_escape(b: El, f: impl Fn() -> i64 + 'static) -> El {
@@ -271,6 +593,10 @@ pub fn el_chain_on_key_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
     b.chain_on_key_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn el_chain_on_layout_tx(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.chain_on_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
 pub fn el_chain_on_submit(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.chain_on_submit(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -283,12 +609,24 @@ pub fn el_key_layer_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
     b.key_layer_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn el_modal(b: El, v0: bool, f: impl Fn() -> i64 + 'static) -> El {
+    b.modal(v0, move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn el_modal_tx(b: El, v0: bool, f: impl Fn() -> i64 + 'static) -> El {
+    b.modal_tx(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
 pub fn el_on_a11y_action(b: El, f: impl Fn(String, RuneAction) -> i64 + 'static) -> El {
     b.on_a11y_action(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
 }
 
 pub fn el_on_a11y_text_action(b: El, f: impl Fn(A11yTextAction) -> i64 + 'static) -> El {
     b.on_a11y_text_action(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn el_on_action_id(b: El, v0: String, f: impl Fn() -> i64 + 'static) -> El {
+    b.on_action_id(v0, move |app: &mut App, tx: &mut Tx| deliver(app, Some(tx), || f()))
 }
 
 pub fn el_on_adaptive_glyph(b: El, f: impl Fn(AdaptiveGlyph) -> i64 + 'static) -> El {
@@ -327,6 +665,18 @@ pub fn el_on_drag_start(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.on_drag_start(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn el_on_drawn_layout(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.on_drawn_layout(move |app: &mut App, a0| { deliver(app, None, || f(Vec::from(a0))); })
+}
+
+pub fn el_on_drawn_layout_tx(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.on_drawn_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
+pub fn el_on_drop_file_handles(b: El, f: impl Fn(Vec<FileHandle>) -> i64 + 'static) -> El {
+    b.on_drop_file_handles(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_vec())); })
+}
+
 pub fn el_on_drop_hover(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
     b.on_drop_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -343,6 +693,10 @@ pub fn el_on_drop_move_within(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) 
     b.on_drop_move_within(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn el_on_drop_rejected_file_handles(b: El, f: impl Fn(Vec<FileHandle>) -> i64 + 'static) -> El {
+    b.on_drop_rejected_file_handles(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_vec())); })
+}
+
 pub fn el_on_drop_rejected_hover(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
     b.on_drop_rejected_hover(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -351,8 +705,28 @@ pub fn el_on_drop_text(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
     b.on_drop_text(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
 }
 
+pub fn el_on_edit(b: El, id: EditorId) -> El {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn el_on_edit_opt(b: El, id: Option<EditorId>) -> El {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn el_on_escape(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_far_from_bottom(b: El, v0: f32, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_far_from_bottom(v0, move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn el_on_far_from_bottom_if(b: El, v0: f32, v1: Option<String>, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_far_from_bottom_if(v0, v1.as_deref(), move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
+pub fn el_on_far_from_bottom_under(b: El, v0: f32, v1: String, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_far_from_bottom_under(v0, &v1, move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
 
 pub fn el_on_focus_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
@@ -369,6 +743,10 @@ pub fn el_on_focus_lost(b: El, f: impl Fn() -> i64 + 'static) -> El {
 
 pub fn el_on_focus_within_change(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
     b.on_focus_within_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_fully_visible_rows(b: El, f: impl Fn(Vec<usize>) -> i64 + 'static) -> El {
+    b.on_fully_visible_rows(move |app: &mut App, a0| deliver(app, None, || f((|r: std::ops::Range<usize>| vec![r.start, r.end])(a0))))
 }
 
 pub fn el_on_growth_settled(b: El, f: impl Fn() -> i64 + 'static) -> El {
@@ -395,6 +773,10 @@ pub fn el_on_input_change(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.on_input_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn el_on_input_copy(b: El, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> El {
+    b.on_input_copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
+}
+
 pub fn el_on_input_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
     b.on_input_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
@@ -411,6 +793,10 @@ pub fn el_on_input_selection(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.on_input_selection(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn el_on_intersection(b: El, v0: IntersectionSpec, f: impl Fn(IntersectionEntry) -> i64 + 'static) -> El {
+    b.on_intersection(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn el_on_key(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
@@ -423,8 +809,24 @@ pub fn el_on_key_up(b: El, f: impl Fn(KeyEvent) -> i64 + 'static) -> El {
     b.on_key_up(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
+pub fn el_on_layout(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.on_layout(move |app: &mut App, a0| { deliver(app, None, || f(Vec::from(a0))); })
+}
+
+pub fn el_on_layout_tx(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.on_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
 pub fn el_on_link(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
     b.on_link(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn el_on_link_focus(b: El, f: impl Fn(Option<String>, Option<Vec<f32>>) -> i64 + 'static) -> El {
+    b.on_link_focus(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1.map(|v| Vec::from(v)))); })
+}
+
+pub fn el_on_link_hover(b: El, f: impl Fn(Option<String>, Option<Vec<f32>>) -> i64 + 'static) -> El {
+    b.on_link_hover(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1.map(|v| Vec::from(v)))); })
 }
 
 pub fn el_on_link_secondary(b: El, f: impl Fn(String, PointerPress) -> i64 + 'static) -> El {
@@ -457,6 +859,14 @@ pub fn el_on_menu_shortcut_fallback(b: El, f: impl Fn(KeyEvent) -> i64 + 'static
 
 pub fn el_on_mount(b: El, f: impl Fn() -> i64 + 'static) -> El {
     b.on_mount(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn el_on_near_top(b: El, v0: f32, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_near_top(v0, move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn el_on_near_top_if(b: El, v0: f32, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_near_top_if(v0, move |app: &mut App, a0| deliver(app, None, || f(a0)))
 }
 
 pub fn el_on_paste(b: El, f: impl Fn(String) -> i64 + 'static) -> El {
@@ -511,6 +921,10 @@ pub fn el_on_rotate(b: El, f: impl Fn(RotateEvent) -> i64 + 'static) -> El {
     b.on_rotate(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
 }
 
+pub fn el_on_screen_layout(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.on_screen_layout(move |app: &mut App, a0| { deliver(app, None, || f(Vec::from(a0))); })
+}
+
 pub fn el_on_scroll_offset_state(b: El, f: impl Fn(ScrollPos) -> i64 + 'static) -> El {
     b.on_scroll_offset_state(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -523,12 +937,28 @@ pub fn el_on_scroll_snap_if(b: El, f: impl Fn(Option<String>) -> i64 + 'static) 
     b.on_scroll_snap_if(move |app: &mut App, a0| deliver(app, None, || f(a0.map(str::to_string))))
 }
 
+pub fn el_on_scroll_tail_gap(b: El, v0: f32, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_scroll_tail_gap(v0, move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn el_on_scroll_tail_gap_if(b: El, v0: f32, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_scroll_tail_gap_if(v0, move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
 pub fn el_on_secondary_press(b: El, f: impl Fn(PointerPress) -> i64 + 'static) -> El {
     b.on_secondary_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
 pub fn el_on_secondary_press_local(b: El, f: impl Fn(PointerEvent) -> i64 + 'static) -> El {
     b.on_secondary_press_local(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_secret_edit(b: El, id: EditSlot<SecretInput>) -> El {
+    b.on_secret_edit(move |app: &mut App| id.edit(app))
+}
+
+pub fn el_on_secret_edit_opt(b: El, id: Option<EditSlot<SecretInput>>) -> El {
+    b.on_secret_edit_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
 }
 
 pub fn el_on_selection_change(b: El, f: impl Fn(SelectionChange) -> i64 + 'static) -> El {
@@ -541,6 +971,14 @@ pub fn el_on_set_value(b: El, f: impl Fn(f64) -> i64 + 'static) -> El {
 
 pub fn el_on_smart_magnify(b: El, f: impl Fn(f32, f32) -> i64 + 'static) -> El {
     b.on_smart_magnify(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0, a1)))
+}
+
+pub fn el_on_spellcheck(b: El, v0: bool, f: impl Fn(bool) -> i64 + 'static) -> El {
+    b.on_spellcheck(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn el_on_spellcheck_languages(b: El, f: impl Fn(Vec<String>) -> i64 + 'static) -> El {
+    b.on_spellcheck_languages(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
 }
 
 pub fn el_on_step(b: El, f: impl Fn(i32) -> i64 + 'static) -> El {
@@ -567,6 +1005,10 @@ pub fn el_on_visible(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
     b.on_visible(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn el_on_visible_rows(b: El, f: impl Fn(Vec<usize>) -> i64 + 'static) -> El {
+    b.on_visible_rows(move |app: &mut App, a0| deliver(app, None, || f((|r: std::ops::Range<usize>| vec![r.start, r.end])(a0))))
+}
+
 pub fn el_on_visible_rows_detail(b: El, f: impl Fn(VisibleRows) -> i64 + 'static) -> El {
     b.on_visible_rows_detail(move |app: &mut App, a0| deliver(app, None, || f(a0)))
 }
@@ -579,6 +1021,22 @@ pub fn el_on_window_focus(b: El, f: impl Fn(bool) -> i64 + 'static) -> El {
     b.on_window_focus(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn el_pointer_lock(b: El, f: impl Fn(Vec<f32>) -> i64 + 'static) -> El {
+    b.pointer_lock(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
+pub fn el_virtual_row_labels(b: El, f: impl Fn(usize) -> String + 'static) -> El {
+    b.virtual_row_labels(move |_: &App, row| f(row).into())
+}
+
+pub fn el_virtual_rows(b: El, v0: usize, v1: f32, f0: impl Fn(usize) -> String + 'static, f1: impl Fn(usize) -> El + 'static) -> El {
+    b.virtual_rows(v0, v1, move |_: &App, row| f0(row).into(), move |_: &App, row| f1(row))
+}
+
+pub fn field_menu_pick_handler_new(f: impl Fn(String, FieldMenuContext) -> i64 + 'static) -> FieldMenuPickHandler {
+    FieldMenuPickHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1.clone())); })
+}
+
 pub fn find_bar_on_blur(b: FindBar, f: impl Fn() -> i64 + 'static) -> FindBar {
     b.on_blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -589,6 +1047,14 @@ pub fn find_bar_on_change(b: FindBar, f: impl Fn() -> i64 + 'static) -> FindBar 
 
 pub fn find_bar_on_close(b: FindBar, f: impl Fn() -> i64 + 'static) -> FindBar {
     b.on_close(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn find_bar_on_edit(b: FindBar, id: EditorId) -> FindBar {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn find_bar_on_edit_opt(b: FindBar, id: Option<EditorId>) -> FindBar {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
 }
 
 pub fn find_bar_on_enter(b: FindBar, f: impl Fn(bool) -> i64 + 'static) -> FindBar {
@@ -615,6 +1081,10 @@ pub fn find_bar_on_step(b: FindBar, f: impl Fn(bool) -> i64 + 'static) -> FindBa
     b.on_step(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn gesture_arena_handler_new(f: impl Fn(ArenaOutput) -> i64 + 'static) -> GestureArenaHandler {
+    GestureArenaHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn headless_diff_on_action(b: HeadlessDiff, f: impl Fn(DiffKeyAction) -> i64 + 'static) -> HeadlessDiff {
     b.on_action(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -639,12 +1109,60 @@ pub fn hover_card_on_trigger_focus_tx(b: HoverCard, f: impl Fn(bool) -> i64 + 's
     b.on_trigger_focus_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn hover_offset_handler_new(f: impl Fn(Option<usize>) -> i64 + 'static) -> HoverOffsetHandler {
+    HoverOffsetHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn image_pane_on_key(b: ImagePane<App>, f: impl Fn(KeyEvent) -> i64 + 'static) -> ImagePane<App> {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn input_copy_handler_new(f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> InputCopyHandler {
+    InputCopyHandler::new(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
+}
+
+pub fn input_paste_handler_new(f: impl Fn(ClipboardContent) -> i64 + 'static) -> InputPasteHandler {
+    InputPasteHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn input_press_handler_new(f: impl Fn(InputPress) -> i64 + 'static) -> InputPressHandler {
+    InputPressHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn key_handler_new(f: impl Fn(KeyEvent) -> i64 + 'static) -> KeyHandler {
+    KeyHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn layout_handler_new(f: impl Fn(Vec<f32>) -> i64 + 'static) -> LayoutHandler {
+    LayoutHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
 pub fn line_chart_on_hover(b: LineChart, f: impl Fn(Option<usize>) -> i64 + 'static) -> LineChart {
     b.on_hover(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
 
+pub fn link_focus_handler_new(f: impl Fn(Option<String>, Option<Vec<f32>>) -> i64 + 'static) -> LinkFocusHandler {
+    LinkFocusHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1.map(|v| Vec::from(v)))); })
+}
+
+pub fn link_handler_new(f: impl Fn(String) -> i64 + 'static) -> LinkHandler {
+    LinkHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn link_hover_handler_new(f: impl Fn(Option<String>, Option<Vec<f32>>) -> i64 + 'static) -> LinkHoverHandler {
+    LinkHoverHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1.map(|v| Vec::from(v)))); })
+}
+
+pub fn link_secondary_handler_new(f: impl Fn(String, PointerPress) -> i64 + 'static) -> LinkSecondaryHandler {
+    LinkSecondaryHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
 pub fn list_item_on_select(b: ListItem, f: impl Fn() -> i64 + 'static) -> ListItem {
     b.on_select(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn list_on_search_edit(b: List, id: EditorId) -> List {
+    b.on_search_edit(text_box::lend_draft(id))
 }
 
 pub fn listbox_on_active(b: Listbox, f: impl Fn(usize) -> i64 + 'static) -> Listbox {
@@ -675,8 +1193,24 @@ pub fn listbox_on_escape(b: Listbox, f: impl Fn() -> i64 + 'static) -> Listbox {
     b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn log_view_on_at_bottom(b: LogView<App>, f: impl Fn(bool) -> i64 + 'static) -> LogView<App> {
+    b.on_at_bottom(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn magic_tap_handler_new(f: impl Fn() -> i64 + 'static) -> MagicTapHandler {
+    MagicTapHandler::new(move |app: &mut App, tx: &mut Tx| deliver(app, Some(tx), || f()))
+}
+
+pub fn magnify_handler_new(f: impl Fn(MagnifyEvent) -> i64 + 'static) -> MagnifyHandler {
+    MagnifyHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
 pub fn markdown_on_link(b: Markdown, f: impl Fn(String) -> i64 + 'static) -> Markdown {
     b.on_link(move |app: &mut App, a0| { deliver(app, None, || f(a0.to_string())); })
+}
+
+pub fn markdown_on_link_hover(b: Markdown, f: impl Fn(Option<String>, Option<Vec<f32>>) -> i64 + 'static) -> Markdown {
+    b.on_link_hover(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1.map(|v| Vec::from(v)))); })
 }
 
 pub fn markdown_on_link_secondary(b: Markdown, f: impl Fn(String, PointerPress) -> i64 + 'static) -> Markdown {
@@ -707,6 +1241,22 @@ pub fn markdown_slots_on_task_toggle(b: MarkdownSlots, f: impl Fn(usize, Markdow
     b.on_task_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
 }
 
+pub fn media_viewer_new(id: EditSlot<MediaViewerState>, v1: El) -> MediaViewer<App> {
+    MediaViewer::<App>::new(move |app: &mut App| id.edit(app), v1)
+}
+
+pub fn media_viewer_on_annotation_change(b: MediaViewer<App>, f: impl Fn() -> i64 + 'static) -> MediaViewer<App> {
+    b.on_annotation_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn media_viewer_on_mode_change(b: MediaViewer<App>, f: impl Fn(ViewerMode) -> i64 + 'static) -> MediaViewer<App> {
+    b.on_mode_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn media_viewer_on_wipe_change(b: MediaViewer<App>, f: impl Fn(f32) -> i64 + 'static) -> MediaViewer<App> {
+    b.on_wipe_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn menu_on_close(b: Menu, f: impl Fn() -> i64 + 'static) -> Menu {
     b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
 }
@@ -723,12 +1273,40 @@ pub fn menu_on_toggle_tx(b: Menu, f: impl Fn() -> i64 + 'static) -> Menu {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn menu_open_state(b: Menu, v0: MenuState, id: EditSlot<MenuState>) -> Menu {
+    b.open_state(&v0, move |app: &mut App| id.edit(app))
+}
+
 pub fn menubar_on_open_change(b: Menubar, f: impl Fn(Option<String>) -> i64 + 'static) -> Menubar {
     b.on_open_change(move |app: &mut App, a0| { deliver(app, None, || f(a0.map(str::to_string))); })
 }
 
 pub fn menubar_on_open_change_tx(b: Menubar, f: impl Fn(Option<String>) -> i64 + 'static) -> Menubar {
     b.on_open_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string))); })
+}
+
+pub fn node_graph_new(id: EditSlot<NodeGraphState>) -> NodeGraph<App> {
+    NodeGraph::<App>::new(move |app: &mut App| id.edit(app))
+}
+
+pub fn node_graph_on_change(b: NodeGraph<App>, f: impl Fn(NodeGraphChange) -> i64 + 'static) -> NodeGraph<App> {
+    b.on_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn node_graph_on_edge_label_press(b: NodeGraph<App>, f: impl Fn(GraphEdgeId) -> i64 + 'static) -> NodeGraph<App> {
+    b.on_edge_label_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn node_graph_on_node_activate(b: NodeGraph<App>, f: impl Fn(GraphNodeId) -> i64 + 'static) -> NodeGraph<App> {
+    b.on_node_activate(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn number_field_lens_new(id: EditSlot<NumberFieldState>) -> NumberFieldLens {
+    NumberFieldLens::new(move |app: &mut App| id.edit(app))
+}
+
+pub fn number_field_lens_new_opt(id: Option<EditSlot<NumberFieldState>>) -> NumberFieldLens {
+    NumberFieldLens::new_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
 }
 
 pub fn number_field_on_change(b: NumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> NumberField {
@@ -763,6 +1341,14 @@ pub fn number_field_on_commit_tx(b: NumberField, f: impl Fn(Option<f64>) -> i64 
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn number_field_on_edit(b: NumberField, id: EditSlot<NumberFieldState>) -> NumberField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
+pub fn number_field_on_edit_opt(b: NumberField, id: Option<EditSlot<NumberFieldState>>) -> NumberField {
+    b.on_edit_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
+}
+
 pub fn number_field_on_focus_change(b: NumberField, f: impl Fn(bool) -> i64 + 'static) -> NumberField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -777,6 +1363,42 @@ pub fn number_field_on_scrub(b: NumberField, f: impl Fn(f64, ScrubPhase) -> i64 
 
 pub fn number_field_on_scrub_text(b: NumberField, f: impl Fn(Option<String>, ScrubPhase) -> i64 + 'static) -> NumberField {
     b.on_scrub_text(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1)); })
+}
+
+pub fn number_field_scrub_handler_new(f: impl Fn(f64, ScrubPhase) -> i64 + 'static) -> NumberFieldScrubHandler {
+    NumberFieldScrubHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn number_field_scrub_text_handler_new(f: impl Fn(Option<String>, ScrubPhase) -> i64 + 'static) -> NumberFieldScrubTextHandler {
+    NumberFieldScrubTextHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string), a1)); })
+}
+
+pub fn number_field_text_handler_new(f: impl Fn(Option<String>) -> i64 + 'static) -> NumberFieldTextHandler {
+    NumberFieldTextHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(str::to_string))); })
+}
+
+pub fn number_field_value_handler_new(f: impl Fn(Option<f64>) -> i64 + 'static) -> NumberFieldValueHandler {
+    NumberFieldValueHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn number_pad_bind(v0: String, id: EditSlot<String>) -> NumberPad {
+    NumberPad::bind(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn number_pad_bind_date(v0: DatePadBuffer, id: EditSlot<DatePadBuffer>) -> NumberPad {
+    NumberPad::bind_date(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn number_pad_bind_date_time(v0: DateTimePadBuffer, id: EditSlot<DateTimePadBuffer>) -> NumberPad {
+    NumberPad::bind_date_time(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn number_pad_bind_time(v0: TimePadBuffer, id: EditSlot<TimePadBuffer>) -> NumberPad {
+    NumberPad::bind_time(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn number_pad_hold_state(b: NumberPad, v0: NumberPadState, id: EditSlot<NumberPadState>) -> NumberPad {
+    b.hold_state(&v0, move |app: &mut App| id.edit(app))
 }
 
 pub fn number_pad_on_change(b: NumberPad, f: impl Fn(String) -> i64 + 'static) -> NumberPad {
@@ -819,6 +1441,46 @@ pub fn number_pad_on_time_complete(b: NumberPad, f: impl Fn(TimeValue) -> i64 + 
     b.on_time_complete(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn paste_content_handler_new(f: impl Fn(ClipboardContent) -> i64 + 'static) -> PasteContentHandler {
+    PasteContentHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn paste_handler_new(f: impl Fn(String) -> i64 + 'static) -> PasteHandler {
+    PasteHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn payload_drag_end_handler_new(f: impl Fn(PayloadDragOutcome) -> i64 + 'static) -> PayloadDragEndHandler {
+    PayloadDragEndHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn payload_drag_start_handler_new(f: impl Fn(DragPayload) -> i64 + 'static) -> PayloadDragStartHandler {
+    PayloadDragStartHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn payload_drop_handler_new(f: impl Fn(DragPayload, PointerEvent) -> i64 + 'static) -> PayloadDropHandler {
+    PayloadDropHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone(), a1)); })
+}
+
+pub fn payload_hover_handler_new(f: impl Fn(PayloadHover) -> i64 + 'static) -> PayloadHoverHandler {
+    PayloadHoverHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn physical_input_handler_new(f: impl Fn(PhysicalInput) -> i64 + 'static) -> PhysicalInputHandler {
+    PhysicalInputHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn pill_press_handler_new(f: impl Fn(String, PointerPress) -> i64 + 'static) -> PillPressHandler {
+    PillPressHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0.to_string(), a1)))
+}
+
+pub fn pointer_handler_new(f: impl Fn(PointerEvent) -> i64 + 'static) -> PointerHandler {
+    PointerHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn pointer_lock_handler_new(f: impl Fn(Vec<f32>) -> i64 + 'static) -> PointerLockHandler {
+    PointerLockHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
 pub fn popover_on_close(b: Popover, f: impl Fn() -> i64 + 'static) -> Popover {
     let f = std::rc::Rc::new(f);
     b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
@@ -829,6 +1491,54 @@ pub fn popover_on_close_tx(b: Popover, f: impl Fn() -> i64 + 'static) -> Popover
 }
 
 pub fn popover_on_key(b: Popover, f: impl Fn(KeyEvent) -> i64 + 'static) -> Popover {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn popup_list_on_active(b: PopupList<App>, f: impl Fn(usize) -> i64 + 'static) -> PopupList<App> {
+    b.on_active(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn popup_list_on_active_tx(b: PopupList<App>, f: impl Fn(usize) -> i64 + 'static) -> PopupList<App> {
+    b.on_active_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn popup_list_on_choose(b: PopupList<App>, f: impl Fn(String) -> i64 + 'static) -> PopupList<App> {
+    b.on_choose(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn popup_list_on_close(b: PopupList<App>, f: impl Fn() -> i64 + 'static) -> PopupList<App> {
+    b.on_close(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn popup_list_on_hover_change(b: PopupList<App>, f: impl Fn(Option<usize>) -> i64 + 'static) -> PopupList<App> {
+    b.on_hover_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn popup_list_on_hover_change_tx(b: PopupList<App>, f: impl Fn(Option<usize>) -> i64 + 'static) -> PopupList<App> {
+    b.on_hover_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn popup_list_on_outside_press(b: PopupList<App>, f: impl Fn(PointerButton, PointerEvent) -> i64 + 'static) -> PopupList<App> {
+    b.on_outside_press(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn preview_frame_on_close(b: PreviewFrame<App>, f: impl Fn() -> i64 + 'static) -> PreviewFrame<App> {
+    b.on_close(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn preview_frame_on_key(b: PreviewFrame<App>, f: impl Fn(KeyEvent) -> i64 + 'static) -> PreviewFrame<App> {
+    b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
+}
+
+pub fn preview_frame_zoom(b: PreviewFrame<App>, v0: String, f0: impl Fn() -> i64 + 'static, f1: impl Fn() -> i64 + 'static, f2: impl Fn() -> i64 + 'static) -> PreviewFrame<App> {
+    b.zoom(v0, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f0()); }, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f1()); }, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f2()); })
+}
+
+pub fn preview_on_close(b: Preview<App>, f: impl Fn() -> i64 + 'static) -> Preview<App> {
+    b.on_close(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn preview_on_key(b: Preview<App>, f: impl Fn(KeyEvent) -> i64 + 'static) -> Preview<App> {
     b.on_key(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0.clone())))
 }
 
@@ -854,6 +1564,38 @@ pub fn range_slider_on_change(b: RangeSlider, f: impl Fn(RangeHandle, f32, bool)
 
 pub fn range_slider_on_change_tx(b: RangeSlider, f: impl Fn(RangeHandle, f32, bool) -> i64 + 'static) -> RangeSlider {
     b.on_change_tx(move |app: &mut App, a0, a1, a2, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1, a2)); })
+}
+
+pub fn rotate_handler_new(f: impl Fn(RotateEvent) -> i64 + 'static) -> RotateHandler {
+    RotateHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn rune_app_on_file_drag(b: RuneApp<App>, f: impl Fn(bool) -> i64 + 'static) -> RuneApp<App> {
+    b.on_file_drag(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_app_on_frame_landed(b: RuneApp<App>, f: impl Fn(FrameLanded) -> i64 + 'static) -> RuneApp<App> {
+    b.on_frame_landed(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_app_on_open_args(b: RuneApp<App>, f: impl Fn(LaunchArgs) -> i64 + 'static) -> RuneApp<App> {
+    b.on_open_args(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_app_on_panic(b: RuneApp<App>, f: impl Fn(PanicReport) -> i64 + 'static) -> RuneApp<App> {
+    b.on_panic(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn rune_app_on_remote_notification(b: RuneApp<App>, f: impl Fn(String, RemoteNotificationCompletion) -> i64 + 'static) -> RuneApp<App> {
+    b.on_remote_notification(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn rune_app_on_share(b: RuneApp<App>, f: impl Fn(SharedContent) -> i64 + 'static) -> RuneApp<App> {
+    b.on_share(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_app_on_spotlight_open(b: RuneApp<App>, f: impl Fn(String) -> i64 + 'static) -> RuneApp<App> {
+    b.on_spotlight_open(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
 pub fn rune_kit_checkbox_on_toggle(b: RuneKitCheckbox, f: impl Fn() -> i64 + 'static) -> RuneKitCheckbox {
@@ -888,6 +1630,18 @@ pub fn rune_kit_color_picker_on_commit(b: RuneKitColorPicker, f: impl Fn(Hsv) ->
     b.on_commit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn rune_kit_combobox_on_choose(b: RuneKitCombobox<App>, f: impl Fn(String) -> i64 + 'static) -> RuneKitCombobox<App> {
+    b.on_choose(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_combobox_on_remove(b: RuneKitCombobox<App>, f: impl Fn(String) -> i64 + 'static) -> RuneKitCombobox<App> {
+    b.on_remove(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_combobox_on_search_change(b: RuneKitCombobox<App>, f: impl Fn(String) -> i64 + 'static) -> RuneKitCombobox<App> {
+    b.on_search_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
 pub fn rune_kit_date_field_on_change(b: RuneKitDateField, f: impl Fn(Option<DateValue>) -> i64 + 'static) -> RuneKitDateField {
     b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
@@ -904,6 +1658,10 @@ pub fn rune_kit_date_field_on_commit_tx(b: RuneKitDateField, f: impl Fn(Option<D
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn rune_kit_date_field_on_edit(b: RuneKitDateField, id: EditSlot<DateFieldState>) -> RuneKitDateField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
 pub fn rune_kit_date_field_on_focus_change(b: RuneKitDateField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitDateField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -914,6 +1672,14 @@ pub fn rune_kit_date_field_on_key(b: RuneKitDateField, f: impl Fn(KeyEvent) -> i
 
 pub fn rune_kit_date_field_on_paste_rejected(b: RuneKitDateField, f: impl Fn(String) -> i64 + 'static) -> RuneKitDateField {
     b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn rune_kit_date_picker_on_edit(b: RuneKitDatePicker, id: EditSlot<DatePickerState>) -> RuneKitDatePicker {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
+pub fn rune_kit_date_picker_on_edit_opt(b: RuneKitDatePicker, id: Option<EditSlot<DatePickerState>>) -> RuneKitDatePicker {
+    b.on_edit_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
 }
 
 pub fn rune_kit_date_picker_on_escape(b: RuneKitDatePicker, f: impl Fn() -> i64 + 'static) -> RuneKitDatePicker {
@@ -966,6 +1732,10 @@ pub fn rune_kit_date_time_field_on_commit_tx(b: RuneKitDateTimeField, f: impl Fn
 
 pub fn rune_kit_date_time_field_on_date_picker_toggle(b: RuneKitDateTimeField, f: impl Fn() -> i64 + 'static) -> RuneKitDateTimeField {
     b.on_date_picker_toggle(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_date_time_field_on_edit(b: RuneKitDateTimeField, id: EditSlot<DateTimeFieldState>) -> RuneKitDateTimeField {
+    b.on_edit(move |app: &mut App| id.edit(app))
 }
 
 pub fn rune_kit_date_time_field_on_focus_change(b: RuneKitDateTimeField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitDateTimeField {
@@ -1084,6 +1854,22 @@ pub fn rune_kit_menu_on_close_tx(b: RuneKitMenu, f: impl Fn() -> i64 + 'static) 
     b.on_close_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn rune_kit_node_graph_new(id: EditSlot<NodeGraphState>) -> RuneKitNodeGraph<App> {
+    RuneKitNodeGraph::<App>::new(move |app: &mut App| id.edit(app))
+}
+
+pub fn rune_kit_node_graph_on_change(b: RuneKitNodeGraph<App>, f: impl Fn(NodeGraphChange) -> i64 + 'static) -> RuneKitNodeGraph<App> {
+    b.on_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_node_graph_on_edge_label_press(b: RuneKitNodeGraph<App>, f: impl Fn(GraphEdgeId) -> i64 + 'static) -> RuneKitNodeGraph<App> {
+    b.on_edge_label_press(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_node_graph_on_node_activate(b: RuneKitNodeGraph<App>, f: impl Fn(GraphNodeId) -> i64 + 'static) -> RuneKitNodeGraph<App> {
+    b.on_node_activate(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
 pub fn rune_kit_number_field_on_change(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
     b.on_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
@@ -1114,6 +1900,14 @@ pub fn rune_kit_number_field_on_commit_text_tx(b: RuneKitNumberField, f: impl Fn
 
 pub fn rune_kit_number_field_on_commit_tx(b: RuneKitNumberField, f: impl Fn(Option<f64>) -> i64 + 'static) -> RuneKitNumberField {
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_number_field_on_edit(b: RuneKitNumberField, id: EditSlot<NumberFieldState>) -> RuneKitNumberField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
+pub fn rune_kit_number_field_on_edit_opt(b: RuneKitNumberField, id: Option<EditSlot<NumberFieldState>>) -> RuneKitNumberField {
+    b.on_edit_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
 }
 
 pub fn rune_kit_number_field_on_focus_change(b: RuneKitNumberField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitNumberField {
@@ -1193,6 +1987,22 @@ pub fn rune_kit_select_on_toggle_tx(b: RuneKitSelect, f: impl Fn() -> i64 + 'sta
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn rune_kit_select_open_state(b: RuneKitSelect, v0: SelectState, id: EditSlot<SelectState>) -> RuneKitSelect {
+    b.open_state(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn rune_kit_shortcut_recorder_new(v0: String, v1: ShortcutRecorderState, v2: El, id: EditSlot<ShortcutRecorderState>) -> RuneKitShortcutRecorder<App> {
+    RuneKitShortcutRecorder::<App>::new(v0, &v1, v2, move |app: &mut App| id.edit(app))
+}
+
+pub fn rune_kit_shortcut_recorder_on_begin(b: RuneKitShortcutRecorder<App>, f: impl Fn() -> i64 + 'static) -> RuneKitShortcutRecorder<App> {
+    b.on_begin(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_shortcut_recorder_on_cancel(b: RuneKitShortcutRecorder<App>, f: impl Fn() -> i64 + 'static) -> RuneKitShortcutRecorder<App> {
+    b.on_cancel(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
 pub fn rune_kit_slider_on_cancel(b: RuneKitSlider, f: impl Fn() -> i64 + 'static) -> RuneKitSlider {
     b.on_cancel(move |app: &mut App| { deliver(app, None, || f()); })
 }
@@ -1239,6 +2049,10 @@ pub fn rune_kit_switch_on_toggle(b: RuneKitSwitch, f: impl Fn() -> i64 + 'static
 
 pub fn rune_kit_switch_on_toggle_tx(b: RuneKitSwitch, f: impl Fn() -> i64 + 'static) -> RuneKitSwitch {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn rune_kit_tab_strip_drag_state(b: RuneKitTabStrip, v0: RuneKitTabDragState, id: EditSlot<RuneKitTabDragState>) -> RuneKitTabStrip {
+    b.drag_state(&v0, move |app: &mut App| id.edit(app))
 }
 
 pub fn rune_kit_tab_strip_on_close(b: RuneKitTabStrip, f: impl Fn(usize, String) -> i64 + 'static) -> RuneKitTabStrip {
@@ -1313,6 +2127,14 @@ pub fn rune_kit_text_field_on_change(b: RuneKitTextField, f: impl Fn() -> i64 + 
     b.on_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn rune_kit_text_field_on_edit(b: RuneKitTextField, id: EditorId) -> RuneKitTextField {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn rune_kit_text_field_on_edit_opt(b: RuneKitTextField, id: Option<EditorId>) -> RuneKitTextField {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn rune_kit_text_field_on_focus_change(b: RuneKitTextField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTextField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -1347,6 +2169,10 @@ pub fn rune_kit_time_field_on_commit(b: RuneKitTimeField, f: impl Fn(Option<Time
 
 pub fn rune_kit_time_field_on_commit_tx(b: RuneKitTimeField, f: impl Fn(Option<TimeValue>) -> i64 + 'static) -> RuneKitTimeField {
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn rune_kit_time_field_on_edit(b: RuneKitTimeField, id: EditSlot<TimeFieldState>) -> RuneKitTimeField {
+    b.on_edit(move |app: &mut App| id.edit(app))
 }
 
 pub fn rune_kit_time_field_on_focus_change(b: RuneKitTimeField, f: impl Fn(bool) -> i64 + 'static) -> RuneKitTimeField {
@@ -1409,6 +2235,22 @@ pub fn rune_kit_tree_on_toggle(b: RuneKitTree, f: impl Fn(String, bool) -> i64 +
     b.on_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
 }
 
+pub fn scroll_bool_handler_new(f: impl Fn(bool) -> i64 + 'static) -> ScrollBoolHandler {
+    ScrollBoolHandler::new(move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
+pub fn scroll_snap_handler_new(f: impl Fn(Option<String>) -> i64 + 'static) -> ScrollSnapHandler {
+    ScrollSnapHandler::new(move |app: &mut App, a0| deliver(app, None, || f(a0.map(str::to_string))))
+}
+
+pub fn secret_edit_lens_new(id: EditSlot<SecretInput>) -> SecretEditLens {
+    SecretEditLens::new(move |app: &mut App| id.edit(app))
+}
+
+pub fn secret_edit_lens_new_opt(id: Option<EditSlot<SecretInput>>) -> SecretEditLens {
+    SecretEditLens::new_opt(move |app: &mut App| Some(id.as_ref()?.edit(app)))
+}
+
 pub fn segmented_control_on_pick(b: SegmentedControl, f: impl Fn(usize) -> i64 + 'static) -> SegmentedControl {
     let f = std::rc::Rc::new(f);
     b.on_pick(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
@@ -1451,6 +2293,22 @@ pub fn select_on_toggle_tx(b: Select, f: impl Fn() -> i64 + 'static) -> Select {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn select_open_state(b: Select, v0: SelectState, id: EditSlot<SelectState>) -> Select {
+    b.open_state(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn selection_change_handler_new(f: impl Fn(SelectionChange) -> i64 + 'static) -> SelectionChangeHandler {
+    SelectionChangeHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn selection_menu_pick_handler_new(f: impl Fn(String, SelectionMenuContext) -> i64 + 'static) -> SelectionMenuPickHandler {
+    SelectionMenuPickHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1.clone())); })
+}
+
+pub fn shortcut_recorder_new(v0: String, v1: ShortcutRecorderState, id: EditSlot<ShortcutRecorderState>) -> ShortcutRecorder<App> {
+    ShortcutRecorder::<App>::new(v0, &v1, move |app: &mut App| id.edit(app))
+}
+
 pub fn sidebar_header_on_toggle(b: SidebarHeader, f: impl Fn() -> i64 + 'static) -> SidebarHeader {
     b.on_toggle(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
@@ -1465,6 +2323,18 @@ pub fn sidebar_row_on_double_click(b: SidebarRow, f: impl Fn() -> i64 + 'static)
 
 pub fn sidebar_row_on_select(b: SidebarRow, f: impl Fn() -> i64 + 'static) -> SidebarRow {
     b.on_select(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn sidebar_row_renaming(b: SidebarRow, v0: TextEdit, id0: EditorId, f1: impl Fn() -> i64 + 'static, f2: impl Fn() -> i64 + 'static) -> SidebarRow {
+    b.renaming(&v0, text_box::lend_draft(id0), move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f1()); }, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f2()); })
+}
+
+pub fn sidebar_row_reorder(b: SidebarRow, v0: Reorder, v1: usize, v2: usize, id0: EditSlot<Reorder>, f1: impl Fn(usize, usize) -> i64 + 'static) -> SidebarRow {
+    b.reorder(&v0, v1, v2, move |app: &mut App| id0.edit(app), move |app: &mut App, a0, a1| { deliver(app, None, || f1(a0, a1)); })
+}
+
+pub fn sidebar_row_reorder_tx(b: SidebarRow, v0: Reorder, v1: usize, v2: usize, id0: EditSlot<Reorder>, f1: impl Fn(usize, usize) -> i64 + 'static) -> SidebarRow {
+    b.reorder_tx(&v0, v1, v2, move |app: &mut App| id0.edit(app), move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f1(a0, a1)); })
 }
 
 pub fn sidebar_section_on_toggle(b: SidebarSection, f: impl Fn() -> i64 + 'static) -> SidebarSection {
@@ -1487,12 +2357,68 @@ pub fn slider_on_change_tx(b: Slider, f: impl Fn(f32, bool) -> i64 + 'static) ->
     b.on_change_tx(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
 }
 
+pub fn smart_magnify_handler_new(f: impl Fn(f32, f32) -> i64 + 'static) -> SmartMagnifyHandler {
+    SmartMagnifyHandler::new(move |app: &mut App, a0, a1, tx: &mut Tx| deliver(app, Some(tx), || f(a0, a1)))
+}
+
 pub fn sortable_item_on_double_press(b: SortableItem, f: impl Fn() -> i64 + 'static) -> SortableItem {
     b.on_double_press(move |app: &mut App| { deliver(app, None, || f()); })
 }
 
 pub fn sortable_item_on_double_press_tx(b: SortableItem, f: impl Fn() -> i64 + 'static) -> SortableItem {
     b.on_double_press_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn sortable_list_on_drag_start(b: SortableList<App>, f: impl Fn() -> i64 + 'static) -> SortableList<App> {
+    b.on_drag_start(move |app: &mut App| { deliver(app, None, || f()); })
+}
+
+pub fn sortable_list_on_drag_start_tx(b: SortableList<App>, f: impl Fn() -> i64 + 'static) -> SortableList<App> {
+    b.on_drag_start_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn sortable_list_on_drop_onto(b: SortableList<App>, f: impl Fn(SortableDropOnto) -> i64 + 'static) -> SortableList<App> {
+    b.on_drop_onto(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn sortable_list_on_drop_onto_tx(b: SortableList<App>, f: impl Fn(SortableDropOnto) -> i64 + 'static) -> SortableList<App> {
+    b.on_drop_onto_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn sortable_list_on_layout_tx(b: SortableList<App>, f: impl Fn(Vec<f32>) -> i64 + 'static) -> SortableList<App> {
+    b.on_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
+pub fn sortable_list_on_move(b: SortableList<App>, f: impl Fn(SortableMove) -> i64 + 'static) -> SortableList<App> {
+    b.on_move(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn sortable_list_on_move_multi(b: SortableList<App>, f: impl Fn(SortableMultiMove) -> i64 + 'static) -> SortableList<App> {
+    b.on_move_multi(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
+}
+
+pub fn sortable_list_on_move_multi_tx(b: SortableList<App>, f: impl Fn(SortableMultiMove) -> i64 + 'static) -> SortableList<App> {
+    b.on_move_multi_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn sortable_list_on_move_tx(b: SortableList<App>, f: impl Fn(SortableMove) -> i64 + 'static) -> SortableList<App> {
+    b.on_move_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn sortable_list_on_viewport_layout_tx(b: SortableList<App>, f: impl Fn(Vec<f32>) -> i64 + 'static) -> SortableList<App> {
+    b.on_viewport_layout_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
+}
+
+pub fn sortable_list_on_visible_rows(b: SortableList<App>, f: impl Fn(Vec<usize>) -> i64 + 'static) -> SortableList<App> {
+    b.on_visible_rows(move |app: &mut App, a0| deliver(app, None, || f((|r: std::ops::Range<usize>| vec![r.start, r.end])(a0))))
+}
+
+pub fn sortable_list_state(b: SortableList<App>, v0: SortableState, id: EditSlot<SortableState>) -> SortableList<App> {
+    b.state(&v0, move |app: &mut App| id.edit(app))
+}
+
+pub fn spellcheck_languages_handler_new(f: impl Fn(Vec<String>) -> i64 + 'static) -> SpellcheckLanguagesHandler {
+    SpellcheckLanguagesHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); })
 }
 
 pub fn split_pane_on_change(b: SplitPane, f: impl Fn(f32) -> i64 + 'static) -> SplitPane {
@@ -1519,6 +2445,10 @@ pub fn split_pane_on_overlay_dismiss_tx(b: SplitPane, f: impl Fn() -> i64 + 'sta
     b.on_overlay_dismiss_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn split_view_inspector(b: SplitView, v0: PaneState, id: EditSlot<PaneState>, v2: El) -> SplitView {
+    b.inspector(&v0, move |app: &mut App| id.edit(app), v2)
+}
+
 pub fn split_view_on_inspector_width_change(b: SplitView, f: impl Fn(f32) -> i64 + 'static) -> SplitView {
     b.on_inspector_width_change(move |app: &mut App, a0| { deliver(app, None, || f(a0)); })
 }
@@ -1533,6 +2463,14 @@ pub fn split_view_on_sidebar_width_change(b: SplitView, f: impl Fn(f32) -> i64 +
 
 pub fn split_view_on_sidebar_width_change_tx(b: SplitView, f: impl Fn(f32) -> i64 + 'static) -> SplitView {
     b.on_sidebar_width_change_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn split_view_sidebar(b: SplitView, v0: PaneState, id: EditSlot<PaneState>, v2: El) -> SplitView {
+    b.sidebar(&v0, move |app: &mut App| id.edit(app), v2)
+}
+
+pub fn step_handler_new(f: impl Fn(i32) -> i64 + 'static) -> StepHandler {
+    StepHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
 pub fn swipe_action_on_trigger(b: SwipeAction, f: impl Fn() -> i64 + 'static) -> SwipeAction {
@@ -1551,6 +2489,46 @@ pub fn switch_on_toggle_tx(b: Switch, f: impl Fn() -> i64 + 'static) -> Switch {
     b.on_toggle_tx(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn system_context_menu_action_handler_new(f: impl Fn(String) -> i64 + 'static) -> SystemContextMenuActionHandler {
+    SystemContextMenuActionHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn table_on_column_fit(b: Table<App>, f: impl Fn(String) -> i64 + 'static) -> Table<App> {
+    b.on_column_fit(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn table_on_column_fit_with(b: Table<App>, f: impl Fn(String, ColumnFit) -> i64 + 'static) -> Table<App> {
+    b.on_column_fit_with(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn table_on_column_resize_end(b: Table<App>, f: impl Fn(Vec<ColumnWidth>) -> i64 + 'static) -> Table<App> {
+    b.on_column_resize_end(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.iter().map(|&(column, width)| ColumnWidth::new(column, width)).collect::<Vec<_>>())); })
+}
+
+pub fn table_on_header_secondary_press(b: Table<App>, f: impl Fn(String, PointerPress) -> i64 + 'static) -> Table<App> {
+    b.on_header_secondary_press(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn table_on_open(b: Table<App>, f: impl Fn(String) -> i64 + 'static) -> Table<App> {
+    b.on_open(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn table_on_reorder(b: Table<App>, f: impl Fn(usize, usize) -> i64 + 'static) -> Table<App> {
+    b.on_reorder(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0, a1)); })
+}
+
+pub fn table_on_select(b: Table<App>, f: impl Fn(String) -> i64 + 'static) -> Table<App> {
+    b.on_select(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn table_on_sort(b: Table<App>, f: impl Fn(String, SortDir) -> i64 + 'static) -> Table<App> {
+    b.on_sort(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
+pub fn table_on_toggle(b: Table<App>, f: impl Fn(String, bool) -> i64 + 'static) -> Table<App> {
+    b.on_toggle(move |app: &mut App, a0, a1, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string(), a1)); })
+}
+
 pub fn tabs_on_select(b: Tabs, f: impl Fn(usize, String) -> i64 + 'static) -> Tabs {
     b.on_select(move |app: &mut App, a0, a1| { deliver(app, None, || f(a0, a1.to_string())); })
 }
@@ -1567,8 +2545,20 @@ pub fn text_area_on_change(b: TextArea, f: impl Fn() -> i64 + 'static) -> TextAr
     b.on_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn text_area_on_edit(b: TextArea, id: EditorId) -> TextArea {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn text_area_on_edit_opt(b: TextArea, id: Option<EditorId>) -> TextArea {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn text_area_on_focus_change(b: TextArea, f: impl Fn(bool) -> i64 + 'static) -> TextArea {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn text_area_on_input_copy(b: TextArea, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> TextArea {
+    b.on_input_copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
 }
 
 pub fn text_area_on_input_paste(b: TextArea, f: impl Fn(ClipboardContent) -> i64 + 'static) -> TextArea {
@@ -1619,8 +2609,20 @@ pub fn text_field_on_blur(b: TextField, f: impl Fn() -> i64 + 'static) -> TextFi
     b.on_blur(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn text_field_on_edit(b: TextField, id: EditorId) -> TextField {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn text_field_on_edit_opt(b: TextField, id: Option<EditorId>) -> TextField {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn text_field_on_focus_change(b: TextField, f: impl Fn(bool) -> i64 + 'static) -> TextField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn text_field_on_input_copy(b: TextField, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> TextField {
+    b.on_input_copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
 }
 
 pub fn text_field_on_input_paste(b: TextField, f: impl Fn(ClipboardContent) -> i64 + 'static) -> TextField {
@@ -1667,8 +2669,20 @@ pub fn text_input_on_change(b: TextInput, f: impl Fn() -> i64 + 'static) -> Text
     b.on_change(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
+pub fn text_input_on_edit(b: TextInput, id: EditorId) -> TextInput {
+    b.on_edit(text_box::lend_draft(id))
+}
+
+pub fn text_input_on_edit_opt(b: TextInput, id: Option<EditorId>) -> TextInput {
+    b.on_edit_opt(move |app: &mut App| app.store.drafts.get_mut(&id.as_ref()?.0))
+}
+
 pub fn text_input_on_focus_change(b: TextInput, f: impl Fn(bool) -> i64 + 'static) -> TextInput {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn text_input_on_input_copy(b: TextInput, f: impl Fn(bool) -> Option<ClipboardContent> + 'static) -> TextInput {
+    b.on_input_copy(move |app: &mut App, a0, tx: &mut Tx| provide(app, Some(tx), || f(a0)))
 }
 
 pub fn text_input_on_input_paste(b: TextInput, f: impl Fn(ClipboardContent) -> i64 + 'static) -> TextInput {
@@ -1727,6 +2741,10 @@ pub fn time_field_on_commit_tx(b: TimeField, f: impl Fn(Option<TimeValue>) -> i6
     b.on_commit_tx(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
 
+pub fn time_field_on_edit(b: TimeField, id: EditSlot<TimeFieldState>) -> TimeField {
+    b.on_edit(move |app: &mut App| id.edit(app))
+}
+
 pub fn time_field_on_focus_change(b: TimeField, f: impl Fn(bool) -> i64 + 'static) -> TimeField {
     b.on_focus_change(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }
@@ -1737,6 +2755,18 @@ pub fn time_field_on_key(b: TimeField, f: impl Fn(KeyEvent) -> i64 + 'static) ->
 
 pub fn time_field_on_paste_rejected(b: TimeField, f: impl Fn(String) -> i64 + 'static) -> TimeField {
     b.on_paste_rejected(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_string())); })
+}
+
+pub fn timeline_new(id: EditSlot<TimelineState>) -> Timeline<App> {
+    Timeline::<App>::new(move |app: &mut App| id.edit(app))
+}
+
+pub fn timeline_on_transaction(b: Timeline<App>, f: impl Fn(TimelineDragTransaction) -> i64 + 'static) -> Timeline<App> {
+    b.on_transaction(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn toast_action(b: Toast, v0: Kit, v1: String, v2: bool, f: impl Fn() -> i64 + 'static) -> Toast {
+    b.action(&v0, &v1, v2, move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
 }
 
 pub fn toast_on_close(b: Toast, f: impl Fn() -> i64 + 'static) -> Toast {
@@ -1761,4 +2791,164 @@ pub fn toggle_on_toggle_tx(b: Toggle, f: impl Fn() -> i64 + 'static) -> Toggle {
 
 pub fn tooltip_on_escape(b: Tooltip, f: impl Fn() -> i64 + 'static) -> Tooltip {
     b.on_escape(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn touch_handler_new(f: impl Fn(TouchEvent) -> i64 + 'static) -> TouchHandler {
+    TouchHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn tx_after_presented(b: &mut Tx, f: impl Fn(PresentedOutcome) -> i64 + 'static) {
+    b.after_presented(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_clipboard_formats(b: &mut Tx, f: impl Fn(Vec<String>) -> i64 + 'static) {
+    b.clipboard_formats(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_element_at(b: &mut Tx, v0: f32, v1: f32, f: impl Fn(Option<Picked>) -> i64 + 'static) {
+    b.element_at(v0, v1, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_element_at_in(b: &mut Tx, v0: String, v1: f32, v2: f32, f: impl Fn(Option<Picked>) -> i64 + 'static) {
+    b.element_at_in(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_element_at_in_with(b: &mut Tx, v0: String, v1: f32, v2: f32, v3: Pick, f: impl Fn(Option<Picked>) -> i64 + 'static) {
+    b.element_at_in_with(v0, v1, v2, v3, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_element_at_with(b: &mut Tx, v0: f32, v1: f32, v2: Pick, f: impl Fn(Option<Picked>) -> i64 + 'static) {
+    b.element_at_with(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_elements_at(b: &mut Tx, v0: f32, v1: f32, f: impl Fn(Vec<Picked>) -> i64 + 'static) {
+    b.elements_at(v0, v1, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_elements_at_in(b: &mut Tx, v0: String, v1: f32, v2: f32, f: impl Fn(Vec<Picked>) -> i64 + 'static) {
+    b.elements_at_in(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_elements_at_in_with(b: &mut Tx, v0: String, v1: f32, v2: f32, v3: Pick, f: impl Fn(Vec<Picked>) -> i64 + 'static) {
+    b.elements_at_in_with(v0, v1, v2, v3, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_elements_at_with(b: &mut Tx, v0: f32, v1: f32, v2: Pick, f: impl Fn(Vec<Picked>) -> i64 + 'static) {
+    b.elements_at_with(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_handler_new(f: impl Fn() -> i64 + 'static) -> TxHandler {
+    TxHandler::new(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn tx_handler_try_new(f: impl Fn() -> i64 + 'static) -> TxHandler {
+    TxHandler::try_new(move |app: &mut App, tx: &mut Tx| { deliver(app, Some(tx), || f()); })
+}
+
+pub fn tx_on_anim_complete(b: &mut Tx, v0: u64, f: impl Fn(bool) -> i64 + 'static) {
+    b.on_anim_complete(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_read_anchors(b: &mut Tx, v0: String, v1: usize, f: impl Fn(Vec<ScrollAnchor>) -> i64 + 'static) {
+    b.read_anchors(v0, v1, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(Vec::from(a0))); });
+}
+
+pub fn tx_read_clipboard(b: &mut Tx, f: impl Fn(ClipboardContent) -> i64 + 'static) {
+    b.read_clipboard(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); });
+}
+
+pub fn tx_read_clipboard_format(b: &mut Tx, v0: String, f: impl Fn(Option<Vec<u8>>) -> i64 + 'static) {
+    b.read_clipboard_format(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(|v| Vec::from(v)))); });
+}
+
+pub fn tx_read_elements(b: &mut Tx, f: impl Fn(Vec<ElementInfo>) -> i64 + 'static) {
+    b.read_elements(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.to_vec())); });
+}
+
+pub fn tx_read_frame_damage(b: &mut Tx, f: impl Fn(FrameDamage) -> i64 + 'static) {
+    b.read_frame_damage(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); });
+}
+
+pub fn tx_read_gpu_resources(b: &mut Tx, f: impl Fn(Option<GpuResourceUsage>) -> i64 + 'static) {
+    b.read_gpu_resources(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_read_highlights_after_layout_with(b: &mut Tx, v0: HighlightLayoutQuery, f: impl Fn(HighlightLayoutBatch) -> i64 + 'static) {
+    b.read_highlights_after_layout_with(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_read_layout(b: &mut Tx, v0: String, f: impl Fn(Option<Vec<f32>>) -> i64 + 'static) {
+    b.read_layout(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(|v| Vec::from(v)))); });
+}
+
+pub fn tx_read_primary_selection(b: &mut Tx, f: impl Fn(Option<String>) -> i64 + 'static) {
+    b.read_primary_selection(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_read_primary_selection_format(b: &mut Tx, v0: String, f: impl Fn(Option<Vec<u8>>) -> i64 + 'static) {
+    b.read_primary_selection_format(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(|v| Vec::from(v)))); });
+}
+
+pub fn tx_read_reveal_caret(b: &mut Tx, v0: String, f: impl Fn(Option<Vec<f32>>) -> i64 + 'static) {
+    b.read_reveal_caret(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.map(|v| Vec::from(v)))); });
+}
+
+pub fn tx_read_scroll_offset(b: &mut Tx, v0: String, f: impl Fn(Option<ScrollPos>) -> i64 + 'static) {
+    b.read_scroll_offset(v0, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_text_at_in(b: &mut Tx, v0: String, v1: f32, v2: f32, v3: bool, f: impl Fn(Option<TextHit>) -> i64 + 'static) {
+    b.text_at_in(v0, v1, v2, v3, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_text_line(b: &mut Tx, v0: String, v1: usize, f: impl Fn(Option<TextLine>) -> i64 + 'static) {
+    b.text_line(v0, v1, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_text_offset_at(b: &mut Tx, v0: String, v1: f32, v2: f32, f: impl Fn(Option<usize>) -> i64 + 'static) {
+    b.text_offset_at(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn tx_text_offset_on_edge_line(b: &mut Tx, v0: String, v1: bool, v2: f32, f: impl Fn(Option<usize>) -> i64 + 'static) {
+    b.text_offset_on_edge_line(v0, v1, v2, move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); });
+}
+
+pub fn value_handler_new(f: impl Fn(f64) -> i64 + 'static) -> ValueHandler {
+    ValueHandler::new(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn visible_rows_detail_handler_new(f: impl Fn(VisibleRows) -> i64 + 'static) -> VisibleRowsDetailHandler {
+    VisibleRowsDetailHandler::new(move |app: &mut App, a0| deliver(app, None, || f(a0)))
+}
+
+pub fn visible_rows_handler_new(f: impl Fn(Vec<usize>) -> i64 + 'static) -> VisibleRowsHandler {
+    VisibleRowsHandler::new(move |app: &mut App, a0| deliver(app, None, || f((|r: std::ops::Range<usize>| vec![r.start, r.end])(a0))))
+}
+
+pub fn wheel_handler_new(f: impl Fn(WheelEvent) -> i64 + 'static) -> WheelHandler {
+    WheelHandler::new(move |app: &mut App, a0, tx: &mut Tx| deliver(app, Some(tx), || f(a0)))
+}
+
+pub fn window_spec_on_file_drag(b: WindowSpec<App>, f: impl Fn(bool) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_file_drag(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn window_spec_on_frame_landed(b: WindowSpec<App>, f: impl Fn(FrameLanded) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_frame_landed(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn window_spec_on_open_args(b: WindowSpec<App>, f: impl Fn(LaunchArgs) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_open_args(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn window_spec_on_panic(b: WindowSpec<App>, f: impl Fn(PanicReport) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_panic(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0.clone())); })
+}
+
+pub fn window_spec_on_share(b: WindowSpec<App>, f: impl Fn(SharedContent) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_share(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
+}
+
+pub fn window_spec_on_spotlight_open(b: WindowSpec<App>, f: impl Fn(String) -> i64 + 'static) -> WindowSpec<App> {
+    b.on_spotlight_open(move |app: &mut App, a0, tx: &mut Tx| { deliver(app, Some(tx), || f(a0)); })
 }

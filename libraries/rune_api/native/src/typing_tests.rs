@@ -52,6 +52,36 @@ fn rewriting_keeps_the_cursor_without_extra_code() {
     assert_eq!(text, "Hi");
 }
 
+#[test]
+fn generated_edit_lenses_share_the_draft_with_jac_handlers() {
+    for optional in [false, true] {
+        let id = text_box("");
+        let scene = ComponentScene::new(rune::col().w_full().h_full()).built(move |paint| {
+            let edit = paint.app.store.drafts.get(&id.0).unwrap();
+            let input = rune_kit::TextInput::new(edit).label("Name").width(None);
+            let input = if optional {
+                text_input_on_edit_opt(input, Some(id.clone()))
+            } else {
+                text_input_on_edit(input, id.clone())
+            };
+            let draft = id.clone();
+            text_input_on_change(input, move || i64::from(box_text(&draft) == "hi"))
+                .build(&paint.app.kit).key("name-field")
+        });
+        let mut app = App { scene: Some(scene), ..App::default() };
+        adopt(&mut app);
+        let mut rt = Runtime::new(app, view_app, (320., 240.), Env::new(true, 1.));
+        rt.frame(0.);
+        let (x, y) = rt.find("name-field").unwrap();
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(1. / 60.);
+        rt.ime(rune::Ime::Commit("hi".into()));
+        rt.frame(2. / 60.);
+        assert_eq!(rt.state.received, 1);
+    }
+}
+
 // The window path: a handler reads and changes the box while Rune is dispatching.
 #[test]
 fn window_handler_can_use_the_box() {

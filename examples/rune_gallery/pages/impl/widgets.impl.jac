@@ -85,6 +85,14 @@ impl display_section(me: WindowHooks) -> View {
     );
 }
 
+impl fruit_data -> ComboData {
+    data = ComboData.new();
+    data.add("apple", "Apple", "Crisp", False);
+    data.add("banana", "Banana", "Sweet", False);
+    data.add("cherry", "Cherry", "Tart", False);
+    return data;
+}
+
 impl choice_section(me: WindowHooks) -> View {
     agree = me.state("agree", False);
     wifi = me.state("wifi", False);
@@ -93,6 +101,9 @@ impl choice_section(me: WindowHooks) -> View {
     view = me.state("view", 0);
     name = me.text_box("name");
     typed = me.state("typed", "");
+    fruits = combobox_state(me, "basket");
+    basket = me.list_state("basket", "", ["apple"]);
+    chosen = basket.read();
     return Column(
         children=[
             Checkbox(
@@ -162,6 +173,24 @@ impl choice_section(me: WindowHooks) -> View {
                 error="A name is required" if typed.read() == "" else "",
                 suffix="Shown to others",
             ),
+            <KitHeadlessCombobox
+                state={fruits}
+                options={fruit_data}
+                id="basket"
+                selected={chosen}
+                on_choose={lambda (picked: str) -> int {
+                    kept = [other for other in chosen if other != picked];
+                    if len(kept) == len(chosen) {
+                        kept.append(picked);
+                    }
+                    basket.write(kept);
+                    print("basket " + " ".join(kept));
+                    return 1;
+                }}
+                render_option={lambda (st) { return Row(children=[Text(str(st.option.label)), <KitBadge label={str(st.option.detail)} />], style=line); }}
+                render_chip={lambda (st) { return <KitBadge label={str(st.label) + " picked"} />; }}
+                configure={lambda (combo: ErasedCombobox) -> ErasedCombobox { return combo.multiple(True); }}
+            />,
         ],
         style=page,
     );

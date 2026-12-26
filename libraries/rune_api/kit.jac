@@ -81,7 +81,10 @@ def KitCopyButton(
 ) -> View;
 
 def KitHeadlessDateField(
-    factory: Callable[[], RuneKitDateField], style: Style | None = None, id: str = ""
+    factory: Callable[[], RuneKitDateField],
+    render_picker_button: Callable[[&PickerButtonState], View] | None = None,
+    style: Style | None = None,
+    id: str = "",
 ) -> View;
 
 def KitDateField(
@@ -89,7 +92,18 @@ def KitDateField(
 ) -> View;
 
 def KitHeadlessDatePicker(
-    factory: Callable[[], RuneKitDatePicker], style: Style | None = None, id: str = ""
+    factory: Callable[[], RuneKitDatePicker],
+    render_month_container: Callable[[&CalendarMonth, usize], View] | None = None,
+    render_grid_container: Callable[[usize], View] | None = None,
+    render_weekdays_row: Callable[[usize], View] | None = None,
+    render_week_row: Callable[[usize], View] | None = None,
+    render_nav: Callable[[&CalendarNavState], View] | None = None,
+    render_heading: Callable[[&CalendarMonth], View] | None = None,
+    render_weekday: Callable[[&CalendarWeekdayState], View] | None = None,
+    render_day: Callable[[&CalendarDayState], View] | None = None,
+    render_empty_cell: Callable[[], View] | None = None,
+    style: Style | None = None,
+    id: str = "",
 ) -> View;
 
 def KitDatePicker(
@@ -98,6 +112,8 @@ def KitDatePicker(
 
 def KitHeadlessDateTimeField(
     factory: Callable[[], RuneKitDateTimeField],
+    render_picker_button: Callable[[&PickerButtonState], View] | None = None,
+    render_time_separator: Callable[[TimeSeparator], View] | None = None,
     style: Style | None = None,
     id: str = "",
 ) -> View;
@@ -138,7 +154,13 @@ def KitDockDropPreview(
 def KitDrawer(factory: Callable[[], Drawer]) -> View;
 
 def KitHeadlessErasedCombobox(
-    factory: Callable[[], ErasedCombobox], style: Style | None = None, id: str = ""
+    factory: Callable[[], ErasedCombobox],
+    render_option: Callable[[&ComboboxOptionState], View] | None = None,
+    render_chip: Callable[[&ComboboxChipState], View] | None = None,
+    render_chip_with: Callable[[&ComboboxChipState, &ComboboxChipRemove], View]
+        | None = None,
+    style: Style | None = None,
+    id: str = "",
 ) -> View;
 
 def KitHeadlessErasedShortcutRecorder(
@@ -216,6 +238,7 @@ def KitListRow(
 
 def KitHeadlessListbox(
     id: str,
+    render_item: Callable[[&ListboxItemState], View] | None = None,
     configure: Callable[[Listbox], Listbox] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -236,6 +259,11 @@ def KitMarkdown(
 def KitHeadlessMarkdownSlots(
     id: str,
     doc: Callable[[], MarkdownDocument],
+    code_slot: Callable[[&CodeBlockCtx], View] | None = None,
+    diagram_slot: Callable[[&DiagramBlockCtx], View] | None = None,
+    math_slot: Callable[[&MathBlockCtx], View] | None = None,
+    image_slot: Callable[[&InlineImageCtx], View] | None = None,
+    task_box_slot: Callable[[MarkdownTaskState, bool], View] | None = None,
     configure: Callable[[MarkdownSlots], MarkdownSlots] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -246,6 +274,7 @@ def KitMasterDetail(
 
 def KitHeadlessMenu(
     id: str,
+    render_item: Callable[[&ListboxItemState], View] | None = None,
     configure: Callable[[RuneKitMenu], RuneKitMenu] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -303,6 +332,7 @@ def KitProgressCircle(
 
 def KitHeadlessRadioGroup(
     id: str,
+    render_item: Callable[[&RadioItemState], View] | None = None,
     configure: Callable[[RuneKitRadioGroup], RuneKitRadioGroup] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -357,6 +387,7 @@ def KitScrollOverflow(
 
 def KitHeadlessSegmented(
     id: str,
+    render_item: Callable[[&SegmentedItemState], View] | None = None,
     configure: Callable[[Segmented], Segmented] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -367,6 +398,7 @@ def KitSegmentedControl(
 
 def KitHeadlessSelect(
     id: str,
+    render_option: Callable[[&SelectOptionState], View] | None = None,
     configure: Callable[[RuneKitSelect], RuneKitSelect] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -449,6 +481,12 @@ def KitSwitch(
 
 def KitHeadlessTabStrip(
     id: str,
+    render_tab: Callable[[&TabStripItemState], View] | None = None,
+    render_tab_with_meta: Callable[[&TabStripItemState, &TabStripItemMeta], View]
+        | None = None,
+    render_close: Callable[[&TabStripItemState], View] | None = None,
+    render_close_with_meta: Callable[[&TabStripItemState, &TabStripItemMeta], View]
+        | None = None,
     configure: Callable[[RuneKitTabStrip], RuneKitTabStrip] | None = None,
     style: Style | None = None,
 ) -> View;
@@ -456,12 +494,16 @@ def KitHeadlessTabStrip(
 def KitHeadlessTable(
     id: str,
     snapshot: Callable[[], RuneKitTableState],
+    render_header: Callable[[&TableHeaderRenderState], View] | None = None,
     configure: Callable[[RuneKitHeadlessTable], RuneKitHeadlessTable] | None = None,
     style: Style | None = None,
 ) -> View;
 
 def KitHeadlessTabs(
-    id: str, configure: Callable[[Tabs], Tabs] | None = None, style: Style | None = None
+    id: str,
+    render_tab: Callable[[&TabState], View] | None = None,
+    configure: Callable[[Tabs], Tabs] | None = None,
+    style: Style | None = None,
 ) -> View;
 
 def KitTextArea(
@@ -481,7 +523,10 @@ def KitTextInput(
 ) -> View;
 
 def KitHeadlessTimeField(
-    factory: Callable[[], RuneKitTimeField], style: Style | None = None, id: str = ""
+    factory: Callable[[], RuneKitTimeField],
+    render_separator: Callable[[TimeSeparator], View] | None = None,
+    style: Style | None = None,
+    id: str = "",
 ) -> View;
 
 def KitTimeField(
@@ -553,4 +598,59 @@ def KitTreeItem(
 
 def KitWindowTitlebar(
     factory: Callable[[], WindowTitlebar], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessCombobox(
+    state: StateId,
+    options: Callable[[], ComboData],
+    id: str,
+    selected: list[str] = [],
+    on_choose: Callable[[str], int] | None = None,
+    on_remove: Callable[[str], int] | None = None,
+    on_search_change: Callable[[str], int] | None = None,
+    render_option: Callable[[&ComboboxOptionState], View] | None = None,
+    render_chip: Callable[[&ComboboxChipState], View] | None = None,
+    render_chip_with: Callable[[&ComboboxChipState, &ComboboxChipRemove], View]
+        | None = None,
+    configure: Callable[[ErasedCombobox], ErasedCombobox] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessErasedNodeGraph(
+    state: StateId,
+    width: float,
+    height: float,
+    id: str = "node-graph",
+    node_view: Callable[[&GraphNode, &NodeRenderCtx], View] | None = None,
+    edge_label_view: Callable[[&GraphEdge, &EdgeLabelCtx], View] | None = None,
+    port_view: Callable[[&PortSpec, &PortRenderCtx], View] | None = None,
+    configure: Callable[[ErasedNodeGraph], ErasedNodeGraph] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessNodeGraph(
+    state: StateId,
+    width: float,
+    height: float,
+    id: str = "node-graph",
+    on_change: Callable[[str], int] | None = None,
+    node_view: Callable[[&GraphNode, &NodeRenderCtx], View] | None = None,
+    edge_label_view: Callable[[&GraphEdge, &EdgeLabelCtx], View] | None = None,
+    port_view: Callable[[&PortSpec, &PortRenderCtx], View] | None = None,
+    configure: Callable[[ErasedNodeGraph], ErasedNodeGraph] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessShortcutRecorder(
+    state: StateId,
+    content: Callable[[], View],
+    label: str,
+    id: str,
+    allow_unmodified: bool = False,
+    disabled: bool = False,
+    on_begin: Callable[[], int] | None = None,
+    on_cancel: Callable[[], int] | None = None,
+    on_change: Callable[[str], int] | None = None,
+    configure: Callable[[ErasedShortcutRecorder], ErasedShortcutRecorder] | None = None,
+    style: Style | None = None,
 ) -> View;

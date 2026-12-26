@@ -24,7 +24,7 @@ pub use overlays::*;
 pub use panels::*;
 pub use scene::ComponentScene;
 pub use shell::*;
-pub use slots::StateId;
+pub use slots::{EditSlot, StateId};
 pub use text_box::*;
 pub use widgets::*;
 
@@ -139,6 +139,24 @@ fn acknowledge(app: &mut App, token: i64, revision: Option<&std::rc::Rc<std::cel
     }
 }
 
+/// Own a Jac string for a callback returning Rust's String, such as a virtual row key.
+pub fn owned_string(value: &str) -> String {
+    value.to_owned()
+}
+
+/// A column and its width after a resize: Rune's borrowed `(&str, f32)`, owned so Jac can take it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ColumnWidth {
+    pub column: String,
+    pub width: f32,
+}
+
+impl ColumnWidth {
+    pub fn new(column: &str, width: f32) -> Self {
+        ColumnWidth { column: column.to_string(), width }
+    }
+}
+
 /// Attaches a handler Rust keeps: `f` is a Jac closure and outlives this call.
 pub fn on_press(e: El, f: impl Fn() -> i64 + 'static) -> El {
     e.on_press(move |app: &mut App, tx: &mut Tx| {
@@ -173,6 +191,17 @@ pub(crate) fn deliver(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() ->
         }
     }
     app.received == 1
+}
+
+/// Value providers obey the same window, revision and store rules as input handlers.
+/// No answer (including input before the first revision) leaves the event unhandled.
+pub(crate) fn provide<T>(app: &mut App, tx: Option<&mut Tx>, call: impl FnOnce() -> Option<T>) -> Option<T> {
+    let mut answer = None;
+    deliver(app, tx, || {
+        answer = call();
+        i64::from(answer.is_some())
+    });
+    answer
 }
 
 // --- a real window on Rune's own event loop ------------------------------

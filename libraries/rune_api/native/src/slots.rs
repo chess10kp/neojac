@@ -113,3 +113,32 @@ pub(crate) fn lens<T: 'static>(id: &StateId) -> impl for<'a> Fn(&'a mut App) -> 
     let id = id.clone();
     move |app| state_mut(app, &id)
 }
+
+/// Typed handle for generated Rune edit lenses. The mutable borrow never crosses into Jac.
+pub struct EditSlot<T>(StateId, std::marker::PhantomData<T>);
+
+impl<T> Clone for EditSlot<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone(), std::marker::PhantomData)
+    }
+}
+
+impl<T: 'static> EditSlot<T> {
+    pub fn new(value: T) -> Self {
+        Self(new_state(value), std::marker::PhantomData)
+    }
+
+    pub fn replace(&self, value: T) -> Option<T> {
+        with_state(&self.0, |current| std::mem::replace(current, value))
+    }
+
+    pub(crate) fn edit<'a>(&self, app: &'a mut App) -> &'a mut T {
+        state_mut(app, &self.0)
+    }
+}
+
+impl<T: Clone + 'static> EditSlot<T> {
+    pub fn snapshot(&self) -> Option<T> {
+        with_state(&self.0, |value: &mut T| value.clone())
+    }
+}

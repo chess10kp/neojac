@@ -211,14 +211,35 @@ it makes a fresh builder each time the view renders. For native values borrowed 
 such as `KitTreeItem`'s row and tree style, supply zero-argument functions that return those
 values at render time. Neither form manages application state.
 
+The stateful headless tags take a persistent `state` handle. Make it once with
+`input_combobox()` for `KitHeadlessCombobox`, `graph_state()` for `KitHeadlessNodeGraph`
+or `KitHeadlessErasedNodeGraph`, and `input_shortcut("")` for `KitHeadlessShortcutRecorder`.
+Use the matching handle: `StateId` does not encode the widget type. Pass graph viewport
+dimensions as `width` and `height`.
+
+Kit generates optional renderer props from builder setters that store `Fn(...) -> El + 'static`.
+The setter must be available with the same supported signature on all targets. Renderers take
+primitive values, enums or read-only references to exported native records and return a Jac `View`.
+Inline lambdas infer their parameters and result from the prop, so `render_chip={lambda (st) {
+return <KitBadge label={str(st.label)} />; }}` needs no state import. For explicit annotations,
+import the state from `rune_api.native`. Use the builder directly for `El` transformations.
+
+`KitHeadlessCombobox` takes selected option IDs in `selected`. Its `render_option` and `render_chip`
+callbacks take `&ComboboxOptionState` and `&ComboboxChipState` respectively and return a `View`.
+Use JSX for these views and for `KitHeadlessShortcutRecorder`'s `content`. The view must render to
+one element without a scene or hooks. Capture values before entering the renderer. `configure`
+runs last, so it can override a renderer. See the basket on the gallery's Widgets page.
+
 [coverage.json](coverage.json) records the pinned features, per-platform counts, generated
-component names, skipped builders with reasons, and the fingerprint of the full inventory.
+component names, skipped builders with reasons, and the fingerprint of the rustdoc inventory before probing.
 `--check` fails if these or the generated sources drift. The full inventory is written even in
 check mode to `native/target/rune-api.json` (override with `--report PATH`), and published as
 the `rune-api` CI artifact. To inspect it from this directory:
 
 ```sh
 jq '.counts.linux.crates.rune_kit' native/target/rune-api.json
+jq '.access.linux.totals' native/target/rune-api.json
+jq '.access.linux.candidates["rune_el::el::El::drag_preview"]' native/target/rune-api.json
 jq '.skipped_builder_routes' coverage.json
 jq '.coverage.linux.total.callback_gaps' coverage.json
 jq -r '.items[] | .key as $type | .members[] | .callback_gaps.linux as $gap |
@@ -227,14 +248,30 @@ jq -r '.items[] | .key as $type | .members[] | .callback_gaps.linux as $gap |
 jq -r '.items[] | select(.platforms.windows.exported == false) | .key' native/target/rune-api.json
 ```
 
+The Linux Rune check adds `--probe` to `scripts/gen_rune_exports.py --check`. It asks `neojac check`
+to type-check generated calls against this checkout. Use `--probe-only rune_el::el::El::drag_preview`
+instead to check one canonical key. Repeat the option for several keys. Probes do not open a window.
+
+Under `access.<os>.candidates`, `direct` means the call type-checked, not that the event fired.
+`generated_adapter` and `handwritten_adapter` identify a route through Rust, not a successful Jac
+check. A direct call can still have an `adapter` or `route`; prefer it for input delivery.
+`unsupported` requires a compiler diagnostic for an unsupported representation. Other failures and
+unprobed signatures without a known route are `unverified`. Compiler evidence does not affect drift.
+
 An export is a Rust re-export, not proof that Jac accepts every signature. Counts use canonical
 items, not aliases; the two crates can expose the same item. A callback candidate is a signature
 with a function pointer or `Fn`-family bound, not necessarily a handler that needs an adapter.
 For each candidate without a generated adapter, the inventory gives the first reason the
 generator stopped. Look under `members[].callback_gaps.<os>` for methods and
 `platforms.<os>.callback_gap` for free functions. `detail` identifies the type or bound when
-available. For example, `generic_type` means the receiver type needs specialization; it says
-nothing about whether its callback arguments can cross the Jac boundary.
+available. `callback_roles` groups gaps by the callback's purpose. For example,
+`unsupported_type_generics` names the receiver's parameters; a callback on that type
+may still be a synchronous operation rather than an event.
+
+For virtual lists, `el_virtual_rows` and `el_virtual_row_labels` take callbacks of the row index.
+Return `owned_string(key)` as `String` from `std.string` for keys and labels. The row builder returns
+an `El`. `el_accepts_extensions` takes a `Vec[String]`, and `table_on_column_resize_end` delivers
+a `Vec[ColumnWidth]` with owned `column` names and `width` values.
 
 Component counts cover generated tags only. `skipped_builder_routes` separates builders with a
 known handwritten control from `headless` primitives and `unmapped` builders. The handwritten
@@ -254,10 +291,16 @@ generator writes `native/src/callbacks.rs`: one adapter per such method, with th
 slider = slider_on_change_tx(Slider.new("vol", 0.2), lambda (value: f32, done: bool) -> int { return 1; });
 ```
 
-The Jac function gets the handler's arguments without the state and the transaction, and returns an int, as
-`on_press` handlers do: it is recorded as the answer, and 1 means "handled" where Rune asks for a bool. Only
-arguments Jac can take are passed (numbers, bool, strings, Options of those and exported Rune types), so a
-handler with any other argument has no adapter.
+Event handlers receive the arguments without the state and transaction. They return an int:
+1 means "handled" where Rune asks for a bool. A provider such as `on_input_copy` instead
+returns an optional value. Sequences arrive as owned vectors, ranges as a pair of bounds
+in a vector. Borrowed values are copied only when the conversion can preserve ownership.
+
+Edit lenses take handles, not callbacks. Pass the `EditorId` from `text_box` to
+`text_input_on_edit` to edit the same draft that `box_text` reads. For other edit states
+use `EditSlot<T>` with the matching native state. `replace` returns the previous value;
+`snapshot` is available for cloneable states. Rune borrows the stored state only during
+the edit. No Jac function has to return a Rust reference.
 
 ## Effects and input
 

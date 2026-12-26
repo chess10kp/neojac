@@ -27,10 +27,9 @@ impl in it still gets no adapter.
 Rune's builders take handlers generic over the application state, as in
 Slider::on_change_tx<S>(impl Fn(&mut S, f32, bool, &mut Tx)). Attached directly from Jac, such a handler would
 skip the runtime's input rule (deliver() in lib.rs), so callbacks.rs fixes S to the crate's App and runs each
-handler through it: slider_on_change_tx(b, f) takes a Jac f(value, done) -> int, as on_press does. Only
-arguments Jac can take are passed: numbers, bool, strings, Options of those and exported Rune types (cloned
-when Rune lends them).
-A handler with any other argument, or one that returns something other than () or bool, gets no adapter.
+handler through it: slider_on_change_tx(b, f) takes a Jac f(value, done) -> int, as on_press does.
+rune_types converts callback inputs to owned values. Optional answers use provide(); edit lenses
+use handles into App storage rather than returning a mutable reference from Jac.
 """
 import argparse
 import hashlib
@@ -54,6 +53,10 @@ SOURCES = (("rune", "rune", "Rune"), ("rune_kit_core", "rune_kit", "RuneKit"))
 # The targets neojac builds native apps for, by their target_os. Linux, where CI compares the exports, is
 # first: its JSON is the API.
 TARGETS = {"linux": "x86_64-unknown-linux-gnu", "macos": "aarch64-apple-darwin", "windows": "x86_64-pc-windows-gnullvm"}
+# Methods adapted by name, as (exported type, method), where Jac cannot take the signature directly:
+# row handlers that read the state, which a Jac one answers without it, and borrowed lists of text.
+ROW_PROVIDER_METHODS = {("El", "virtual_rows"), ("El", "virtual_row_labels")}
+OWNED_ARGUMENT_METHODS = {("El", "accepts_extensions")}
 
 
 def own_names():
@@ -248,9 +251,6 @@ def build(docs, crate_doc, adapters=(), elsewhere=None):
     return sorted(lines, key=lambda line: line[line.index("pub use ") :])
 
 
-PRIMITIVES = {"bool", "char", "f32", "f64", "i8", "i16", "i32", "i64", "isize", "u8", "u16", "u32", "u64", "usize"}
-
-
 def snake(name):
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
 
@@ -278,6 +278,8 @@ def spelled(t):
         args = ((path.get("args") or {}).get("angle_bracketed") or {}).get("args", [])
         inner = ", ".join(spelled(a["type"]) for a in args if "type" in a)
         return path["path"] + (f"<{inner}>" if inner else "")
+    if "array" in t:
+        return f"[{spelled(t['array']['type'])}; {t['array']['len']}]"
     if "slice" in t:
         return f"[{spelled(t['slice'])}]"
     if "tuple" in t:
@@ -315,10 +317,13 @@ class Definitions:
 
 
 def callbacks(definitions, resolved, adapter_map=None, decisions=None):
-    """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name.
+    """Adapters that fix a handler's state type to App: (name, Rust source), sorted by name.
     `definitions(crate, required)` is the JSON with hidden items that each type's methods are read from.
     `decisions`, if given, receives {(canonical key, method name): None for an adapter, else (reason, detail)}
-    for every visible public method of each exported struct and enum."""
+    for every visible public method of each exported struct and enum, and, with None for the method name,
+    every exported function. `adapter_map` is keyed the same way."""
+    import rune_types
+
     defs = Definitions(definitions)
     names = {key: (choice, kind) for via, path, kind, key, choice in resolved}
     used = own_names() | {choice for _, _, _, _, choice in resolved}
@@ -337,115 +342,372 @@ def callbacks(definitions, resolved, adapter_map=None, decisions=None):
         return (choice[0], key) if choice and choice[1] in ("struct", "enum") else (None, None)
 
     def convert(doc, t):
-        """(the type Jac receives, how the Rust argument becomes it) or None."""
-        if t.get("primitive") in PRIMITIVES:
-            return t["primitive"], "{}"
-        ref = t.get("borrowed_ref")
-        if ref and not ref["is_mutable"]:
-            if ref["type"].get("primitive") == "str":
-                return "String", "{}.to_string()"
-            alias, key = named(doc, ref["type"])
-            if alias and defs.is_clone(key):
-                return alias, "{}.clone()"
-            return None
-        path = t.get("resolved_path")
-        if path and path["path"].split("::")[-1] == "Option":
-            args = path.get("args", {}).get("angle_bracketed", {}).get("args", [])
-            if len(args) == 1 and "type" in args[0]:
-                inner = args[0]["type"]
-                if inner.get("primitive") in PRIMITIVES:
-                    return f"Option<{inner['primitive']}>", "{}"
-                if (inner.get("borrowed_ref") or {}).get("type", {}).get("primitive") == "str" and not inner["borrowed_ref"]["is_mutable"]:
-                    return "Option<String>", "{}.map(str::to_string)"
-                alias, _ = named(doc, inner)
-                if alias:
-                    return f"Option<{alias}>", "{}"
-            return None
-        alias, _ = named(doc, t)
-        return (alias, "{}") if alias else None
+        return rune_types.convert(doc, t, named, defs)
 
-    def handler(doc, t):
-        """The handler's (arguments, takes a Tx, returns bool, must be Clone) when it is Fn(&mut S, ..)."""
-        bounds = [(b.get("trait_bound") or {}).get("trait") for b in t.get("impl_trait", [])]
-        traits = {tr["path"].split("::")[-1] for tr in bounds if tr}
-        if "Fn" not in traits:
-            if traits & {"FnMut", "FnOnce"}:
-                raise NoAdapter("callback_is_fn_mut_or_fn_once")
-            raise NoAdapter("callback_not_impl_fn", spelled(t))
-        extra = traits - {"Fn"}
+    def bounds_of(generics, name):
+        """The bounds a generics list puts on its type parameter `name`, inline and in the where clause."""
+        found = []
+        for param in generics.get("params", []):
+            if param["name"] == name and "type" in param["kind"]:
+                found += param["kind"]["type"].get("bounds", [])
+        for predicate in generics.get("where_predicates", []):
+            bound = predicate.get("bound_predicate")
+            if bound and bound["type"].get("generic") == name:
+                found += bound["bounds"]
+        return found
+
+    def traits_of(bounds):
+        return [b["trait_bound"]["trait"] for b in bounds if "trait_bound" in b]
+
+    def callback_bounds(t, generics):
+        """The bounds of a parameter that is a closure, written impl Fn or as a generic F: Fn; else None."""
+        bounds = t.get("impl_trait") or (bounds_of(generics, t["generic"]) if "generic" in t else [])
+        if any(tr["path"].split("::")[-1] in ("Fn", "FnMut", "FnOnce") for tr in traits_of(bounds)):
+            return bounds
+        return None
+
+    def provided(doc, t):
+        """The type Jac returns for a handler that returns the owned Option<T> `t`, else None."""
+        path = t.get("resolved_path")
+        if not path or rune_types.std_name(doc, path) != "Option":
+            return None
+        args = rune_types.type_args(path)
+        if not args or len(args) != 1:
+            return None
+        inner = args[0]
+        if inner.get("primitive") in rune_types.PRIMITIVES:
+            return f"Option<{inner['primitive']}>"
+        named_path = inner.get("resolved_path")
+        if named_path and not named_path.get("args") and rune_types.std_name(doc, named_path) == "String":
+            return "Option<String>"
+        alias, _ = named(doc, inner)
+        return alias and f"Option<{alias}>"
+
+    def edit_lens(doc, bounds, state, var):
+        """Only an App-owned slot can lend a mutable value for the lifetime of the App borrow."""
+        traits = traits_of(bounds)
+        if not state or len(traits) != 1 or traits[0]["path"].split("::")[-1] != "Fn":
+            return None
+        args = (traits[0].get("args") or {}).get("parenthesized")
+        if not args or len(args["inputs"]) != 1:
+            return None
+        first = args["inputs"][0].get("borrowed_ref")
+        if not first or not first["is_mutable"] or first["type"] != {"generic": state}:
+            return None
+        output = args["output"] or {}
+        path = output.get("resolved_path")
+        optional = path and rune_types.std_name(doc, path) == "Option"
+        if optional:
+            types = rune_types.type_args(path)
+            if not types or len(types) != 1:
+                return None
+            output = types[0]
+        ref = output.get("borrowed_ref")
+        if not ref or not ref["is_mutable"] or ref.get("lifetime") != first.get("lifetime"):
+            return None
+        ty, key = named(doc, ref["type"])
+        if key == "rune_edit::TextEdit":
+            # Reuse the draft that box_text and box_set access.
+            if not optional:
+                return "EditorId", f"text_box::lend_draft({var})"
+            return "Option<EditorId>", f"move |app: &mut App| app.store.drafts.get_mut(&{var}.as_ref()?.0)"
+        path = ref["type"].get("resolved_path")
+        if not ty and path and rune_types.std_name(doc, path) == "String":
+            ty = "String"
+        if not ty:
+            return None
+        if optional:
+            return f"Option<EditSlot<{ty}>>", f"move |app: &mut App| Some({var}.as_ref()?.edit(app))"
+        return f"EditSlot<{ty}>", f"move |app: &mut App| {var}.edit(app)"
+
+    def row_provider(doc, bounds, state):
+        """(the type Jac returns, how it becomes the Rust one) of a handler that is Fn(&S, usize) answering
+        Cow<str> or El; else None."""
+        traits = traits_of(bounds)
+        if not state or len(traits) != 1 or traits[0]["path"].split("::")[-1] != "Fn":
+            return None
+        args = (traits[0].get("args") or {}).get("parenthesized")
+        if not args or len(args["inputs"]) != 2 or args["inputs"][1] != {"primitive": "usize"}:
+            return None
+        first = args["inputs"][0].get("borrowed_ref")
+        if not first or first["is_mutable"] or first["type"] != {"generic": state}:
+            return None
+        output = args.get("output") or {}
+        if named(doc, output)[0] == "El":
+            return "El", "{}"
+        path = output.get("resolved_path")
+        if not path or rune_types.std_name(doc, path) != "Cow":
+            return None
+        applied = ((path.get("args") or {}).get("angle_bracketed") or {}).get("args", [])
+        if [a["type"] for a in applied if "type" in a] != [{"primitive": "str"}]:
+            return None
+        return "String", "{}.into()"
+
+    def handler(doc, bounds, state, transaction):
+        """The handler's (arguments, takes a Tx, what it returns, must be Clone) when it is Fn(&mut S, ..).
+        What it returns is None, "bool" or an owned Option<T>, as Jac spells it."""
+        traits = {tr["path"].split("::")[-1]: tr for tr in traits_of(bounds)}
+        trait = "FnOnce" if transaction and "FnOnce" in traits else "Fn"
+        if trait not in traits:
+            raise NoAdapter("callback_is_fn_mut_or_fn_once")
+        extra = set(traits) - {trait}
         if extra - {"Clone"}:
             raise NoAdapter("callback_has_extra_bounds", ", ".join(sorted(extra - {"Clone"})))
-        trait = next(tr for tr in bounds if tr and tr["path"].split("::")[-1] == "Fn")
-        args = (trait.get("args") or {}).get("parenthesized")
+        args = (traits[trait].get("args") or {}).get("parenthesized")
         if not args or not args["inputs"]:
             raise NoAdapter("callback_state_not_mut_s")
+        output = args.get("output")
+        if output == {"tuple": []}:
+            output = None
+        returns = None if output is None else spelled(output)
         first = args["inputs"][0].get("borrowed_ref")
-        if not first or not first["is_mutable"] or first["type"].get("generic") != "S":
+        if not state or not first or first["type"].get("generic") != state or not first["is_mutable"]:
+            if state and first and first["type"].get("generic") == state:
+                kind = {None: "callback_reads_state", "bool": "callback_state_predicate"}
+                raise NoAdapter(kind.get(returns, "callback_state_value_provider"), returns)
+            if returns not in (None, "bool"):
+                raise NoAdapter("callback_value_provider", returns)
             raise NoAdapter("callback_state_not_mut_s", spelled(args["inputs"][0]))
+        if returns not in (None, "bool"):
+            if "&mut " in returns:
+                raise NoAdapter("callback_is_lens", returns)
+            returns = provided(doc, output)
+            if not returns:
+                raise NoAdapter("unsupported_callback_return", spelled(output))
         rest = args["inputs"][1:]
         last = (rest[-1].get("borrowed_ref") or {}) if rest else {}
         tx = bool(last.get("is_mutable")) and (last["type"].get("resolved_path") or {}).get("path", "").split("::")[-1] == "Tx"
         if tx:
             rest = rest[:-1]
-        output = args.get("output")
-        if output is not None and output.get("primitive") != "bool":
-            raise NoAdapter("unsupported_callback_return", spelled(output))
         converted = [convert(doc, a) for a in rest]
         unsupported = [spelled(a) for a, c in zip(rest, converted) if c is None]
         if unsupported:
             raise NoAdapter("unsupported_callback_argument", ", ".join(unsupported))
-        return converted, tx, output is not None, "Clone" in extra
+        return converted, tx, returns, "Clone" in extra
 
-    def adapter(doc, ident, choice, f, fn):
-        """(name, Rust source) of the adapter for the method `f`, or NoAdapter."""
+    def value(doc, t):
+        """(the type Jac passes, how it becomes the Rust parameter) of an argument that is no closure."""
+        if t.get("primitive") in rune_types.PRIMITIVES:
+            return t["primitive"], "{}"
+        if "impl_trait" in t:
+            traits = traits_of(t["impl_trait"])
+            args = ((traits[0].get("args") or {}).get("angle_bracketed") or {}).get("args", []) if len(traits) == 1 else []
+            if args and traits[0]["path"].split("::")[-1] == "Into" and spelled(args[0].get("type")) == "String":
+                return "String", "{}"
+        ref = t.get("borrowed_ref")
+        if ref and not ref["is_mutable"]:
+            if ref["type"].get("primitive") == "str":
+                return "String", "&{}"
+            element = (ref["type"].get("slice") or {}).get("borrowed_ref")
+            if element and not element["is_mutable"] and element["type"].get("primitive") == "str":
+                return "Vec<String>", "&{}.iter().map(String::as_str).collect::<Vec<_>>()"
+            alias, _ = named(doc, ref["type"])
+            if alias:
+                return alias, "&{}"
+        path = t.get("resolved_path")
+        if path:
+            head = path["path"].split("::")[-1]
+            if head == "String":
+                return "String", "{}"
+            args = ((path.get("args") or {}).get("angle_bracketed") or {}).get("args", [])
+            if head == "Option" and len(args) == 1 and "type" in args[0]:
+                inner = args[0]["type"]
+                if inner.get("primitive") in rune_types.PRIMITIVES:
+                    return f"Option<{inner['primitive']}>", "{}"
+                borrowed = inner.get("borrowed_ref")
+                if borrowed and not borrowed["is_mutable"] and borrowed["type"].get("primitive") == "str":
+                    return "Option<String>", "{}.as_deref()"
+                alias, _ = named(doc, inner)
+                if alias:
+                    return f"Option<{alias}>", "{}"
+        alias, _ = named(doc, t)
+        return (alias, "{}") if alias else None
+
+    def returned(doc, t, ident, owner, state):
+        """The type the adapter returns for a method or function that returns `t`, not ()."""
+        if t.get("generic") == "Self" and owner:
+            return owner
+        path = t.get("resolved_path")
+        if path:
+            args = ((path.get("args") or {}).get("angle_bracketed") or {}).get("args", [])
+            of_state = all(state and (a.get("type") or {}).get("generic") == state for a in args)
+            if ident is not None and path.get("id") == int(ident) and of_state:
+                return owner
+            choice = names.get(key_of(doc, path["id"]))
+            if args and of_state and choice and choice[1] in ("struct", "enum"):
+                return f"{choice[0]}<{', '.join('App' for _ in args)}>"
+        alias, _ = named(doc, t)
+        if not alias:
+            raise NoAdapter("unsupported_return", spelled(t))
+        return alias
+
+    def adapter(doc, name, fn, ident=None, choice=None, method=None, owner_state=None):
+        """(name, Rust source) of the adapter for a free function `method` is None for, or for `method` of
+        the type `choice`, whose state parameter is `owner_state` if it is generic; or NoAdapter."""
+        header, generics = fn.get("header") or {}, fn["generics"]
+        if header.get("is_unsafe") or header.get("is_async"):
+            raise NoAdapter("unsafe_or_async_function")
         inputs, output = fn["sig"]["inputs"], fn["sig"]["output"]
-        if not inputs or inputs[0][0] != "self":
-            raise NoAdapter("no_self_receiver")
-        if inputs[0][1].get("generic") != "Self":
-            raise NoAdapter("self_not_by_value", spelled(inputs[0][1]))
-        own = [p["name"] for p in fn["generics"]["params"] if "type" in p["kind"] and not p["kind"]["type"].get("is_synthetic")]
-        if own != ["S"]:
-            raise NoAdapter("method_generics_not_only_s", ", ".join(own))
-        if len(inputs) != 2:
-            raise NoAdapter("not_exactly_one_parameter", ", ".join(spelled(t) for _, t in inputs[1:]))
-        if not output or (output.get("generic") != "Self" and (output.get("resolved_path") or {}).get("id") != int(ident)):
-            raise NoAdapter("does_not_return_self", spelled(output))
-        args, tx, returns, shared = handler(doc, inputs[1][1])
-        name = f"{snake(choice)}_{f['name']}"
+        receiver = None
+        if inputs and inputs[0][0] == "self":
+            receiver, inputs = inputs[0][1], inputs[1:]
+        own = [p["name"] for p in generics["params"] if "type" in p["kind"] and not p["kind"]["type"].get("is_synthetic")]
+        state = owner_state or ("S" if "S" in own else None)
+        closures = [callback_bounds(t, generics) for _, t in inputs]
+        if any("function_pointer" in t for _, t in inputs):
+            raise NoAdapter("callback_is_fn_pointer")
+        if not any(closures) and (choice, method) not in OWNED_ARGUMENT_METHODS:
+            raise NoAdapter("no_callback_parameter")
+        closure_generics = {t["generic"] for (_, t), bounds in zip(inputs, closures) if bounds and "generic" in t}
+        unused = [g for g in own if g != state and g not in closure_generics]
+        if unused:
+            raise NoAdapter("method_generics_not_only_s", ", ".join(unused))
+        constrained = {"S", *closure_generics}
+        for predicate in generics.get("where_predicates", []):
+            bound = predicate.get("bound_predicate")
+            if not bound or bound["type"].get("generic") not in constrained:
+                raise NoAdapter("unsupported_where_clause")
+        if state:
+            required = [tr["path"] for tr in traits_of(bounds_of(generics, state))]
+            if required:
+                raise NoAdapter("state_has_bounds", ", ".join(required))
+
+        owner = choice and (f"{choice}<App>" if owner_state else choice)
+        consuming = receiver is None or receiver.get("generic") == "Self"
+        # Tx is lent to a running handler, not an owned builder. Stored completions
+        # must go through deliver too, without taking ownership of the transaction.
+        transaction = not consuming and owner == "Tx"
+        if not consuming:
+            borrowed = receiver.get("borrowed_ref")
+            if not borrowed or borrowed["type"].get("generic") != "Self":
+                raise NoAdapter("unsupported_receiver", spelled(receiver))
+            chains = output and ((output.get("borrowed_ref") or {}).get("type") or {}).get("generic") == "Self"
+            if output not in (None, {"tuple": []}) and not chains:
+                raise NoAdapter("non_consuming_receiver_returns_value", spelled(output))
+
+        params, arguments, shared, position = [], [], [], 0
+        many = sum(map(bool, closures)) > 1
+        for (_, t), bounds in zip(inputs, closures):
+            if bounds is None:
+                converted = value(doc, t)
+                if converted is None:
+                    raise NoAdapter("unsupported_parameter", spelled(t))
+                params.append(f"v{len(params)}: {converted[0]}")
+                arguments.append(converted[1].format(f"v{len(params) - 1}"))
+                continue
+            # A handler the receiver does not keep could run while the caller still holds the state.
+            if not consuming and {"outlives": "'static"} not in bounds:
+                raise NoAdapter("callback_not_stored")
+            slot = f"id{position}" if many else "id"
+            rows = (choice, method) in ROW_PROVIDER_METHODS and row_provider(doc, bounds, state)
+            if rows:
+                run = f"f{position}" if many else "f"
+                position += 1
+                params.append(f"{run}: impl Fn(usize) -> {rows[0]} + 'static")
+                answer = rows[1].format(f"{run}(row)")
+                arguments.append(f"move |_: &App, row| {answer}")
+                continue
+            lens = edit_lens(doc, bounds, state, slot)
+            if lens:
+                params.append(f"{slot}: {lens[0]}")
+                arguments.append(lens[1])
+                position += 1
+                continue
+            args, tx, returns, clone = handler(doc, bounds, state, transaction)
+            run = f"f{position}" if many else "f"
+            position += 1
+            names_in = [f"a{i}" for i in range(len(args))]
+            closure = ["app: &mut App"] + names_in + (["tx: &mut Tx"] if tx else [])
+            call = f"{run}(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, names_in)) + ")"
+            answers = returns not in (None, "bool")
+            body = f"{'provide' if answers else 'deliver'}(app, {'Some(tx)' if tx else 'None'}, || {call})"
+            params.append(f"{run}: impl Fn({', '.join(t for t, _ in args)}) -> {returns if answers else 'i64'} + 'static")
+            arguments.append(f"move |{', '.join(closure)}| {body if returns else '{ ' + body + '; }'}")
+            if clone:
+                shared.append(f"    let {run} = std::rc::Rc::new({run});\n")
+
+        if receiver is not None:
+            mutable = not consuming and receiver["borrowed_ref"]["is_mutable"]
+            if transaction:
+                params.insert(0, "b: &mut Tx" if mutable else "b: &Tx")
+            else:
+                params.insert(0, f"{'mut ' if mutable else ''}b: {owner}")
+            target = f"b.{method}"
+        elif method:
+            target = f"{choice}::<App>::{method}" if owner_state else f"{choice}::{method}"
+        else:
+            target = choice
+        call = f"{target}({', '.join(arguments)})"
+        if transaction:
+            result, body = None, f"    {call};\n"
+        elif not consuming:
+            result, body = owner, f"    {call};\n    b\n"
+        elif output in (None, {"tuple": []}):
+            result, body = None, f"    {call};\n"
+        else:
+            result, body = returned(doc, output, ident, owner, state), f"    {call}\n"
         if name in used or name in out:
             raise NoAdapter("adapter_name_taken", name)
-        params = [f"a{i}" for i in range(len(args))]
-        closure = ["app: &mut App"] + params + (["tx: &mut Tx"] if tx else [])
-        call = "f(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, params)) + ")"
-        body = f"deliver(app, {'Some(tx)' if tx else 'None'}, || {call})"
-        return name, (
-            f"pub fn {name}(b: {choice}, f: impl Fn({', '.join(t for t, _ in args)}) -> i64 + 'static) -> {choice} {{\n"
-            + ("    let f = std::rc::Rc::new(f);\n" if shared else "")
-            + f"    b.{f['name']}(move |{', '.join(closure)}| {body if returns else '{ ' + body + '; }'})\n"
-            "}\n"
-        )
+        arrow = f" -> {result}" if result else ""
+        return name, f"pub fn {name}({', '.join(params)}){arrow} {{\n{''.join(shared)}{body}}}\n"
+
+    def owner_state_of(item, impl):
+        """The state parameter of the impl's type, None if the type is not generic; NoAdapter unless the
+        type and the impl are both generic over the state S alone, or neither is generic."""
+        declared, params = item["generics"]["params"], impl["generics"]["params"]
+        if not declared:
+            if params:
+                raise NoAdapter("generic_impl")
+            return None
+
+        def only_state(found):
+            return len(found) == 1 and found[0]["name"] == "S" and "type" in found[0]["kind"]
+
+        if not only_state(declared):
+            raise NoAdapter("generic_type")
+        applied = (((impl.get("for") or {}).get("resolved_path") or {}).get("args") or {}).get("angle_bracketed", {}).get("args", [])
+        if not only_state(params) or [a.get("type") for a in applied] != [{"generic": "S"}]:
+            raise NoAdapter("generic_impl")
+        required = [tr["path"] for tr in traits_of(bounds_of(item["generics"], "S") + bounds_of(impl["generics"], "S"))]
+        if required:
+            raise NoAdapter("state_has_bounds", ", ".join(required))
+        return "S"
+
+    def record(decided, make):
+        try:
+            name, source = make()
+            if name in out:
+                raise NoAdapter("adapter_name_taken", name)
+        except NoAdapter as no:
+            if decisions is not None:
+                decisions[decided] = no.args
+            return
+        out[name] = source
+        if adapter_map is not None:
+            adapter_map[decided] = name
+        if decisions is not None:
+            decisions[decided] = None
 
     out = {}
     for via, path, kind, key, choice in resolved:
-        if kind not in ("struct", "enum"):
+        if kind not in ("struct", "enum", "function"):
             continue
         found = defs.find(key)
         if not found:
             continue
         doc, ident = found
-        item = doc["index"][ident]["inner"][kind]
-        generic_type = bool(item["generics"]["params"])
-        if generic_type and decisions is None:
+        if kind == "function":
+            fn = doc["index"][ident]["inner"].get("function")
+            if fn and not hidden(doc["index"][ident]):
+                record((key, None), lambda: adapter(doc, f"app_{choice}", fn, choice=choice))
             continue
+        item = doc["index"][ident]["inner"][kind]
         for impl_id in item.get("impls", []):
             entry = doc["index"].get(str(impl_id))
             if entry is None:
                 continue
             impl = entry["inner"]["impl"]
             if impl.get("trait") or hidden(entry):
-                continue
-            blocked = "generic_type" if generic_type else "generic_impl" if impl["generics"]["params"] else None
-            if blocked and decisions is None:
                 continue
             for fid in impl["items"]:
                 f = doc["index"].get(str(fid))
@@ -454,19 +716,12 @@ def callbacks(definitions, resolved, adapter_map=None, decisions=None):
                 fn = f["inner"].get("function")
                 if not fn or f.get("visibility") != "public" or hidden(f):
                     continue
-                try:
-                    if blocked:
-                        raise NoAdapter(blocked)
-                    name, source = adapter(doc, ident, choice, f, fn)
-                except NoAdapter as no:
-                    if decisions is not None:
-                        decisions[key, f["name"]] = no.args
-                    continue
-                out[name] = source
-                if adapter_map is not None:
-                    adapter_map[key, f["name"]] = name
-                if decisions is not None:
-                    decisions[key, f["name"]] = None
+
+                def make():
+                    state = owner_state_of(item, impl)
+                    return adapter(doc, f"{snake(choice)}_{f['name']}", fn, ident, choice, f["name"], state)
+
+                record((key, f["name"]), make)
     return sorted(out.items())
 
 
@@ -617,15 +872,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--docs", type=Path, help="a Cargo target directory with each target's rustdoc JSON; by default the dependencies are documented first")
     parser.add_argument("--check", action="store_true", help="check Rust exports, Jac Kit bindings and API coverage for drift")
+    parser.add_argument("--probe", action="store_true", help="type-check generated direct calls on Linux and annotate the report")
+    parser.add_argument("--probe-only", action="append", metavar="KEY", help="probe only this canonical callback key (repeatable)")
+    parser.add_argument("--emit-probes", type=Path, help="write direct-call probe inputs instead of running the compiler")
     parser.add_argument("--report", type=Path, default=CRATE / "target" / "rune-api.json",
                         help="destination for the complete machine-readable API inventory")
     args = parser.parse_args()
+    if (args.probe or args.probe_only) and sys.platform != "linux":
+        parser.error("direct-call probes require the Linux target")
     sys.path.insert(0, str(Path(__file__).parent))
     import rune_coverage
     import rune_kit
+    if (args.probe or args.probe_only) and not args.emit_probes:
+        # Do not keep the allocator's rustdoc arenas resident during native type checking.
+        import rune_probes
+        neojac = os.environ.get("NEOJAC_EXE") or "neojac"
+        with tempfile.TemporaryDirectory() as folder:
+            plan = Path(folder) / "calls.json"
+            subprocess.run([neojac, "python", "-I", __file__, *sys.argv[1:], "--emit-probes", str(plan)], check=True)
+            calls = json.loads(plan.read_text())
+        evidence = rune_probes.probe(calls)
+        report = json.loads(args.report.read_text())
+        rune_coverage.classify_access(report, "linux", evidence)
+        args.report.write_text(json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n")
+        print(f"{len(evidence)} Linux calls probed: {report['access']['linux']['totals']}")
+        return
     target_dir = args.docs or document()
     scans = {target: load(target_dir / triple) for target, triple in TARGETS.items()}
-    docs, crate_doc, _ = scans["linux"]
+    docs, crate_doc = scans["linux"][:2]
     resolved = resolve(docs, crate_doc)
     # Linux's adapters are the API; a target has those it would write the same.
     adapter_map, decisions = {}, {target: {} for target in scans}
@@ -662,9 +936,15 @@ def main():
     report = rune_coverage.inventory(gen, scans, resolved, adapter_map, components, adapter_targets, decisions)
     report["skipped_builders"] = skipped
     report["skipped_builder_routes"] = _builder_routes(skipped)
+
+    def publish():
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n")
+
+    if any(report["unmatched"].values()):
+        publish()
+        sys.exit(f"generated bindings not matched to Rune items: {report['unmatched']}")
     data = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(data)
     summary = {
         "sha256": hashlib.sha256(data.encode()).hexdigest(),
         "exports": len(resolved),
@@ -678,6 +958,19 @@ def main():
     }
     outputs[CRATE.parent / "coverage.json"] = json.dumps(summary, indent=2, sort_keys=True) + "\n"
     write_outputs(outputs, args.check)
+    if args.emit_probes:
+        import rune_probes
+        only = set(args.probe_only) if args.probe_only else None
+        calls = rune_probes.candidates(gen, scans, resolved, report, "linux", only)
+        if not calls:
+            sys.exit("no matching Rune callback probes")
+        if only and only - calls.keys():
+            sys.exit(f"no direct-call probe for: {', '.join(sorted(only - calls.keys()))}")
+        args.emit_probes.write_text(json.dumps(calls, default=sorted))
+    # Compiler evidence is host-specific and must not affect the rustdoc drift check.
+    for target in TARGETS:
+        rune_coverage.classify_access(report, target, {})
+    publish()
     print(f"{len(resolved)} exports, {len(adapters)} adapters, {len(components)} Kit components; inventory: {args.report}")
 
 
