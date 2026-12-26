@@ -1,5 +1,5 @@
 graph layers {
-    codec | reply | hosts | app;
+    codec | reply | hosts | app | reactive;
 
     """The app's plan and the host a plugin is opened with, and the plugin bound to each
     abstraction."""
@@ -45,6 +45,9 @@ graph import {
     edge Graph: graph --> calls;
     edge Hosts: hosts --> abstractions | hosted;
     edge Reply: reply --> abstractions;
+    edge Reactive: reactive --> abstractions;
+
+    reactive ++> graph { Source }
 
     bound ++> app | auth | files | jobs | limits | mail | remote | schedule { bound }
     bound ++> llm { bound_as }
