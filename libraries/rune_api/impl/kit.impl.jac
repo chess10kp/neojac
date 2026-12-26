@@ -17,6 +17,26 @@ impl KitAccordion(
     );
 }
 
+impl KitHeadlessAlertDialog(
+    id: str, configure: Callable[[AlertDialog], AlertDialog] | None = None
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_alert_dialog(
+                scene,
+                lambda -> AlertDialog {
+                    builder = AlertDialog.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+            );
+        },
+    );
+}
+
 impl KitBadge(
     label: str,
     configure: Callable[[Badge], Badge] | None = None,
@@ -52,6 +72,16 @@ impl KitBarChart(
             return builder.build(render.kit);
         },
         style=style,
+    );
+}
+
+impl KitHeadlessButton(
+    factory: Callable[[], RuneKitButton], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
     );
 }
 
@@ -108,6 +138,16 @@ impl KitCard(
             }
             return builder.build(render.kit);
         },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitHeadlessCheckbox(
+    factory: Callable[[], RuneKitCheckbox], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
         style=style,
         id=id,
     );
@@ -194,11 +234,65 @@ impl KitCopyButton(
     );
 }
 
+impl KitHeadlessDateField(
+    factory: Callable[[], RuneKitDateField], style: Style | None = None, id: str = ""
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_date_field(
+                scene,
+                lambda -> RuneKitDateField { return factory(); },
+                lambda (element: El) -> El {
+                    return styled(element, style, id, render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitDateField(
+    factory: Callable[[], DateField], style: Style | None = None, id: str = ""
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_date_field(
+                scene,
+                lambda -> DateField { return factory(); },
+                lambda (element: El) -> El {
+                    return styled(element, style, id, render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitHeadlessDatePicker(
+    factory: Callable[[], RuneKitDatePicker], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitDatePicker(
     factory: Callable[[], DatePicker], style: Style | None = None, id: str = ""
 ) -> View {
     return WidgetView(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitHeadlessDateTimeField(
+    factory: Callable[[], RuneKitDateTimeField],
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
         style=style,
         id=id,
     );
@@ -233,6 +327,65 @@ impl KitDescriptionList(
     );
 }
 
+impl KitHeadlessDialog(
+    id: str, configure: Callable[[RuneKitDialog], RuneKitDialog] | None = None
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_dialog(
+                scene,
+                lambda -> RuneKitDialog {
+                    builder = RuneKitDialog.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+            );
+        },
+    );
+}
+
+impl KitDialog(
+    id: str, title: str, configure: Callable[[Dialog], Dialog] | None = None
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_dialog(
+                scene,
+                lambda -> Dialog {
+                    builder = Dialog.new(id, title);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+            );
+        },
+    );
+}
+
+impl KitHeadlessDisclosure(
+    id: str,
+    open: bool,
+    configure: Callable[[Disclosure], Disclosure] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = Disclosure.new(id, open);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitDivider(
     factory: Callable[[], Divider], style: Style | None = None, id: str = ""
 ) -> View {
@@ -248,6 +401,42 @@ impl KitDockDropPreview(
 ) -> View {
     return WidgetView(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitDrawer(factory: Callable[[], Drawer]) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_drawer(scene, lambda -> Drawer { return factory(); });
+        },
+    );
+}
+
+impl KitHeadlessErasedCombobox(
+    factory: Callable[[], ErasedCombobox], style: Style | None = None, id: str = ""
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_erased_combobox(
+                scene,
+                lambda -> ErasedCombobox { return factory(); },
+                lambda (element: El) -> El {
+                    return styled(element, style, id, render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitHeadlessErasedShortcutRecorder(
+    factory: Callable[[], ErasedShortcutRecorder],
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
         style=style,
         id=id,
     );
@@ -272,6 +461,16 @@ impl KitField(
     );
 }
 
+impl KitHeadlessFieldGroup(
+    factory: Callable[[], FieldGroup], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitFindBar(
     factory: Callable[[], FindBar], style: Style | None = None, id: str = ""
 ) -> View {
@@ -279,6 +478,75 @@ impl KitFindBar(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
         style=style,
         id=id,
+    );
+}
+
+impl KitHeadlessHeadlessDiff(
+    id: str,
+    snapshot: Callable[[], RuneKitDiffState],
+    configure: Callable[[HeadlessDiff], HeadlessDiff] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = HeadlessDiff.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build(snapshot());
+        },
+        style=style,
+    );
+}
+
+impl KitHeadlessHoverCard(
+    id: str,
+    configure: Callable[[RuneKitHoverCard], RuneKitHoverCard] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_hover_card(
+                scene,
+                lambda -> RuneKitHoverCard {
+                    builder = RuneKitHoverCard.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitHoverCard(
+    id: str,
+    configure: Callable[[HoverCard], HoverCard] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_hover_card(
+                scene,
+                lambda -> HoverCard {
+                    builder = HoverCard.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
     );
 }
 
@@ -379,6 +647,24 @@ impl KitListRow(
     );
 }
 
+impl KitHeadlessListbox(
+    id: str,
+    configure: Callable[[Listbox], Listbox] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = Listbox.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitLoader(
     configure: Callable[[Loader], Loader] | None = None,
     style: Style | None = None,
@@ -418,11 +704,106 @@ impl KitMarkdown(
     );
 }
 
+impl KitHeadlessMarkdownSlots(
+    id: str,
+    doc: Callable[[], MarkdownDocument],
+    configure: Callable[[MarkdownSlots], MarkdownSlots] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = MarkdownSlots.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build(doc());
+        },
+        style=style,
+    );
+}
+
 impl KitMasterDetail(
     factory: Callable[[], MasterDetail], style: Style | None = None, id: str = ""
 ) -> View {
     return WidgetView(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitHeadlessMenu(
+    id: str,
+    configure: Callable[[RuneKitMenu], RuneKitMenu] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitMenu.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
+impl KitMenu(
+    id: str, configure: Callable[[Menu], Menu] | None = None, style: Style | None = None
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_menu(
+                scene,
+                lambda -> Menu {
+                    builder = Menu.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitMenubar(
+    id: str,
+    configure: Callable[[Menubar], Menubar] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_menubar(
+                scene,
+                lambda -> Menubar {
+                    builder = Menubar.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitHeadlessNumberField(
+    factory: Callable[[], RuneKitNumberField], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
         style=style,
         id=id,
     );
@@ -467,6 +848,56 @@ impl KitPage(
     );
 }
 
+impl KitHeadlessPopover(
+    id: str,
+    configure: Callable[[RuneKitPopover], RuneKitPopover] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_popover(
+                scene,
+                lambda -> RuneKitPopover {
+                    builder = RuneKitPopover.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitPopover(
+    id: str,
+    configure: Callable[[Popover], Popover] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_popover(
+                scene,
+                lambda -> Popover {
+                    builder = Popover.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
 impl KitProgress(
     factory: Callable[[], Progress], style: Style | None = None, id: str = ""
 ) -> View {
@@ -497,6 +928,24 @@ impl KitProgressCircle(
     );
 }
 
+impl KitHeadlessRadioGroup(
+    id: str,
+    configure: Callable[[RuneKitRadioGroup], RuneKitRadioGroup] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitRadioGroup.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitRadioGroup(
     configure: Callable[[RadioGroup], RadioGroup] | None = None,
     style: Style | None = None,
@@ -513,6 +962,25 @@ impl KitRadioGroup(
         },
         style=style,
         id=id,
+    );
+}
+
+impl KitHeadlessRadioItem(
+    id: str,
+    label: str,
+    configure: Callable[[RuneKitRadioItem], RuneKitRadioItem] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitRadioItem.new(id, label);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
     );
 }
 
@@ -534,6 +1002,26 @@ impl KitRadioItem(
         },
         style=style,
         id=id,
+    );
+}
+
+impl KitHeadlessRangeSlider(
+    id: str,
+    low: float,
+    high: float,
+    configure: Callable[[RuneKitRangeSlider], RuneKitRangeSlider] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitRangeSlider.new(id, f32(low), f32(high));
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
     );
 }
 
@@ -586,6 +1074,24 @@ impl KitScrollOverflow(
     );
 }
 
+impl KitHeadlessSegmented(
+    id: str,
+    configure: Callable[[Segmented], Segmented] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = Segmented.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitSegmentedControl(
     factory: Callable[[], SegmentedControl], style: Style | None = None, id: str = ""
 ) -> View {
@@ -593,6 +1099,47 @@ impl KitSegmentedControl(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
         style=style,
         id=id,
+    );
+}
+
+impl KitHeadlessSelect(
+    id: str,
+    configure: Callable[[RuneKitSelect], RuneKitSelect] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_select(
+                scene,
+                lambda -> RuneKitSelect {
+                    builder = RuneKitSelect.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitSelect(
+    factory: Callable[[], Select], style: Style | None = None, id: str = ""
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_select(
+                scene,
+                lambda -> Select { return factory(); },
+                lambda (element: El) -> El {
+                    return styled(element, style, id, render.kit);
+                },
+            );
+        },
     );
 }
 
@@ -694,6 +1241,25 @@ impl KitSkeleton(
     );
 }
 
+impl KitHeadlessSlider(
+    id: str,
+    value: float,
+    configure: Callable[[RuneKitSlider], RuneKitSlider] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitSlider.new(id, f32(value));
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitSlider(
     id: str,
     value: float,
@@ -752,6 +1318,16 @@ impl KitSplitView(
     );
 }
 
+impl KitHeadlessSwitch(
+    factory: Callable[[], RuneKitSwitch], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitSwitch(
     checked: bool,
     configure: Callable[[Switch], Switch] | None = None,
@@ -772,11 +1348,74 @@ impl KitSwitch(
     );
 }
 
+impl KitHeadlessTabStrip(
+    id: str,
+    configure: Callable[[RuneKitTabStrip], RuneKitTabStrip] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitTabStrip.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
+impl KitHeadlessTable(
+    id: str,
+    snapshot: Callable[[], RuneKitTableState],
+    configure: Callable[[RuneKitHeadlessTable], RuneKitHeadlessTable] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitHeadlessTable.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build(snapshot());
+        },
+        style=style,
+    );
+}
+
+impl KitHeadlessTabs(
+    id: str, configure: Callable[[Tabs], Tabs] | None = None, style: Style | None = None
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = Tabs.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+    );
+}
+
 impl KitTextArea(
     factory: Callable[[], TextArea], style: Style | None = None, id: str = ""
 ) -> View {
     return WidgetView(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitHeadlessTextField(
+    factory: Callable[[], RuneKitTextField], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
         style=style,
         id=id,
     );
@@ -802,6 +1441,16 @@ impl KitTextInput(
     );
 }
 
+impl KitHeadlessTimeField(
+    factory: Callable[[], RuneKitTimeField], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitTimeField(
     factory: Callable[[], TimeField], style: Style | None = None, id: str = ""
 ) -> View {
@@ -809,6 +1458,24 @@ impl KitTimeField(
         build=lambda (render: Render) -> El { return factory().build(render.kit); },
         style=style,
         id=id,
+    );
+}
+
+impl KitHeadlessToast(
+    id: str,
+    configure: Callable[[RuneKitToast], RuneKitToast] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitToast.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
     );
 }
 
@@ -831,6 +1498,25 @@ impl KitToast(
     );
 }
 
+impl KitHeadlessToastRegion(
+    configure: Callable[[RuneKitToastRegion], RuneKitToastRegion] | None = None,
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitToastRegion.new();
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build();
+        },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitToastRegion(
     configure: Callable[[ToastRegion], ToastRegion] | None = None,
     style: Style | None = None,
@@ -850,6 +1536,16 @@ impl KitToastRegion(
     );
 }
 
+impl KitHeadlessToggle(
+    factory: Callable[[], Toggle], style: Style | None = None, id: str = ""
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El { return factory().build(); },
+        style=style,
+        id=id,
+    );
+}
+
 impl KitToolbar(
     configure: Callable[[Toolbar], Toolbar] | None = None,
     style: Style | None = None,
@@ -863,6 +1559,97 @@ impl KitToolbar(
                 builder = apply(builder);
             }
             return builder.build(render.kit);
+        },
+        style=style,
+        id=id,
+    );
+}
+
+impl KitHeadlessTooltip(
+    id: str,
+    configure: Callable[[RuneKitTooltip], RuneKitTooltip] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_rune_kit_tooltip(
+                scene,
+                lambda -> RuneKitTooltip {
+                    builder = RuneKitTooltip.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitTooltip(
+    id: str,
+    configure: Callable[[Tooltip], Tooltip] | None = None,
+    style: Style | None = None,
+) -> View {
+    return SceneWidgetView(
+        build=lambda (scene: ComponentScene, render: Render) -> ComponentScene {
+            return kit_layer_tooltip(
+                scene,
+                lambda -> Tooltip {
+                    builder = Tooltip.new(id);
+                    apply = configure;
+                    if apply is not None {
+                        builder = apply(builder);
+                    }
+                    return builder;
+                },
+                lambda (element: El) -> El {
+                    return styled(element, style, "", render.kit);
+                },
+            );
+        },
+    );
+}
+
+impl KitHeadlessTree(
+    id: str,
+    snapshot: Callable[[], TreeState],
+    configure: Callable[[RuneKitTree], RuneKitTree] | None = None,
+    style: Style | None = None,
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = RuneKitTree.new(id);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build(snapshot());
+        },
+        style=style,
+    );
+}
+
+impl KitTreeItem(
+    label: str,
+    r: Callable[[], TreeRow],
+    style_value: Callable[[], TreeStyle],
+    configure: Callable[[TreeItem], TreeItem] | None = None,
+    style: Style | None = None,
+    id: str = "",
+) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            builder = TreeItem.new(label);
+            apply = configure;
+            if apply is not None {
+                builder = apply(builder);
+            }
+            return builder.build(render.kit, r(), style_value());
         },
         style=style,
         id=id,

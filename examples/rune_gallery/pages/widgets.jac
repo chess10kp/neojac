@@ -12,11 +12,13 @@ import from rune_api.ui {
     use,
     text_of,
 }
-import from rune_api.kit { KitBadge }
+import from rune_api.kit { KitBadge, KitTooltip }
+import from rune_api.native { Tooltip, rune_text }
 import from rune_api.widgets {
     Icon,
     SvgIcon,
     Badge,
+    Note,
     Divider,
     Callout,
     Progress,

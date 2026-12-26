@@ -5,10 +5,13 @@ item and "adapter" or "component" that the generator writes one for it: neither 
 item or a member of it directly. Callback candidates are found by their signatures (an Fn bound or a
 function pointer among the inputs or generics), so one hidden behind a type alias is not found. A signature
 fingerprint hashes a callable's receiver, argument and return types and generics, with each item named by its
-path, so it changes when the signature does and not when rustdoc renumbers its JSON.
+path, so it changes when the signature does and not when rustdoc renumbers its JSON. Each candidate without
+an adapter carries a gap, {"reason", "detail" (optional)}: the generator's own reason where it judged the
+method, else why it never does.
 
 The generator passes itself in as `gen`; this module does not import it.
 """
+from collections import Counter
 import hashlib
 import json
 import tomllib
@@ -244,7 +247,7 @@ def count(records, target):
          "trait_items", "methods_with_adapter", "callback_candidates", "callback_candidates_without_adapter"),
         0,
     )
-    kinds = {}
+    kinds, gaps = {}, Counter()
     for record in records:
         here = record["platforms"].get(target)
         if here is None:
@@ -259,6 +262,7 @@ def count(records, target):
         if here.get("callback_candidate"):
             out["callback_candidates"] += 1
             out["callback_candidates_without_adapter"] += 1
+            gaps[here["callback_gap"]["reason"]] += 1
         for member in record["members"]:
             if target not in member["platforms"]:
                 continue
@@ -267,9 +271,32 @@ def count(records, target):
             out["methods_with_adapter"] += adapted
             if target in member["callback_platforms"]:
                 out["callback_candidates"] += 1
-                out["callback_candidates_without_adapter"] += not adapted
+                if not adapted:
+                    out["callback_candidates_without_adapter"] += 1
+                    gaps[member["callback_gaps"][target]["reason"]] += 1
+    out["callback_gaps"] = dict(sorted(gaps.items()))
     out["kinds"] = dict(sorted(kinds.items()))
     return out
+
+
+def callback_gap(kind, key, name, target, types, adapter_map, decisions):
+    """Why `target` has no adapter for a callback candidate; `name` is None for a free function."""
+    if name is None:
+        return {"reason": "free_function"}
+    if kind == "trait":
+        return {"reason": "trait_method"}
+    if kind == "union":
+        return {"reason": "union_method"}
+    if key not in types:
+        return {"reason": "type_not_in_linux_exports"}
+    decided = decisions.get(target, {})
+    if (key, name) not in decided:
+        return {"reason": "definition_not_read"}
+    if decided[key, name] is None:
+        # The target could write one, but callbacks.rs holds only Linux's adapters.
+        return {"reason": "adapter_differs_from_linux" if (key, name) in adapter_map else "no_linux_adapter"}
+    reason, detail = decided[key, name]
+    return {"reason": reason} if detail is None else {"reason": reason, "detail": detail}
 
 
 def reached(record, target, via):
@@ -278,15 +305,20 @@ def reached(record, target, via):
     return here is not None and any(path.startswith(f"{via}::") for path in here["paths"])
 
 
-def inventory(gen, scans, resolved, adapter_map, kit_map, adapter_targets=None):
+def inventory(gen, scans, resolved, adapter_map, kit_map, adapter_targets=None, decisions=None):
     """The JSON-serializable inventory.
 
     `scans` is {target_os: gen.load(..)} as in gen.main, `resolved` Linux's gen.resolve list, `adapter_map`
     {(canonical key, method name): adapter name} and `kit_map` {canonical key: Jac component name}.
     `adapter_targets` is {adapter name: [target_os]}, where each adapter's cfg keeps it; without it, adapters
-    are Linux's alone."""
+    are Linux's alone. `decisions` is {target_os: what gen.callbacks decided on it}.
+
+    Schema 2 adds the gaps: platforms.<target_os>.callback_gap on a free function, members[].callback_gaps.<target_os>
+    on a member, and their tally by reason in counts.<target_os>.(total|crates.<via>).callback_gaps."""
     targets = sorted(scans, key=lambda target: (target != "linux", target))
     exports = {(via, tuple(path)): choice for via, path, _, _, choice in resolved}
+    types = {key for _, _, kind, key, _ in resolved if kind in ("struct", "enum")}
+    decisions = decisions or {}
     items = {}
     for target in targets:
         scan_platform(gen, scans[target], target, exports, items)
@@ -305,13 +337,23 @@ def inventory(gen, scans, resolved, adapter_map, kit_map, adapter_targets=None):
                 on = ("linux",) if adapter_targets is None else adapter_targets.get(adapter, ())
                 member["adapter_platforms"] = [target for target in member["platforms"] if target in on]
                 adapters.add((key, name))
+            gaps = {
+                target: callback_gap(kind, key, name, target, types, adapter_map, decisions)
+                for target in member["callback_platforms"]
+                if target not in member.get("adapter_platforms", ())
+            }
+            if gaps:
+                member["callback_gaps"] = gaps
+        for target, here in record["platforms"].items():
+            if here.get("callback_candidate"):
+                here["callback_gap"] = callback_gap(kind, key, None, target, types, adapter_map, decisions)
         record["members"] = [member for _, member in sorted(record["members"].items())]
         record["crates"] = sorted(record["crates"])
         record["aliases"] = sorted(record["aliases"])
         records.append(record)
 
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "manifest": manifest(gen.CRATE),
         "platforms": targets,
         "counts": {

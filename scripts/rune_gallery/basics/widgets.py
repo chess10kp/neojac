@@ -50,6 +50,9 @@ def page(script, expect):
     def check(printed, trees):
         start = trees["display"]
         expect("generated" in start.texts("generated-badge"), True, "the generated Kit badge")
+        expect("Press Bump to update the counter." in start.texts("counter-note"), True, "the rendered note")
+        expect("Counter updated" in start.texts(), False, "the generated tooltip starts closed")
+        expect("Counter updated" in trees["bumped"].texts(), True, "the generated tooltip opens above the scene")
         for key in ("keys", "star", "square", "rule", "upload", "circle", "spinner", "loader", "skeleton"):
             expect(start.find(key) is not None, True, f"the {key} on screen")
         texts = start.texts("page")

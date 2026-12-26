@@ -68,9 +68,18 @@ impl display_section(me: WindowHooks) -> View {
                     Button(
                         "Bump", on_press=lambda { count.write(number + 1); }, id="bump"
                     ),
+                    KitTooltip(
+                        id="count-tip",
+                        configure=lambda (tip: Tooltip) -> Tooltip {
+                            return tip.trigger(rune_text("Info")).label(
+                                "Counter updated"
+                            ).open(number > 0);
+                        },
+                    ),
                 ],
                 style=line,
             ),
+            <Note source="Press Bump to update the counter." id="counter-note" />,
         ],
         style=page,
     );

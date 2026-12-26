@@ -37,6 +37,8 @@ def Badge(
     id: str = "",
 ) -> View;
 
+def Note(source: str, id: str, style: Style | None = None) -> View;
+
 def Divider(vertical: bool = False, style: Style | None = None) -> View;
 
 def Callout(

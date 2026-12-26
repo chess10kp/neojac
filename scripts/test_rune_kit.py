@@ -20,8 +20,18 @@ def function(inputs, output, generics=()):
     return {"function": {"sig": {"inputs": inputs, "output": output}, "generics": {"params": list(generics)}}}
 
 
-def build(*extra, output=EL):
-    return function([["self", SELF], *extra, ["k", KIT]], output)
+def ref(name, ident, *args, mutable=False):
+    path = {"path": name, "id": ident}
+    if args:
+        path["args"] = {"angle_bracketed": {"args": [{"type": a} for a in args]}}
+    return {"borrowed_ref": {"is_mutable": mutable, "type": {"resolved_path": path}}}
+
+
+LAYER = ["layer", ref("Vec", 904, EL, mutable=True)]
+
+
+def build(*extra, output=EL, kit=True):
+    return function([["self", SELF], *([["k", KIT]] if kit else []), *extra], output)
 
 
 def crate(structs):
@@ -85,20 +95,51 @@ class KitTests(unittest.TestCase):
             self.assertIn(f"factory: Callable[[], {name}]", files["kit.jac"])
         self.assertNotIn(".new(", files["impl/kit.impl.jac"])
 
-    def test_builders_that_cannot_be_built_from_a_kit_are_listed_with_why(self):
-        layer = ["layer", {"primitive": "u32"}]
+    def test_a_builder_without_a_kit_is_built_with_nothing(self):
+        files, _, _, _ = generate({"Bare": ({"build": build(kit=False)}, [])})
+        self.assertIn("return factory().build();", files["impl/kit.impl.jac"])
+        self.assertNotIn("pub fn", files["native/src/kit_layers.rs"])
+
+    def test_a_layer_builder_is_built_in_the_view_pass_with_the_layer(self):
+        files, _, imports, skipped = generate({
+            "Popup": ({"build": build(LAYER)}, []),
+            "Modal": ({"build": build(LAYER, output=None, kit=False)}, []),
+        })
+        self.assertEqual(skipped, {})
+        rust = files["native/src/kit_layers.rs"]
+        self.assertIn("finish(make().build(&paint.app.kit, &mut paint.layer))", rust)
+        self.assertIn("styled(element, style, id, render.kit)", files["impl/kit.impl.jac"])
+        self.assertIn("make().build(&mut paint.layer);\n        rune::el()", rust)
+        self.assertIn("kit_layer_popup(", files["impl/kit.impl.jac"])
+        for name in ("ComponentScene", "kit_layer_popup", "kit_layer_modal"):
+            self.assertIn(name, imports)
+        modal = files["kit.jac"].split("def KitModal")[1].split(";")[0]
+        self.assertNotIn("style", modal)
+
+    def test_an_exported_value_build_borrows_is_a_prop_renamed_off_the_style(self):
+        files, _, imports, _ = generate({
+            "Row": ({"build": build(["style", ref("RowStyle", 6)])}, []),
+            "RowStyle": ({}, []),
+        })
+        self.assertIn("style_value: Callable[[], RowStyle]", files["kit.jac"])
+        self.assertIn("factory().build(render.kit, style_value())", files["impl/kit.impl.jac"])
+        self.assertIn("RowStyle", imports)
+
+    def test_builders_that_cannot_make_a_view_are_listed_with_why(self):
         _, kit_map, imports, skipped = generate({
-            "Layered": ({"build": build(layer)}, []),
-            "Generic": ({"build": build()}, [{"name": "S"}]),
-            "Value": ({"build": build(output=SELF)}, []),
+            "Window": ({"build": build(["size", {"array": {"type": {"primitive": "f32"}, "len": "2"}}])}, []),
+            "Generic": ({"build": build()}, [{"name": "S", "kind": {"type": {}}}]),
+            "Borrowing": ({"build": build()}, [{"name": "'a", "kind": {"lifetime": {}}}]),
+            "Model": ({"build": build(output={"resolved_path": {"path": "TreeModel", "id": 905}}, kit=False)}, []),
             "NotABuilder": ({"new": function([], SELF)}, []),
         })
         self.assertEqual((kit_map, imports), ({}, []))
-        self.assertEqual(skipped, {
-            "rune_kit_core::Layered": "build takes more than &Kit: layer, k",
-            "rune_kit_core::Generic": "has generic or lifetime parameters",
-            "rune_kit_core::Value": "build does not return El",
-        })
+        reasons = {key.split("::")[-1]: reason for key, reason in skipped.items()}
+        self.assertEqual(set(reasons), {"Window", "Generic", "Borrowing", "Model"})
+        self.assertIn("size", reasons["Window"])
+        self.assertIn("generic over S", reasons["Generic"])
+        self.assertIn("lifetime", reasons["Borrowing"])
+        self.assertEqual(reasons["Model"], "not a view: build returns TreeModel")
 
     def test_a_builder_a_target_lacks_gets_no_component(self):
         _, kit_map, _, skipped = generate({"Only": ({"build": build()}, [])}, macos={})

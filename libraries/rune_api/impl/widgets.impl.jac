@@ -54,6 +54,15 @@ impl Badge(
     );
 }
 
+impl Note(source: str, id: str, style: Style | None = None) -> View {
+    return WidgetView(
+        build=lambda (render: Render) -> El {
+            return render_note(id, source, render.kit);
+        },
+        style=style,
+    );
+}
+
 impl Divider(vertical: bool = False, style: Style | None = None) -> View {
     return WidgetView(
         build=lambda (render: Render) -> El {

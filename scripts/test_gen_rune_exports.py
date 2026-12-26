@@ -26,6 +26,17 @@ def nowhere(name):
     raise AssertionError(f"no other crate should be read, but {name} was")
 
 
+class BuilderRoutesTests(unittest.TestCase):
+    def test_same_name_does_not_imply_a_control(self):
+        kit = "rune_kit_core::containers::table::view::Table"
+        headless = "rune_headless::table::builder::Table"
+        other = "rune_kit_core::other::Table"
+        routes = gen._builder_routes([kit, headless, other])
+        self.assertEqual(routes["handwritten"], {kit: "rune_api.inputs.Table"})
+        self.assertEqual(routes["headless"], [headless])
+        self.assertEqual(routes["unmapped"], [other])
+
+
 class ReachableTests(unittest.TestCase):
     def test_finds_items_in_public_modules_once_each_by_the_shortest_path(self):
         data = doc({1: ("struct", "Wide", {}), 2: ("module", "deep", {})}, [1, 2])

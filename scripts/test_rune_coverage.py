@@ -32,13 +32,14 @@ def scan(rune, kit=None):
 
 
 def slider():
+    plain = {"params": []}
     callback = {"impl_trait": [{"trait_bound": {"trait": {"path": "Fn", "args": None}}}]}
     this = ["self", {"generic": "Self"}]
     return doc("rune", {
-        1: ("struct", "Slider", {"kind": {"plain": {"fields": [2, 3], "has_stripped_fields": False}}, "impls": [4]}),
+        1: ("struct", "Slider", {"kind": {"plain": {"fields": [2, 3], "has_stripped_fields": False}}, "impls": [4], "generics": plain}),
         2: ("struct_field", "value", {"primitive": "f32"}),
         3: ("struct_field", "secret", {"primitive": "f32"}),
-        4: ("impl", None, {"trait": None, "items": [5, 6, 7]}),
+        4: ("impl", None, {"trait": None, "items": [5, 6, 7], "generics": plain}),
         5: ("function", "new", method([], {"generic": "Self"})),
         6: ("function", "on_change", method([this, ["f", callback]], {"generic": "Self"})),
         7: ("function", "on_close", method([this, ["f", callback]], {"generic": "Self"})),
@@ -120,6 +121,58 @@ class InventoryTests(unittest.TestCase):
             {"absent::Gone": "definition_not_found", "rune::Bare": "definition_incomplete", "rune::Gap": "definition_incomplete"},
         )
         self.assertEqual(out["unmatched"]["adapters"], [["rune::Bare", "on_x", "bare_on_x"]])
+
+    def test_each_unadapted_callback_says_why_on_each_platform(self):
+        this = ["self", {"generic": "Self"}]
+        state = {"borrowed_ref": {"is_mutable": True, "type": {"generic": "S"}}}
+        returns_self = {"generic": "Self"}
+
+        def handler(*arguments):
+            args = {"parenthesized": {"inputs": [state, *arguments], "output": None}}
+            return ["f", {"impl_trait": [{"trait_bound": {"trait": {"path": "Fn", "args": args}}}]}]
+
+        def on(*arguments):
+            return method([this, handler(*arguments)], returns_self, [{"name": "S", "kind": {"type": {}}}])
+
+        def button(extra):
+            plain, generic = {"params": []}, {"params": [{"name": "T", "kind": {"type": {}}}]}
+            unit = {"kind": "unit", "impls": [3], "generics": plain}
+            data = doc("rune", {
+                1: ("struct", "Button", unit),
+                2: ("struct", "List", {**unit, "impls": [4], "generics": generic}),
+                3: ("impl", None, {"trait": None, "items": [5, 6], "generics": plain}),
+                4: ("impl", None, {"trait": None, "items": [7], "generics": generic}),
+                5: ("function", "on_press", on()),
+                6: ("function", "on_drag", on(extra)),
+                7: ("function", "on_pick", on()),
+                8: ("function", "watch", method([handler()])),
+            }, [1, 2, 8])
+            return scan(data)
+
+        unsupported = {"slice": {"primitive": "u8"}}
+        scans = {"linux": button(unsupported), "macos": button({"primitive": "f32"})}
+        resolved = gen.resolve(*scans["linux"][:2])
+        adapters, decisions = {}, {"linux": {}, "macos": {}}
+        written = {
+            target: gen.callbacks(scans[target][2], resolved, adapters if target == "linux" else None, decisions[target])
+            for target in scans
+        }
+        out = rune_coverage.inventory(
+            gen, scans, resolved, adapters, {}, {"button_on_press": ["linux"]}, decisions)
+        items = {item["key"]: item for item in out["items"]}
+        gaps = {m["name"]: m.get("callback_gaps") for key in ("rune::Button", "rune::List") for m in items[key]["members"]}
+
+        self.assertEqual([name for name, _ in written["linux"]], ["button_on_press"])
+        self.assertEqual(gaps["on_press"], {"macos": {"reason": "adapter_differs_from_linux"}})
+        self.assertEqual(gaps["on_drag"], {
+            "linux": {"reason": "unsupported_callback_argument", "detail": "[u8]"},
+            "macos": {"reason": "no_linux_adapter"},
+        })
+        self.assertEqual(gaps["on_pick"]["linux"], {"reason": "generic_type"})
+        self.assertEqual(items["rune::watch"]["platforms"]["linux"]["callback_gap"], {"reason": "free_function"})
+        for target, counts in out["counts"].items():
+            total = counts["total"]
+            self.assertEqual(sum(total["callback_gaps"].values()), total["callback_candidates_without_adapter"], target)
 
 
 if __name__ == "__main__":

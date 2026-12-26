@@ -123,7 +123,7 @@ text, a table's selection or a zoom, takes a handle made once inside `with use(.
 | Module | Components |
 |---|---|
 | `events` | `Region`: a box with typed handlers for hover, keys, focus, wheel, scroll, pointer drag, dropped files, context menu, double and long press, mount and layout |
-| `widgets` | `Icon`, `SvgIcon`, `Badge`, `Divider`, `Callout`, `Progress`, `ProgressCircle`, `Spinner`, `Loader`, `Skeleton`, `RollingText`, `Keybind`, `Link`, `IconButton`, `Toggle`, `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Tabs`, `Slider`, `RangeSlider`, `Field`, `ColorPicker`, `CopyButton`, `WheelPicker`, `DateWheel`, `TimeWheel`, `TabStrip` |
+| `widgets` | `Icon`, `SvgIcon`, `Badge`, `Note`, `Divider`, `Callout`, `Progress`, `ProgressCircle`, `Spinner`, `Loader`, `Skeleton`, `RollingText`, `Keybind`, `Link`, `IconButton`, `Toggle`, `Checkbox`, `Switch`, `RadioGroup`, `SegmentedControl`, `Tabs`, `Slider`, `RangeSlider`, `Field`, `ColorPicker`, `CopyButton`, `WheelPicker`, `DateWheel`, `TimeWheel`, `TabStrip` |
 | `overlays` | `Menu`, `ContextMenu`, `Menubar`, `Popover`, `Tooltip`, `HoverCard`, `Dialog`, `AlertDialog`, `Select`, `PopupList`, `ToastRegion`, `Drawer`, `Sheet`. Pass `open`, and set it back in the dismiss handler |
 | `panels` | `Card`, `ListRow`, `KitList`, `Accordion`, `Collapsible`, `DescriptionList`, `BarChart`, `LineChart`, `Page`, `Toolbar`, `WindowTitlebar`, `MasterDetail`, `ScrollOverflow`, `ScrollArea`, `SplitPane`, `SplitView`, `SortableList`, `Dock`, `DockPreview`, `NavigationStack`, `SwipeRow`, `Canvas`, `ZoomCanvas`, `NodeGraph`, `Timeline`, `LineNumberGutter`, `LogView` |
 | `inputs` | `PasswordField`, `TextField`, `TextArea`, `NumberField`, `DateField`, `TimeField`, `DateTimeField`, `DatePicker`, `FindBar`, `NumberPad`, `Combobox`, `ShortcutRecorder`, `Table`, `Tree`, `EditableGrid` |
@@ -201,10 +201,15 @@ def Status -> View {
 }
 ```
 
-The generator looks for non-generic Kit builders available on all three targets that build an
-element from the current theme. Simple `new` arguments become typed properties. `configure` takes
+The generator uses Kit builders available on all three targets. `KitHeadless*` names the
+headless primitives separately from themed controls. A builder that draws into the overlay
+layer runs during the window's scene pass via `native/src/kit_layers.rs`; place it in a scene
+container such as `Column`, not inside a control that only accepts an element.
+Simple `new` arguments become typed properties. `configure` takes
 the builder and returns the configured builder. For complex constructors, pass `factory` instead:
-it makes a fresh builder each time the view renders. Neither form manages application state.
+it makes a fresh builder each time the view renders. For native values borrowed by `build`,
+such as `KitTreeItem`'s row and tree style, supply zero-argument functions that return those
+values at render time. Neither form manages application state.
 
 [coverage.json](coverage.json) records the pinned features, per-platform counts, generated
 component names, skipped builders with reasons, and the fingerprint of the full inventory.
@@ -214,13 +219,27 @@ the `rune-api` CI artifact. To inspect it from this directory:
 
 ```sh
 jq '.counts.linux.crates.rune_kit' native/target/rune-api.json
+jq '.skipped_builder_routes' coverage.json
+jq '.coverage.linux.total.callback_gaps' coverage.json
+jq -r '.items[] | .key as $type | .members[] | .callback_gaps.linux as $gap |
+  select($gap.reason == "unsupported_callback_argument") |
+  [$type, .name, $gap.detail] | @tsv' native/target/rune-api.json
 jq -r '.items[] | select(.platforms.windows.exported == false) | .key' native/target/rune-api.json
 ```
 
 An export is a Rust re-export, not proof that Jac accepts every signature. Counts use canonical
 items, not aliases; the two crates can expose the same item. A callback candidate is a signature
 with a function pointer or `Fn`-family bound, not necessarily a handler that needs an adapter.
-Component counts cover generated tags only. A skipped builder may have a hand-written control.
+For each candidate without a generated adapter, the inventory gives the first reason the
+generator stopped. Look under `members[].callback_gaps.<os>` for methods and
+`platforms.<os>.callback_gap` for free functions. `detail` identifies the type or bound when
+available. For example, `generic_type` means the receiver type needs specialization; it says
+nothing about whether its callback arguments can cross the Jac boundary.
+
+Component counts cover generated tags only. `skipped_builder_routes` separates builders with a
+known handwritten control from `headless` primitives and `unmapped` builders. The handwritten
+list maps canonical Rust paths to Jac controls, not every builder option. A headless primitive
+is not counted as a missing Kit control just because it shares a name with one.
 
 ### Handlers
 

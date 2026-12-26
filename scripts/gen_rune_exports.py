@@ -255,6 +255,36 @@ def snake(name):
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name).lower()
 
 
+class NoAdapter(Exception):
+    """Why a method gets no adapter: a reason code and, where it helps, the part of the signature at fault."""
+
+    def __init__(self, reason, detail=None):
+        super().__init__(reason, detail)
+
+
+def spelled(t):
+    """A rustdoc type, roughly as Rust writes it."""
+    if t is None:
+        return "()"
+    if "primitive" in t:
+        return t["primitive"]
+    if "generic" in t:
+        return t["generic"]
+    if "borrowed_ref" in t:
+        ref = t["borrowed_ref"]
+        return ("&mut " if ref["is_mutable"] else "&") + spelled(ref["type"])
+    if "resolved_path" in t:
+        path = t["resolved_path"]
+        args = ((path.get("args") or {}).get("angle_bracketed") or {}).get("args", [])
+        inner = ", ".join(spelled(a["type"]) for a in args if "type" in a)
+        return path["path"] + (f"<{inner}>" if inner else "")
+    if "slice" in t:
+        return f"[{spelled(t['slice'])}]"
+    if "tuple" in t:
+        return f"({', '.join(map(spelled, t['tuple']))})"
+    return next(iter(t))
+
+
 class Definitions:
     """Finds where an item is defined, by its canonical path, in the JSON of the crate that defines it."""
 
@@ -284,9 +314,11 @@ class Definitions:
         return any((doc["index"].get(str(i), {}).get("inner", {}).get("impl", {}).get("trait") or {}).get("path") in ("Clone", "core::clone::Clone") for i in impls)
 
 
-def callbacks(definitions, resolved, adapter_map=None):
+def callbacks(definitions, resolved, adapter_map=None, decisions=None):
     """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name.
-    `definitions(crate, required)` is the JSON with hidden items that each type's methods are read from."""
+    `definitions(crate, required)` is the JSON with hidden items that each type's methods are read from.
+    `decisions`, if given, receives {(canonical key, method name): None for an adapter, else (reason, detail)}
+    for every visible public method of each exported struct and enum."""
     defs = Definitions(definitions)
     names = {key: (choice, kind) for via, path, kind, key, choice in resolved}
     used = own_names() | {choice for _, _, _, _, choice in resolved}
@@ -335,31 +367,63 @@ def callbacks(definitions, resolved, adapter_map=None):
     def handler(doc, t):
         """The handler's (arguments, takes a Tx, returns bool, must be Clone) when it is Fn(&mut S, ..)."""
         bounds = [(b.get("trait_bound") or {}).get("trait") for b in t.get("impl_trait", [])]
-        extra = {tr["path"].split("::")[-1] for tr in bounds if tr} - {"Fn"}
+        traits = {tr["path"].split("::")[-1] for tr in bounds if tr}
+        if "Fn" not in traits:
+            if traits & {"FnMut", "FnOnce"}:
+                raise NoAdapter("callback_is_fn_mut_or_fn_once")
+            raise NoAdapter("callback_not_impl_fn", spelled(t))
+        extra = traits - {"Fn"}
         if extra - {"Clone"}:
-            return None
-        for trait in bounds:
-            if not trait or trait["path"].split("::")[-1] != "Fn":
-                continue
-            args = (trait.get("args") or {}).get("parenthesized")
-            if not args or not args["inputs"]:
-                return None
-            first = args["inputs"][0].get("borrowed_ref")
-            if not first or not first["is_mutable"] or first["type"].get("generic") != "S":
-                return None
-            rest = args["inputs"][1:]
-            last = (rest[-1].get("borrowed_ref") or {}) if rest else {}
-            tx = bool(last.get("is_mutable")) and (last["type"].get("resolved_path") or {}).get("path", "").split("::")[-1] == "Tx"
-            if tx:
-                rest = rest[:-1]
-            output = args.get("output")
-            if output is not None and output.get("primitive") != "bool":
-                return None
-            converted = [convert(doc, a) for a in rest]
-            if any(c is None for c in converted):
-                return None
-            return converted, tx, output is not None, "Clone" in extra
-        return None
+            raise NoAdapter("callback_has_extra_bounds", ", ".join(sorted(extra - {"Clone"})))
+        trait = next(tr for tr in bounds if tr and tr["path"].split("::")[-1] == "Fn")
+        args = (trait.get("args") or {}).get("parenthesized")
+        if not args or not args["inputs"]:
+            raise NoAdapter("callback_state_not_mut_s")
+        first = args["inputs"][0].get("borrowed_ref")
+        if not first or not first["is_mutable"] or first["type"].get("generic") != "S":
+            raise NoAdapter("callback_state_not_mut_s", spelled(args["inputs"][0]))
+        rest = args["inputs"][1:]
+        last = (rest[-1].get("borrowed_ref") or {}) if rest else {}
+        tx = bool(last.get("is_mutable")) and (last["type"].get("resolved_path") or {}).get("path", "").split("::")[-1] == "Tx"
+        if tx:
+            rest = rest[:-1]
+        output = args.get("output")
+        if output is not None and output.get("primitive") != "bool":
+            raise NoAdapter("unsupported_callback_return", spelled(output))
+        converted = [convert(doc, a) for a in rest]
+        unsupported = [spelled(a) for a, c in zip(rest, converted) if c is None]
+        if unsupported:
+            raise NoAdapter("unsupported_callback_argument", ", ".join(unsupported))
+        return converted, tx, output is not None, "Clone" in extra
+
+    def adapter(doc, ident, choice, f, fn):
+        """(name, Rust source) of the adapter for the method `f`, or NoAdapter."""
+        inputs, output = fn["sig"]["inputs"], fn["sig"]["output"]
+        if not inputs or inputs[0][0] != "self":
+            raise NoAdapter("no_self_receiver")
+        if inputs[0][1].get("generic") != "Self":
+            raise NoAdapter("self_not_by_value", spelled(inputs[0][1]))
+        own = [p["name"] for p in fn["generics"]["params"] if "type" in p["kind"] and not p["kind"]["type"].get("is_synthetic")]
+        if own != ["S"]:
+            raise NoAdapter("method_generics_not_only_s", ", ".join(own))
+        if len(inputs) != 2:
+            raise NoAdapter("not_exactly_one_parameter", ", ".join(spelled(t) for _, t in inputs[1:]))
+        if not output or (output.get("generic") != "Self" and (output.get("resolved_path") or {}).get("id") != int(ident)):
+            raise NoAdapter("does_not_return_self", spelled(output))
+        args, tx, returns, shared = handler(doc, inputs[1][1])
+        name = f"{snake(choice)}_{f['name']}"
+        if name in used or name in out:
+            raise NoAdapter("adapter_name_taken", name)
+        params = [f"a{i}" for i in range(len(args))]
+        closure = ["app: &mut App"] + params + (["tx: &mut Tx"] if tx else [])
+        call = "f(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, params)) + ")"
+        body = f"deliver(app, {'Some(tx)' if tx else 'None'}, || {call})"
+        return name, (
+            f"pub fn {name}(b: {choice}, f: impl Fn({', '.join(t for t, _ in args)}) -> i64 + 'static) -> {choice} {{\n"
+            + ("    let f = std::rc::Rc::new(f);\n" if shared else "")
+            + f"    b.{f['name']}(move |{', '.join(closure)}| {body if returns else '{ ' + body + '; }'})\n"
+            "}\n"
+        )
 
     out = {}
     for via, path, kind, key, choice in resolved:
@@ -370,42 +434,39 @@ def callbacks(definitions, resolved, adapter_map=None):
             continue
         doc, ident = found
         item = doc["index"][ident]["inner"][kind]
-        if item["generics"]["params"]:
+        generic_type = bool(item["generics"]["params"])
+        if generic_type and decisions is None:
             continue
         for impl_id in item.get("impls", []):
-            impl = doc["index"][str(impl_id)]["inner"]["impl"]
-            if impl.get("trait") or impl["generics"]["params"] or hidden(doc["index"][str(impl_id)]):
+            entry = doc["index"].get(str(impl_id))
+            if entry is None:
+                continue
+            impl = entry["inner"]["impl"]
+            if impl.get("trait") or hidden(entry):
+                continue
+            blocked = "generic_type" if generic_type else "generic_impl" if impl["generics"]["params"] else None
+            if blocked and decisions is None:
                 continue
             for fid in impl["items"]:
-                f = doc["index"][str(fid)]
+                f = doc["index"].get(str(fid))
+                if f is None:
+                    continue
                 fn = f["inner"].get("function")
                 if not fn or f.get("visibility") != "public" or hidden(f):
                     continue
-                own = [p["name"] for p in fn["generics"]["params"] if "type" in p["kind"] and not p["kind"]["type"].get("is_synthetic")]
-                inputs, output = fn["sig"]["inputs"], fn["sig"]["output"]
-                if own != ["S"] or len(inputs) != 2 or inputs[0][0] != "self" or inputs[0][1].get("generic") != "Self":
+                try:
+                    if blocked:
+                        raise NoAdapter(blocked)
+                    name, source = adapter(doc, ident, choice, f, fn)
+                except NoAdapter as no:
+                    if decisions is not None:
+                        decisions[key, f["name"]] = no.args
                     continue
-                if not output or (output.get("generic") != "Self" and (output.get("resolved_path") or {}).get("id") != int(ident)):
-                    continue
-                shape = handler(doc, inputs[1][1])
-                if not shape:
-                    continue
-                args, tx, returns, shared = shape
-                name = f"{snake(choice)}_{f['name']}"
-                if name in used or name in out:
-                    continue
-                params = [f"a{i}" for i in range(len(args))]
-                closure = ["app: &mut App"] + params + (["tx: &mut Tx"] if tx else [])
-                call = "f(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, params)) + ")"
-                body = f"deliver(app, {'Some(tx)' if tx else 'None'}, || {call})"
+                out[name] = source
                 if adapter_map is not None:
                     adapter_map[key, f["name"]] = name
-                out[name] = (
-                    f"pub fn {name}(b: {choice}, f: impl Fn({', '.join(t for t, _ in args)}) -> i64 + 'static) -> {choice} {{\n"
-                    + ("    let f = std::rc::Rc::new(f);\n" if shared else "")
-                    + f"    b.{f['name']}(move |{', '.join(closure)}| {body if returns else '{ ' + body + '; }'})\n"
-                    "}\n"
-                )
+                if decisions is not None:
+                    decisions[key, f["name"]] = None
     return sorted(out.items())
 
 
@@ -473,8 +534,8 @@ def kit_sources(files, imports):
     wire = (CRATE.parent / "archwire.jac").read_text()
     block = (
         "graph import {\n"
-        "    ui ++> kit { View, Render, Style }\n"
-        "    widgets ++> kit { WidgetView }\n"
+        "    ui ++> kit { View, Render, Style, styled }\n"
+        "    widgets ++> kit { WidgetView, SceneWidgetView }\n"
         f"    native ++> kit {{ {', '.join(sorted(set(imports) | {'El'}))} }}\n"
         "}"
     )
@@ -487,7 +548,7 @@ def kit_sources(files, imports):
     with tempfile.TemporaryDirectory() as folder:
         for name, text in files.items():
             path = Path(folder) / name
-            path.parent.mkdir(exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
         subprocess.run([os.environ.get("NEOJAC_EXE") or "neojac", "fmt", "--fix", folder], check=True)
         return {CRATE.parent / name: (Path(folder) / name).read_text() for name in files}
@@ -501,6 +562,55 @@ def write_outputs(files, check):
     else:
         for path, text in files.items():
             path.write_text(text)
+
+
+def _builder_routes(skipped):
+    """Reviewed high-level controls for builders that have no generated tag.
+
+    Use defining paths: headless re-exports often share the Kit builder's name.
+    A control is a way to use the builder, not a binding for every option.
+    """
+    controls = {
+        "inputs": """
+            containers::editable_grid::view::EditableGrid containers::table::view::Table
+            controls::date_picker::field::DateField controls::shortcut_recorder::ShortcutRecorder
+            overlays::combobox::Combobox tree::view::Tree
+        """,
+        "media": """
+            ansi_log::view::AnsiLogView=AnsiText code_editor::source::CodeView=CodeBlock
+            diff::view::DiffView=Diff image_zoom::Preview image_zoom::frame::PreviewFrame
+            image_zoom::pane::ImagePane image_zoom::stage::Stage=ImageStage media_viewer::view::MediaViewer
+        """,
+        "overlays": """
+            overlays::dialog::Dialog overlays::drawer::Drawer overlays::hover_card::HoverCard
+            overlays::menu::Menu overlays::menu::menubar::Menubar overlays::overlay::Tooltip
+            overlays::popover_widget::Popover overlays::popup_list::PopupList overlays::select::Select
+            overlays::sheet::Sheet
+        """,
+        "panels": """
+            ansi_log::virtual_view::LogView code_editor::gutter::LineNumberGutter
+            node_graph::view::NodeGraph shell::dock::Dock shell::navigation_stack::NavigationStack
+            sortable::list::SortableList swipe_row::SwipeRow timeline::view::Timeline zoom_pan::canvas::Canvas=ZoomCanvas
+        """,
+        "widgets": """
+            shell::tab_strip::TabStrip wheel_picker::date::DateWheel wheel_picker::picker::WheelPicker
+            wheel_picker::time::TimeWheel notes::Note
+        """,
+    }
+    handwritten = {}
+    for module, paths in controls.items():
+        declarations = (CRATE.parent / f"{module}.jac").read_text()
+        for spec in paths.split():
+            path, _, alias = spec.partition("=")
+            key = f"rune_kit_core::{path}"
+            name = alias or path.split("::")[-1]
+            if key in skipped and re.search(rf"^def {name}\b", declarations, re.M):
+                handwritten[key] = f"rune_api.{module}.{name}"
+    return {
+        "handwritten": handwritten,
+        "headless": sorted(key for key in skipped if key.startswith("rune_headless::")),
+        "unmapped": sorted(key for key in skipped if not key.startswith("rune_headless::") and key not in handwritten),
+    }
 
 
 def main():
@@ -518,9 +628,9 @@ def main():
     docs, crate_doc, _ = scans["linux"]
     resolved = resolve(docs, crate_doc)
     # Linux's adapters are the API; a target has those it would write the same.
-    adapter_map = {}
+    adapter_map, decisions = {}, {target: {} for target in scans}
     written = {
-        target: dict(callbacks(definitions, resolved, adapter_map if target == "linux" else None))
+        target: dict(callbacks(definitions, resolved, adapter_map if target == "linux" else None, decisions[target]))
         for target, (_, _, definitions) in scans.items()
     }
     adapter_targets = {
@@ -549,8 +659,9 @@ def main():
     kit, components, imports, skipped = rune_kit.generate(gen, scans, resolved)
     outputs = {CRATE / "src" / name: text for name, text in files.items()}
     outputs.update(kit_sources(kit, imports))
-    report = rune_coverage.inventory(gen, scans, resolved, adapter_map, components, adapter_targets)
+    report = rune_coverage.inventory(gen, scans, resolved, adapter_map, components, adapter_targets, decisions)
     report["skipped_builders"] = skipped
+    report["skipped_builder_routes"] = _builder_routes(skipped)
     data = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(data)
@@ -560,6 +671,7 @@ def main():
         "adapters": len(adapters),
         "components": sorted(components.values()),
         "skipped_builders": skipped,
+        "skipped_builder_routes": report["skipped_builder_routes"],
         "coverage": report["counts"],
         "manifest": report["manifest"],
         "unmatched": report["unmatched"],

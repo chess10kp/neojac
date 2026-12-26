@@ -6,6 +6,10 @@ def KitAccordion(
     id: str = "",
 ) -> View;
 
+def KitHeadlessAlertDialog(
+    id: str, configure: Callable[[AlertDialog], AlertDialog] | None = None
+) -> View;
+
 def KitBadge(
     label: str,
     configure: Callable[[Badge], Badge] | None = None,
@@ -17,6 +21,10 @@ def KitBarChart(
     id: str,
     configure: Callable[[BarChart], BarChart] | None = None,
     style: Style | None = None,
+) -> View;
+
+def KitHeadlessButton(
+    factory: Callable[[], RuneKitButton], style: Style | None = None, id: str = ""
 ) -> View;
 
 def KitButton(
@@ -36,6 +44,10 @@ def KitCard(
     configure: Callable[[Card], Card] | None = None,
     style: Style | None = None,
     id: str = "",
+) -> View;
+
+def KitHeadlessCheckbox(
+    factory: Callable[[], RuneKitCheckbox], style: Style | None = None, id: str = ""
 ) -> View;
 
 def KitCheckbox(
@@ -68,8 +80,26 @@ def KitCopyButton(
     id: str = "",
 ) -> View;
 
+def KitHeadlessDateField(
+    factory: Callable[[], RuneKitDateField], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitDateField(
+    factory: Callable[[], DateField], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessDatePicker(
+    factory: Callable[[], RuneKitDatePicker], style: Style | None = None, id: str = ""
+) -> View;
+
 def KitDatePicker(
     factory: Callable[[], DatePicker], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessDateTimeField(
+    factory: Callable[[], RuneKitDateTimeField],
+    style: Style | None = None,
+    id: str = "",
 ) -> View;
 
 def KitDateTimeField(
@@ -82,6 +112,21 @@ def KitDescriptionList(
     id: str = "",
 ) -> View;
 
+def KitHeadlessDialog(
+    id: str, configure: Callable[[RuneKitDialog], RuneKitDialog] | None = None
+) -> View;
+
+def KitDialog(
+    id: str, title: str, configure: Callable[[Dialog], Dialog] | None = None
+) -> View;
+
+def KitHeadlessDisclosure(
+    id: str,
+    open: bool,
+    configure: Callable[[Disclosure], Disclosure] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitDivider(
     factory: Callable[[], Divider], style: Style | None = None, id: str = ""
 ) -> View;
@@ -90,14 +135,49 @@ def KitDockDropPreview(
     factory: Callable[[], DockDropPreview], style: Style | None = None, id: str = ""
 ) -> View;
 
+def KitDrawer(factory: Callable[[], Drawer]) -> View;
+
+def KitHeadlessErasedCombobox(
+    factory: Callable[[], ErasedCombobox], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessErasedShortcutRecorder(
+    factory: Callable[[], ErasedShortcutRecorder],
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
 def KitField(
     configure: Callable[[Field], Field] | None = None,
     style: Style | None = None,
     id: str = "",
 ) -> View;
 
+def KitHeadlessFieldGroup(
+    factory: Callable[[], FieldGroup], style: Style | None = None, id: str = ""
+) -> View;
+
 def KitFindBar(
     factory: Callable[[], FindBar], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessHeadlessDiff(
+    id: str,
+    snapshot: Callable[[], RuneKitDiffState],
+    configure: Callable[[HeadlessDiff], HeadlessDiff] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessHoverCard(
+    id: str,
+    configure: Callable[[RuneKitHoverCard], RuneKitHoverCard] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHoverCard(
+    id: str,
+    configure: Callable[[HoverCard], HoverCard] | None = None,
+    style: Style | None = None,
 ) -> View;
 
 def KitIconButton(
@@ -134,6 +214,12 @@ def KitListRow(
     id: str = "",
 ) -> View;
 
+def KitHeadlessListbox(
+    id: str,
+    configure: Callable[[Listbox], Listbox] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitLoader(
     configure: Callable[[Loader], Loader] | None = None,
     style: Style | None = None,
@@ -147,8 +233,35 @@ def KitMarkdown(
     id: str = "",
 ) -> View;
 
+def KitHeadlessMarkdownSlots(
+    id: str,
+    doc: Callable[[], MarkdownDocument],
+    configure: Callable[[MarkdownSlots], MarkdownSlots] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitMasterDetail(
     factory: Callable[[], MasterDetail], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessMenu(
+    id: str,
+    configure: Callable[[RuneKitMenu], RuneKitMenu] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitMenu(
+    id: str, configure: Callable[[Menu], Menu] | None = None, style: Style | None = None
+) -> View;
+
+def KitMenubar(
+    id: str,
+    configure: Callable[[Menubar], Menubar] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessNumberField(
+    factory: Callable[[], RuneKitNumberField], style: Style | None = None, id: str = ""
 ) -> View;
 
 def KitNumberField(
@@ -165,6 +278,18 @@ def KitPage(
     factory: Callable[[], Page], style: Style | None = None, id: str = ""
 ) -> View;
 
+def KitHeadlessPopover(
+    id: str,
+    configure: Callable[[RuneKitPopover], RuneKitPopover] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitPopover(
+    id: str,
+    configure: Callable[[Popover], Popover] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitProgress(
     factory: Callable[[], Progress], style: Style | None = None, id: str = ""
 ) -> View;
@@ -176,10 +301,23 @@ def KitProgressCircle(
     id: str = "",
 ) -> View;
 
+def KitHeadlessRadioGroup(
+    id: str,
+    configure: Callable[[RuneKitRadioGroup], RuneKitRadioGroup] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitRadioGroup(
     configure: Callable[[RadioGroup], RadioGroup] | None = None,
     style: Style | None = None,
     id: str = "",
+) -> View;
+
+def KitHeadlessRadioItem(
+    id: str,
+    label: str,
+    configure: Callable[[RuneKitRadioItem], RuneKitRadioItem] | None = None,
+    style: Style | None = None,
 ) -> View;
 
 def KitRadioItem(
@@ -188,6 +326,14 @@ def KitRadioItem(
     configure: Callable[[RadioItem], RadioItem] | None = None,
     style: Style | None = None,
     id: str = "",
+) -> View;
+
+def KitHeadlessRangeSlider(
+    id: str,
+    low: float,
+    high: float,
+    configure: Callable[[RuneKitRangeSlider], RuneKitRangeSlider] | None = None,
+    style: Style | None = None,
 ) -> View;
 
 def KitRangeSlider(
@@ -209,8 +355,24 @@ def KitScrollOverflow(
     factory: Callable[[], ScrollOverflow], style: Style | None = None, id: str = ""
 ) -> View;
 
+def KitHeadlessSegmented(
+    id: str,
+    configure: Callable[[Segmented], Segmented] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitSegmentedControl(
     factory: Callable[[], SegmentedControl], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessSelect(
+    id: str,
+    configure: Callable[[RuneKitSelect], RuneKitSelect] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitSelect(
+    factory: Callable[[], Select], style: Style | None = None, id: str = ""
 ) -> View;
 
 def KitSidebarView(
@@ -246,6 +408,13 @@ def KitSkeleton(
     id: str = "",
 ) -> View;
 
+def KitHeadlessSlider(
+    id: str,
+    value: float,
+    configure: Callable[[RuneKitSlider], RuneKitSlider] | None = None,
+    style: Style | None = None,
+) -> View;
+
 def KitSlider(
     id: str,
     value: float,
@@ -267,6 +436,10 @@ def KitSplitView(
     factory: Callable[[], SplitView], style: Style | None = None, id: str = ""
 ) -> View;
 
+def KitHeadlessSwitch(
+    factory: Callable[[], RuneKitSwitch], style: Style | None = None, id: str = ""
+) -> View;
+
 def KitSwitch(
     checked: bool,
     configure: Callable[[Switch], Switch] | None = None,
@@ -274,8 +447,29 @@ def KitSwitch(
     id: str = "",
 ) -> View;
 
+def KitHeadlessTabStrip(
+    id: str,
+    configure: Callable[[RuneKitTabStrip], RuneKitTabStrip] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessTable(
+    id: str,
+    snapshot: Callable[[], RuneKitTableState],
+    configure: Callable[[RuneKitHeadlessTable], RuneKitHeadlessTable] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessTabs(
+    id: str, configure: Callable[[Tabs], Tabs] | None = None, style: Style | None = None
+) -> View;
+
 def KitTextArea(
     factory: Callable[[], TextArea], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessTextField(
+    factory: Callable[[], RuneKitTextField], style: Style | None = None, id: str = ""
 ) -> View;
 
 def KitTextField(
@@ -286,8 +480,18 @@ def KitTextInput(
     factory: Callable[[], TextInput], style: Style | None = None, id: str = ""
 ) -> View;
 
+def KitHeadlessTimeField(
+    factory: Callable[[], RuneKitTimeField], style: Style | None = None, id: str = ""
+) -> View;
+
 def KitTimeField(
     factory: Callable[[], TimeField], style: Style | None = None, id: str = ""
+) -> View;
+
+def KitHeadlessToast(
+    id: str,
+    configure: Callable[[RuneKitToast], RuneKitToast] | None = None,
+    style: Style | None = None,
 ) -> View;
 
 def KitToast(
@@ -297,14 +501,52 @@ def KitToast(
     style: Style | None = None,
 ) -> View;
 
+def KitHeadlessToastRegion(
+    configure: Callable[[RuneKitToastRegion], RuneKitToastRegion] | None = None,
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
 def KitToastRegion(
     configure: Callable[[ToastRegion], ToastRegion] | None = None,
     style: Style | None = None,
     id: str = "",
 ) -> View;
 
+def KitHeadlessToggle(
+    factory: Callable[[], Toggle], style: Style | None = None, id: str = ""
+) -> View;
+
 def KitToolbar(
     configure: Callable[[Toolbar], Toolbar] | None = None,
+    style: Style | None = None,
+    id: str = "",
+) -> View;
+
+def KitHeadlessTooltip(
+    id: str,
+    configure: Callable[[RuneKitTooltip], RuneKitTooltip] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitTooltip(
+    id: str,
+    configure: Callable[[Tooltip], Tooltip] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitHeadlessTree(
+    id: str,
+    snapshot: Callable[[], TreeState],
+    configure: Callable[[RuneKitTree], RuneKitTree] | None = None,
+    style: Style | None = None,
+) -> View;
+
+def KitTreeItem(
+    label: str,
+    r: Callable[[], TreeRow],
+    style_value: Callable[[], TreeStyle],
+    configure: Callable[[TreeItem], TreeItem] | None = None,
     style: Style | None = None,
     id: str = "",
 ) -> View;
