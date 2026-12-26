@@ -25,12 +25,16 @@ installed. It runs, one after another, and reports each:
 
 What it leaves out, it says, each with the reason.
 
-What it does not reach: the directory NEOJAC_CARRIED names holds the pages and
-nothing else, so everything but the pages is the release's. A package's modules
-are checked against the contracts the release carries, not this checkout's, and
-an example is checked with the release's stdjac, abstractions, standard plugins
-and libraries. A package's own modules, and the libraries it declares by their
-place, are this checkout's.
+stdjac/ is checked in the place a release carries it, `rt/stdjac/` of a directory
+NEOJAC_CARRIED names: neojac holds its runtime's modules to other rules than a
+package's, and refuses some of them, the release's own among them, anywhere else.
+
+What it does not reach: a directory NEOJAC_CARRIED names holds the pages, or
+stdjac, and nothing else, so the rest is the release's. A package's modules are
+checked against the contracts the release carries, not this checkout's, and an
+example is checked with the release's stdjac, abstractions, standard plugins and
+libraries. A package's own modules, and the libraries it declares by their place,
+are this checkout's.
 """
 
 import fnmatch
@@ -44,23 +48,13 @@ import time
 import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACKAGE_TREES = ["abstractions", "stdjac", "libraries"]
+STDJAC = "stdjac"
+PACKAGE_TREES = ["abstractions", STDJAC, "libraries"]
 EXAMPLES = "examples"
 LAID_OUT = PACKAGE_TREES + [EXAMPLES]
 
-# The modules this check does not check, by their path, and the tests it does
-# not run, by the directory that holds them, each with the reason.
-NODE_CRATES = (
-    "the latest release takes Node's crates, which it reaches, for modules of stdjac (E2231), "
-    "as it does checking the copy of stdjac it carries"
-)
-MODULES_LEFT_OUT = {
-    "stdjac/cpython_space.jac": "a CPython space's host, which the latest release checks in "
-    "place only as the copy of stdjac it carries, in its runtime: read from here it refuses it (E5090)",
-    "stdjac/crossing.jac": NODE_CRATES,
-    "stdjac/node_space.jac": NODE_CRATES,
-    "stdjac/page_files.jac": NODE_CRATES,
-}
+# The tests this check does not run, by the directory that holds them, each with
+# the reason.
 TESTS_LEFT_OUT = {
     "examples/jaclang_org": "they take about forty minutes of a processor's time, far more than "
     "this check's few minutes, and do not all build and pass against the latest release yet",
@@ -191,12 +185,7 @@ def planned(n):
         # A package's space is loaded only by its own build (E2344).
         in_space = {m for _, _, members in declared for m in members}
         for m in modules(d):
-            module = f"{d}/{m}"
-            if m.removesuffix(".jac") in in_space:
-                continue
-            if module in MODULES_LEFT_OUT:
-                left.append((module, MODULES_LEFT_OUT[module]))
-            else:
+            if m.removesuffix(".jac") not in in_space:
                 out.append(Job(f"{d}: neojac check {m}", d, ["check", m]))
     for d in examples:
         declared, said = spaces(n, d)
@@ -217,9 +206,13 @@ def planned(n):
     return out, left, unplanned
 
 
-def run(n, job, pages_store):
+def run(n, job, pages_store, stdjac_store):
     """Whether `job` passed, how long it took, and what it said."""
     env = os.environ.copy()
+    at = os.path.join(ROOT, job.at)
+    if job.at == STDJAC:
+        env["NEOJAC_CARRIED"] = stdjac_store
+        at = os.path.join(stdjac_store, "rt", "stdjac")
     if job.pages:
         env["NEOJAC_CARRIED"] = pages_store
         placed = subprocess.run([n, "docs", "--path"], env=env, capture_output=True, text=True)
@@ -228,7 +221,7 @@ def run(n, job, pages_store):
             said = f"neojac reads its pages at {where or 'no directory'}, not this checkout's docs/\n"
             return False, 0.0, said + placed.stderr
     began = time.monotonic()
-    ran = subprocess.run([n] + job.args, cwd=os.path.join(ROOT, job.at), env=env, capture_output=True, text=True)
+    ran = subprocess.run([n] + job.args, cwd=at, env=env, capture_output=True, text=True)
     took = time.monotonic() - began
     said = ran.stderr if job.args[0] == "arch" else ran.stdout + ran.stderr
     return ran.returncode == 0, took, said
@@ -246,10 +239,15 @@ def main():
     for what, said in unplanned:
         print(f"FAIL  {what}\n      " + said.rstrip("\n").replace("\n", "\n      "), flush=True)
         failed.append(what)
-    with tempfile.TemporaryDirectory(prefix="neojac-check-") as pages_store:
+    with (
+        tempfile.TemporaryDirectory(prefix="neojac-check-") as pages_store,
+        tempfile.TemporaryDirectory(prefix="neojac-check-") as stdjac_store,
+    ):
         os.symlink(os.path.join(ROOT, "docs"), os.path.join(pages_store, "docs"))
+        os.mkdir(os.path.join(stdjac_store, "rt"))
+        os.symlink(os.path.join(ROOT, STDJAC), os.path.join(stdjac_store, "rt", "stdjac"))
         for job in jobs:
-            ok, took, said = run(n, job, pages_store)
+            ok, took, said = run(n, job, pages_store, stdjac_store)
             print(f"{'ok  ' if ok else 'FAIL'}  {job.what} ({took:.1f}s)", flush=True)
             if not ok:
                 failed.append(job.what)
