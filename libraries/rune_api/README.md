@@ -6,13 +6,13 @@ its Kit widgets, windows and text boxes, and components that keep state and effe
 ## Layout
 
 - `ui`: what an app imports to write a window: components as JSX tags, their hooks, styles and `run_app`.
+- `kit`: generated typed components for Rune Kit builders. See [Kit generation](#kit-generation).
 - `events`, `widgets`, `overlays`, `panels`, `inputs`, `media` and `shell`: more components, and the
   window's commands, menus, timers and background work ([below](#more-components)).
 - `desktop_driver`: runs a component in a window: submission, acknowledgement and shutdown.
-- `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports every public item of
-  Rune (`rune` and `rune_kit`): structs, enums, traits, functions, constants and type aliases. Neojac binds
-  them, with their methods, so Jac calls Rune's own API and needs no wrapper per item. The window loop,
-  component scenes and text boxes sit beside it.
+- `native/`: the Rust crate Jac imports as `native`. `src/exports.rs` re-exports public items from
+  `rune` and `rune_kit` for the selected features, using Linux as the reference platform. The window
+  loop, component scenes and text boxes sit beside it.
 - The component runtime (state cells, effects, collections and component identity) is the
   [native_runtime](../native_runtime) library.
 
@@ -185,6 +185,42 @@ as `rune::wgpu::vulkan`, is kept by a `cfg` to the platforms that have it.
 
 The JSON comes from a debug build, so the release check catches an item Rune builds only in debug. Add its
 module to `DEBUG_ONLY` in the generator (`rewind` is there today).
+
+### Kit generation
+
+`gen_rune_exports.py` also generates [kit.jac](kit.jac), its implementations and the Kit wires in
+`archwire.jac`. Use these components to access the native builder without replacing the higher-level
+controls in `widgets`, `inputs` or `overlays`.
+
+```jac
+import from rune_api.kit { KitBadge }
+import from rune_api.ui { View }
+
+def Status -> View {
+    return <KitBadge label="Ready" id="status" />;
+}
+```
+
+The generator looks for non-generic Kit builders available on all three targets that build an
+element from the current theme. Simple `new` arguments become typed properties. `configure` takes
+the builder and returns the configured builder. For complex constructors, pass `factory` instead:
+it makes a fresh builder each time the view renders. Neither form manages application state.
+
+[coverage.json](coverage.json) records the pinned features, per-platform counts, generated
+component names, skipped builders with reasons, and the fingerprint of the full inventory.
+`--check` fails if these or the generated sources drift. The full inventory is written even in
+check mode to `native/target/rune-api.json` (override with `--report PATH`), and published as
+the `rune-api` CI artifact. To inspect it from this directory:
+
+```sh
+jq '.counts.linux.crates.rune_kit' native/target/rune-api.json
+jq -r '.items[] | select(.platforms.windows.exported == false) | .key' native/target/rune-api.json
+```
+
+An export is a Rust re-export, not proof that Jac accepts every signature. Counts use canonical
+items, not aliases; the two crates can expose the same item. A callback candidate is a signature
+with a function pointer or `Fn`-family bound, not necessarily a handler that needs an adapter.
+Component counts cover generated tags only. A skipped builder may have a hand-written control.
 
 ### Handlers
 

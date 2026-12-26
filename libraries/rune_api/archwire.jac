@@ -1,17 +1,14 @@
 graph layers {
-    native
-        | desktop_driver
-        | ui
-        | events
-        | widgets
-        | overlays
-        | panels
-        | inputs
-        | shell
-        | media;
+    native | desktop_driver | ui | events | shell;
+
+    """Components built from Rune Kit and the window scene."""
+    layer controls { widgets | kit | overlays | panels | inputs | media; }
 }
 
 graph import {
+    edge NativeControls: native --> controls;
+    edge ViewControls: ui --> controls;
+
     native ++> desktop_driver {
         ComponentScene,
         stage_component_window,
@@ -411,5 +408,69 @@ graph import {
         media_player,
         media_backend,
         media_accessible,
+    }
+}
+
+graph import {
+    ui ++> kit { View, Render, Style }
+    widgets ++> kit { WidgetView }
+    native ++> kit {
+        Accordion,
+        Badge,
+        BarChart,
+        Button,
+        Callout,
+        Card,
+        Checkbox,
+        CodeEditor,
+        Collapsible,
+        ColorPicker,
+        CopyButton,
+        DatePicker,
+        DateTimeField,
+        DescriptionList,
+        Divider,
+        DockDropPreview,
+        El,
+        Field,
+        FindBar,
+        IconButton,
+        LineChart,
+        List,
+        ListRow,
+        Loader,
+        Markdown,
+        MasterDetail,
+        NumberField,
+        NumberPad,
+        Page,
+        Progress,
+        ProgressCircle,
+        RadioGroup,
+        RadioItem,
+        RangeSlider,
+        RollingText,
+        RuneKitKeybind,
+        RuneKitLink,
+        ScrollOverflow,
+        SegmentedControl,
+        Sidebar,
+        SidebarHeader,
+        SidebarRow,
+        SidebarSection,
+        Skeleton,
+        Slider,
+        Spinner,
+        SplitPane,
+        SplitView,
+        Switch,
+        TextArea,
+        TextField,
+        TextInput,
+        TimeField,
+        Toast,
+        ToastRegion,
+        Toolbar,
+        WindowTitlebar,
     }
 }

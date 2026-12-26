@@ -43,6 +43,7 @@ impl display_section(me: WindowHooks) -> View {
                 children=[
                     Badge("stable", variant="success"),
                     Badge("beta", variant="accent", icon="sparkle"),
+                    <KitBadge label="generated" id="generated-badge" />,
                     Keybind("Ctrl K", id="keys"),
                     Icon("star-filled", size=20.0, id="star"),
                     SvgIcon("square", square, size=20.0, id="square"),

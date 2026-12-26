@@ -1,0 +1,713 @@
+{
+  "adapters": 439,
+  "components": [
+    "KitAccordion",
+    "KitBadge",
+    "KitBarChart",
+    "KitButton",
+    "KitCallout",
+    "KitCard",
+    "KitCheckbox",
+    "KitCodeEditor",
+    "KitCollapsible",
+    "KitColorPicker",
+    "KitCopyButton",
+    "KitDatePicker",
+    "KitDateTimeField",
+    "KitDescriptionList",
+    "KitDivider",
+    "KitDockDropPreview",
+    "KitField",
+    "KitFindBar",
+    "KitIconButton",
+    "KitKeybind",
+    "KitLineChart",
+    "KitLink",
+    "KitListRow",
+    "KitListView",
+    "KitLoader",
+    "KitMarkdown",
+    "KitMasterDetail",
+    "KitNumberField",
+    "KitNumberPad",
+    "KitPage",
+    "KitProgress",
+    "KitProgressCircle",
+    "KitRadioGroup",
+    "KitRadioItem",
+    "KitRangeSlider",
+    "KitRollingText",
+    "KitScrollOverflow",
+    "KitSegmentedControl",
+    "KitSidebarHeader",
+    "KitSidebarRow",
+    "KitSidebarSectionView",
+    "KitSidebarView",
+    "KitSkeleton",
+    "KitSlider",
+    "KitSpinner",
+    "KitSplitPane",
+    "KitSplitView",
+    "KitSwitch",
+    "KitTextArea",
+    "KitTextField",
+    "KitTextInput",
+    "KitTimeField",
+    "KitToast",
+    "KitToastRegion",
+    "KitToolbar",
+    "KitWindowTitlebar"
+  ],
+  "coverage": {
+    "linux": {
+      "crates": {
+        "rune": {
+          "callback_candidates": 1019,
+          "callback_candidates_without_adapter": 935,
+          "components": 0,
+          "constructors": 1514,
+          "exported": 3319,
+          "fields": 4437,
+          "items": 3319,
+          "kinds": {
+            "constant": {
+              "exported": 347,
+              "items": 347,
+              "missing": 0
+            },
+            "enum": {
+              "exported": 623,
+              "items": 623,
+              "missing": 0
+            },
+            "function": {
+              "exported": 730,
+              "items": 730,
+              "missing": 0
+            },
+            "static": {
+              "exported": 1,
+              "items": 1,
+              "missing": 0
+            },
+            "struct": {
+              "exported": 1501,
+              "items": 1501,
+              "missing": 0
+            },
+            "trait": {
+              "exported": 47,
+              "items": 47,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 68,
+              "items": 68,
+              "missing": 0
+            },
+            "union": {
+              "exported": 2,
+              "items": 2,
+              "missing": 0
+            }
+          },
+          "methods": 10373,
+          "methods_with_adapter": 84,
+          "missing": 0,
+          "trait_items": 122,
+          "unresolved": 2,
+          "variants": 3377
+        },
+        "rune_kit": {
+          "callback_candidates": 957,
+          "callback_candidates_without_adapter": 602,
+          "components": 56,
+          "constructors": 620,
+          "exported": 1567,
+          "fields": 1353,
+          "items": 1567,
+          "kinds": {
+            "constant": {
+              "exported": 128,
+              "items": 128,
+              "missing": 0
+            },
+            "enum": {
+              "exported": 295,
+              "items": 295,
+              "missing": 0
+            },
+            "function": {
+              "exported": 480,
+              "items": 480,
+              "missing": 0
+            },
+            "static": {
+              "exported": 44,
+              "items": 44,
+              "missing": 0
+            },
+            "struct": {
+              "exported": 539,
+              "items": 539,
+              "missing": 0
+            },
+            "trait": {
+              "exported": 8,
+              "items": 8,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 73,
+              "items": 73,
+              "missing": 0
+            }
+          },
+          "methods": 6700,
+          "methods_with_adapter": 355,
+          "missing": 0,
+          "trait_items": 24,
+          "unresolved": 0,
+          "variants": 1244
+        }
+      },
+      "total": {
+        "callback_candidates": 1976,
+        "callback_candidates_without_adapter": 1537,
+        "components": 56,
+        "constructors": 2117,
+        "exported": 4872,
+        "fields": 5773,
+        "items": 4872,
+        "kinds": {
+          "constant": {
+            "exported": 475,
+            "items": 475,
+            "missing": 0
+          },
+          "enum": {
+            "exported": 911,
+            "items": 911,
+            "missing": 0
+          },
+          "function": {
+            "exported": 1210,
+            "items": 1210,
+            "missing": 0
+          },
+          "static": {
+            "exported": 45,
+            "items": 45,
+            "missing": 0
+          },
+          "struct": {
+            "exported": 2034,
+            "items": 2034,
+            "missing": 0
+          },
+          "trait": {
+            "exported": 54,
+            "items": 54,
+            "missing": 0
+          },
+          "type_alias": {
+            "exported": 141,
+            "items": 141,
+            "missing": 0
+          },
+          "union": {
+            "exported": 2,
+            "items": 2,
+            "missing": 0
+          }
+        },
+        "methods": 17039,
+        "methods_with_adapter": 439,
+        "missing": 0,
+        "trait_items": 145,
+        "unresolved": 2,
+        "variants": 4579
+      }
+    },
+    "macos": {
+      "crates": {
+        "rune": {
+          "callback_candidates": 1011,
+          "callback_candidates_without_adapter": 927,
+          "components": 0,
+          "constructors": 1372,
+          "exported": 2873,
+          "fields": 3267,
+          "items": 2943,
+          "kinds": {
+            "constant": {
+              "exported": 277,
+              "items": 277,
+              "missing": 0
+            },
+            "enum": {
+              "exported": 610,
+              "items": 613,
+              "missing": 3
+            },
+            "function": {
+              "exported": 690,
+              "items": 739,
+              "missing": 49
+            },
+            "static": {
+              "exported": 1,
+              "items": 1,
+              "missing": 0
+            },
+            "struct": {
+              "exported": 1191,
+              "items": 1207,
+              "missing": 16
+            },
+            "trait": {
+              "exported": 47,
+              "items": 47,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 57,
+              "items": 59,
+              "missing": 2
+            }
+          },
+          "methods": 9851,
+          "methods_with_adapter": 84,
+          "missing": 70,
+          "trait_items": 122,
+          "unresolved": 2,
+          "variants": 3329
+        },
+        "rune_kit": {
+          "callback_candidates": 957,
+          "callback_candidates_without_adapter": 602,
+          "components": 56,
+          "constructors": 620,
+          "exported": 1567,
+          "fields": 1353,
+          "items": 1567,
+          "kinds": {
+            "constant": {
+              "exported": 128,
+              "items": 128,
+              "missing": 0
+            },
+            "enum": {
+              "exported": 295,
+              "items": 295,
+              "missing": 0
+            },
+            "function": {
+              "exported": 480,
+              "items": 480,
+              "missing": 0
+            },
+            "static": {
+              "exported": 44,
+              "items": 44,
+              "missing": 0
+            },
+            "struct": {
+              "exported": 539,
+              "items": 539,
+              "missing": 0
+            },
+            "trait": {
+              "exported": 8,
+              "items": 8,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 73,
+              "items": 73,
+              "missing": 0
+            }
+          },
+          "methods": 6700,
+          "methods_with_adapter": 355,
+          "missing": 0,
+          "trait_items": 24,
+          "unresolved": 0,
+          "variants": 1244
+        }
+      },
+      "total": {
+        "callback_candidates": 1968,
+        "callback_candidates_without_adapter": 1529,
+        "components": 56,
+        "constructors": 1975,
+        "exported": 4426,
+        "fields": 4603,
+        "items": 4496,
+        "kinds": {
+          "constant": {
+            "exported": 405,
+            "items": 405,
+            "missing": 0
+          },
+          "enum": {
+            "exported": 898,
+            "items": 901,
+            "missing": 3
+          },
+          "function": {
+            "exported": 1170,
+            "items": 1219,
+            "missing": 49
+          },
+          "static": {
+            "exported": 45,
+            "items": 45,
+            "missing": 0
+          },
+          "struct": {
+            "exported": 1724,
+            "items": 1740,
+            "missing": 16
+          },
+          "trait": {
+            "exported": 54,
+            "items": 54,
+            "missing": 0
+          },
+          "type_alias": {
+            "exported": 130,
+            "items": 132,
+            "missing": 2
+          }
+        },
+        "methods": 16517,
+        "methods_with_adapter": 439,
+        "missing": 70,
+        "trait_items": 145,
+        "unresolved": 2,
+        "variants": 4531
+      }
+    },
+    "windows": {
+      "crates": {
+        "rune": {
+          "callback_candidates": 1024,
+          "callback_candidates_without_adapter": 940,
+          "components": 0,
+          "constructors": 1378,
+          "exported": 2873,
+          "fields": 3430,
+          "items": 3034,
+          "kinds": {
+            "constant": {
+              "exported": 277,
+              "items": 287,
+              "missing": 10
+            },
+            "enum": {
+              "exported": 610,
+              "items": 633,
+              "missing": 23
+            },
+            "function": {
+              "exported": 690,
+              "items": 731,
+              "missing": 41
+            },
+            "static": {
+              "exported": 1,
+              "items": 2,
+              "missing": 1
+            },
+            "struct": {
+              "exported": 1191,
+              "items": 1271,
+              "missing": 80
+            },
+            "trait": {
+              "exported": 47,
+              "items": 47,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 57,
+              "items": 63,
+              "missing": 6
+            }
+          },
+          "methods": 9996,
+          "methods_with_adapter": 84,
+          "missing": 161,
+          "trait_items": 122,
+          "unresolved": 2,
+          "variants": 3421
+        },
+        "rune_kit": {
+          "callback_candidates": 957,
+          "callback_candidates_without_adapter": 602,
+          "components": 56,
+          "constructors": 620,
+          "exported": 1567,
+          "fields": 1353,
+          "items": 1567,
+          "kinds": {
+            "constant": {
+              "exported": 128,
+              "items": 128,
+              "missing": 0
+            },
+            "enum": {
+              "exported": 295,
+              "items": 295,
+              "missing": 0
+            },
+            "function": {
+              "exported": 480,
+              "items": 480,
+              "missing": 0
+            },
+            "static": {
+              "exported": 44,
+              "items": 44,
+              "missing": 0
+            },
+            "struct": {
+              "exported": 539,
+              "items": 539,
+              "missing": 0
+            },
+            "trait": {
+              "exported": 8,
+              "items": 8,
+              "missing": 0
+            },
+            "type_alias": {
+              "exported": 73,
+              "items": 73,
+              "missing": 0
+            }
+          },
+          "methods": 6700,
+          "methods_with_adapter": 355,
+          "missing": 0,
+          "trait_items": 24,
+          "unresolved": 0,
+          "variants": 1244
+        }
+      },
+      "total": {
+        "callback_candidates": 1981,
+        "callback_candidates_without_adapter": 1542,
+        "components": 56,
+        "constructors": 1981,
+        "exported": 4426,
+        "fields": 4766,
+        "items": 4587,
+        "kinds": {
+          "constant": {
+            "exported": 405,
+            "items": 415,
+            "missing": 10
+          },
+          "enum": {
+            "exported": 898,
+            "items": 921,
+            "missing": 23
+          },
+          "function": {
+            "exported": 1170,
+            "items": 1211,
+            "missing": 41
+          },
+          "static": {
+            "exported": 45,
+            "items": 46,
+            "missing": 1
+          },
+          "struct": {
+            "exported": 1724,
+            "items": 1804,
+            "missing": 80
+          },
+          "trait": {
+            "exported": 54,
+            "items": 54,
+            "missing": 0
+          },
+          "type_alias": {
+            "exported": 130,
+            "items": 136,
+            "missing": 6
+          }
+        },
+        "methods": 16662,
+        "methods_with_adapter": 439,
+        "missing": 161,
+        "trait_items": 145,
+        "unresolved": 2,
+        "variants": 4623
+      }
+    }
+  },
+  "exports": 4879,
+  "manifest": {
+    "dependencies": {
+      "rune": {
+        "default-features": false,
+        "features": [
+          "embedded-fonts",
+          "desktop-shell",
+          "json",
+          "a11y-tree",
+          "x11",
+          "cpu-boot",
+          "metal-backend",
+          "accessibility",
+          "dbus",
+          "native-file-dialog",
+          "spellcheck",
+          "hunspell",
+          "png",
+          "jpeg",
+          "gif",
+          "webp",
+          "bmp",
+          "ico",
+          "svg",
+          "svg-raster",
+          "animated",
+          "media",
+          "audio-decode",
+          "pdf-preview",
+          "macos-media",
+          "windows-media",
+          "macos-standard-menus"
+        ],
+        "git": "https://github.com/anomalyco/rune",
+        "rev": "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+      },
+      "rune-image": {
+        "default-features": false,
+        "features": [
+          "lottie"
+        ],
+        "git": "https://github.com/anomalyco/rune",
+        "rev": "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+      },
+      "rune-kit": {
+        "default-features": false,
+        "features": [
+          "menu",
+          "table",
+          "shell-layout",
+          "sortable",
+          "extra-widgets",
+          "number-pad",
+          "wheel-picker",
+          "studio",
+          "syntax",
+          "markdown",
+          "mermaid",
+          "math"
+        ],
+        "git": "https://github.com/anomalyco/rune",
+        "rev": "95dbbc8f9f54307b72a31b9f7863000fd8e8c65a"
+      }
+    },
+    "features": {
+      "default": [
+        "headless"
+      ],
+      "headless": [
+        "rune/devtools"
+      ]
+    }
+  },
+  "sha256": "27bd4c7b752987dbea9554d2715b44ffb4d26bc9f13f1abc57471b131b823bd2",
+  "skipped_builders": {
+    "rune_headless::combobox::builder::ErasedCombobox": "build does not take &Kit",
+    "rune_headless::combobox::builder::facade::Combobox": "has generic or lifetime parameters",
+    "rune_headless::controls::Button": "build does not take &Kit",
+    "rune_headless::controls::Checkbox": "build does not take &Kit",
+    "rune_headless::controls::Switch": "build does not take &Kit",
+    "rune_headless::controls::Toggle": "build does not take &Kit",
+    "rune_headless::date_time::date_field::DateField": "build does not take &Kit",
+    "rune_headless::date_time::dt_field::DateTimeField": "build does not take &Kit",
+    "rune_headless::date_time::picker::DatePicker": "build does not take &Kit",
+    "rune_headless::date_time::time_field::TimeField": "build does not take &Kit",
+    "rune_headless::dialog::AlertDialog": "build does not take &Kit",
+    "rune_headless::dialog::Dialog": "build does not take &Kit",
+    "rune_headless::diff::builder::HeadlessDiff": "build does not take &Kit",
+    "rune_headless::disclosure::Disclosure": "build does not take &Kit",
+    "rune_headless::listbox::Listbox": "build does not take &Kit",
+    "rune_headless::listbox::Menu": "build does not take &Kit",
+    "rune_headless::markdown::slots::MarkdownSlots": "build does not take &Kit",
+    "rune_headless::node_graph::view::ErasedNodeGraph": "build does not take &Kit",
+    "rune_headless::node_graph::view::facade::NodeGraph": "has generic or lifetime parameters",
+    "rune_headless::number_field::NumberField": "build does not take &Kit",
+    "rune_headless::popover::Popover": "build does not take &Kit",
+    "rune_headless::radio::RadioGroup": "build does not take &Kit",
+    "rune_headless::radio::RadioItem": "build does not take &Kit",
+    "rune_headless::segmented::Segmented": "build does not take &Kit",
+    "rune_headless::select::Select": "build does not take &Kit",
+    "rune_headless::shortcut::ErasedShortcutRecorder": "build does not take &Kit",
+    "rune_headless::shortcut::ShortcutRecorder": "has generic or lifetime parameters",
+    "rune_headless::slider::Slider": "build does not take &Kit",
+    "rune_headless::slider::range::RangeSlider": "build does not take &Kit",
+    "rune_headless::tab_strip::builder::TabStrip": "build does not take &Kit",
+    "rune_headless::table::builder::Table": "build does not take &Kit",
+    "rune_headless::tabs::Tabs": "build does not take &Kit",
+    "rune_headless::text_field::FieldGroup": "build does not take &Kit",
+    "rune_headless::text_field::TextField": "build does not take &Kit",
+    "rune_headless::toast::Toast": "build does not take &Kit",
+    "rune_headless::toast::ToastRegion": "build does not take &Kit",
+    "rune_headless::tooltip::HoverCard": "build does not take &Kit",
+    "rune_headless::tooltip::Tooltip": "build does not take &Kit",
+    "rune_headless::tree::builder::Tree": "build does not take &Kit",
+    "rune_kit_core::ansi_log::view::AnsiLogView": "has generic or lifetime parameters",
+    "rune_kit_core::ansi_log::virtual_view::LogView": "has generic or lifetime parameters",
+    "rune_kit_core::code_editor::gutter::LineNumberGutter": "has generic or lifetime parameters",
+    "rune_kit_core::code_editor::source::CodeView": "has generic or lifetime parameters",
+    "rune_kit_core::containers::editable_grid::view::EditableGrid": "has generic or lifetime parameters",
+    "rune_kit_core::containers::table::view::Table": "has generic or lifetime parameters",
+    "rune_kit_core::controls::date_picker::field::DateField": "build takes more than &Kit: k, layer",
+    "rune_kit_core::controls::shortcut_recorder::ShortcutRecorder": "has generic or lifetime parameters",
+    "rune_kit_core::diff::view::DiffView": "has generic or lifetime parameters",
+    "rune_kit_core::image_zoom::Preview": "has generic or lifetime parameters",
+    "rune_kit_core::image_zoom::frame::PreviewFrame": "has generic or lifetime parameters",
+    "rune_kit_core::image_zoom::pane::ImagePane": "has generic or lifetime parameters",
+    "rune_kit_core::image_zoom::stage::Stage": "has generic or lifetime parameters",
+    "rune_kit_core::media_viewer::view::MediaViewer": "has generic or lifetime parameters",
+    "rune_kit_core::node_graph::view::NodeGraph": "has generic or lifetime parameters",
+    "rune_kit_core::notes::Note": "has generic or lifetime parameters",
+    "rune_kit_core::overlays::combobox::Combobox": "has generic or lifetime parameters",
+    "rune_kit_core::overlays::dialog::Dialog": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::drawer::Drawer": "build has generic parameters",
+    "rune_kit_core::overlays::hover_card::HoverCard": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::menu::Menu": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::menu::menubar::Menubar": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::overlay::Tooltip": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::popover_widget::Popover": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::popup_list::PopupList": "has generic or lifetime parameters",
+    "rune_kit_core::overlays::select::Select": "build takes more than &Kit: k, layer",
+    "rune_kit_core::overlays::sheet::Sheet": "has generic or lifetime parameters",
+    "rune_kit_core::shell::dock::Dock": "has generic or lifetime parameters",
+    "rune_kit_core::shell::navigation_stack::NavigationStack": "has generic or lifetime parameters",
+    "rune_kit_core::shell::tab_strip::TabStrip": "has generic or lifetime parameters",
+    "rune_kit_core::sortable::list::SortableList": "has generic or lifetime parameters",
+    "rune_kit_core::swipe_row::SwipeRow": "has generic or lifetime parameters",
+    "rune_kit_core::timeline::view::Timeline": "has generic or lifetime parameters",
+    "rune_kit_core::tree::file_tree::FileTree": "build has generic parameters",
+    "rune_kit_core::tree::item::TreeItem": "build takes more than &Kit: k, r, style",
+    "rune_kit_core::tree::view::Tree": "has generic or lifetime parameters",
+    "rune_kit_core::wheel_picker::date::DateWheel": "has generic or lifetime parameters",
+    "rune_kit_core::wheel_picker::picker::WheelPicker": "has generic or lifetime parameters",
+    "rune_kit_core::wheel_picker::time::TimeWheel": "has generic or lifetime parameters",
+    "rune_kit_core::zoom_pan::canvas::Canvas": "has generic or lifetime parameters"
+  },
+  "unmatched": {
+    "adapters": [],
+    "components": []
+  }
+}

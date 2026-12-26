@@ -197,7 +197,7 @@ def planned(n, rune):
     out = [
         Job("docs: neojac docs --check, of this checkout's pages", ".", ["docs", "--check"], pages=True),
         Job(f"layout: neojac fmt --fix --check {' '.join(LAID_OUT)}", ".", ["fmt", "--fix", "--check"] + LAID_OUT),
-        Job("exports: the generator of the Rune exports", ".", ["python", "-I", "scripts/test_gen_rune_exports.py"]),
+        Job("exports: Rune API generators", ".", ["python", "-I", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*rune*.py"]),
         Job(f"{RUNE}/native: neojac cargo test", f"{RUNE}/native", ["cargo", "test", "--lib"], rune=True),
         Job(
             "exports: the committed Rune exports are the generator's",

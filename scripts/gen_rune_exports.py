@@ -1,4 +1,4 @@
-"""Write libraries/rune_api/native/src/exports.rs and callbacks.rs from Rune's rustdoc JSON.
+"""Generate Rust exports and callbacks, typed Jac Kit components and the API inventory from rustdoc JSON.
 
 The Rune API Jac can reach is every public struct, enum, union, trait, function, constant, static and
 type alias that a public path names in `rune`, and in `rune_kit` (which is `rune-kit-core`). Neojac binds a type
@@ -33,6 +33,7 @@ when Rune lends them).
 A handler with any other argument, or one that returns something other than () or bool, gets no adapter.
 """
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,6 +41,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 KINDS = {"struct", "enum", "union", "trait", "function", "constant", "static", "type_alias"}
@@ -282,7 +284,7 @@ class Definitions:
         return any((doc["index"].get(str(i), {}).get("inner", {}).get("impl", {}).get("trait") or {}).get("path") in ("Clone", "core::clone::Clone") for i in impls)
 
 
-def callbacks(definitions, resolved):
+def callbacks(definitions, resolved, adapter_map=None):
     """Adapters that fix a builder handler's state type to App: (name, Rust source), sorted by name.
     `definitions(crate, required)` is the JSON with hidden items that each type's methods are read from."""
     defs = Definitions(definitions)
@@ -396,6 +398,8 @@ def callbacks(definitions, resolved):
                 closure = ["app: &mut App"] + params + (["tx: &mut Tx"] if tx else [])
                 call = "f(" + ", ".join(conv.format(p) for (_, conv), p in zip(args, params)) + ")"
                 body = f"deliver(app, {'Some(tx)' if tx else 'None'}, || {call})"
+                if adapter_map is not None:
+                    adapter_map[key, f["name"]] = name
                 out[name] = (
                     f"pub fn {name}(b: {choice}, f: impl Fn({', '.join(t for t, _ in args)}) -> i64 + 'static) -> {choice} {{\n"
                     + ("    let f = std::rc::Rc::new(f);\n" if shared else "")
@@ -464,21 +468,66 @@ def load(built):
     return {package: crate_doc(package) for package, _, _ in SOURCES}, crate_doc, reader(built / "hidden")
 
 
+def kit_sources(files, imports):
+    """Keep the Kit imports in one dedicated block alongside hand-written wires."""
+    wire = (CRATE.parent / "archwire.jac").read_text()
+    block = (
+        "graph import {\n"
+        "    ui ++> kit { View, Render, Style }\n"
+        "    widgets ++> kit { WidgetView }\n"
+        f"    native ++> kit {{ {', '.join(sorted(set(imports) | {'El'}))} }}\n"
+        "}"
+    )
+    pattern = r"(?ms)^graph import \{\s+ui \+\+> kit \{.*?^\}"
+    if re.search(pattern, wire):
+        wire = re.sub(pattern, block, wire)
+    else:
+        wire = wire.rstrip() + "\n\n" + block + "\n"
+    files = {**files, "archwire.jac": wire}
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text in files.items():
+            path = Path(folder) / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(text)
+        subprocess.run([os.environ.get("NEOJAC_EXE") or "neojac", "fmt", "--fix", folder], check=True)
+        return {CRATE.parent / name: (Path(folder) / name).read_text() for name in files}
+
+
+def write_outputs(files, check):
+    if check:
+        stale = [path.name for path, text in files.items() if not path.is_file() or path.read_text() != text]
+        if stale:
+            sys.exit(f"{', '.join(stale)} out of date: run neojac python -I scripts/gen_rune_exports.py")
+    else:
+        for path, text in files.items():
+            path.write_text(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--docs", type=Path, help="a Cargo target directory with each target's rustdoc JSON; by default the dependencies are documented first")
-    parser.add_argument("--check", action="store_true", help="fail when exports.rs is not what the JSON gives")
+    parser.add_argument("--check", action="store_true", help="check Rust exports, Jac Kit bindings and API coverage for drift")
+    parser.add_argument("--report", type=Path, default=CRATE / "target" / "rune-api.json",
+                        help="destination for the complete machine-readable API inventory")
     args = parser.parse_args()
+    sys.path.insert(0, str(Path(__file__).parent))
+    import rune_coverage
+    import rune_kit
     target_dir = args.docs or document()
     scans = {target: load(target_dir / triple) for target, triple in TARGETS.items()}
     docs, crate_doc, _ = scans["linux"]
     resolved = resolve(docs, crate_doc)
     # Linux's adapters are the API; a target has those it would write the same.
-    written = {target: dict(callbacks(definitions, resolved)) for target, (_, _, definitions) in scans.items()}
-    adapters = [
-        (name, source, cfg([target for target in TARGETS if written[target].get(name) == source], TARGETS))
+    adapter_map = {}
+    written = {
+        target: dict(callbacks(definitions, resolved, adapter_map if target == "linux" else None))
+        for target, (_, _, definitions) in scans.items()
+    }
+    adapter_targets = {
+        name: [target for target in TARGETS if written[target].get(name) == source]
         for name, source in written["linux"].items()
-    ]
+    }
+    adapters = [(name, source, cfg(adapter_targets[name], TARGETS)) for name, source in written["linux"].items()]
     elsewhere = {target: paths_of(other, others) for target, (other, others, _) in scans.items() if target != "linux"}
 
     header = (
@@ -496,15 +545,28 @@ def main():
             + "\n".join((f"{attr.rstrip()}\n" if attr else "") + source for _, source, attr in adapters)
         ),
     }
-    if args.check:
-        stale = [name for name, text in files.items() if (CRATE / "src" / name).read_text() != text]
-        if stale:
-            sys.exit(f"{', '.join(stale)} out of date: run neojac python -I scripts/gen_rune_exports.py")
-        print("exports.rs and callbacks.rs are up to date")
-        return
-    for name, text in files.items():
-        (CRATE / "src" / name).write_text(text)
-    print(f"wrote {files['exports.rs'].count('pub use')} exports and {len(adapters)} handler adapters")
+    gen = sys.modules[__name__]
+    kit, components, imports, skipped = rune_kit.generate(gen, scans, resolved)
+    outputs = {CRATE / "src" / name: text for name, text in files.items()}
+    outputs.update(kit_sources(kit, imports))
+    report = rune_coverage.inventory(gen, scans, resolved, adapter_map, components, adapter_targets)
+    report["skipped_builders"] = skipped
+    data = json.dumps(report, sort_keys=True, separators=(",", ":")) + "\n"
+    args.report.parent.mkdir(parents=True, exist_ok=True)
+    args.report.write_text(data)
+    summary = {
+        "sha256": hashlib.sha256(data.encode()).hexdigest(),
+        "exports": len(resolved),
+        "adapters": len(adapters),
+        "components": sorted(components.values()),
+        "skipped_builders": skipped,
+        "coverage": report["counts"],
+        "manifest": report["manifest"],
+        "unmatched": report["unmatched"],
+    }
+    outputs[CRATE.parent / "coverage.json"] = json.dumps(summary, indent=2, sort_keys=True) + "\n"
+    write_outputs(outputs, args.check)
+    print(f"{len(resolved)} exports, {len(adapters)} adapters, {len(components)} Kit components; inventory: {args.report}")
 
 
 if __name__ == "__main__":

@@ -49,6 +49,7 @@ def page(script, expect):
 
     def check(printed, trees):
         start = trees["display"]
+        expect("generated" in start.texts("generated-badge"), True, "the generated Kit badge")
         for key in ("keys", "star", "square", "rule", "upload", "circle", "spinner", "loader", "skeleton"):
             expect(start.find(key) is not None, True, f"the {key} on screen")
         texts = start.texts("page")

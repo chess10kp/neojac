@@ -14,6 +14,9 @@ on:
       - "examples/rune_*/**"
       - "scripts/check.py"
       - "scripts/gen_rune_exports.py"
+      - "scripts/rune_coverage.py"
+      - "scripts/rune_kit.py"
+      - "scripts/test_*rune*.py"
       - "scripts/verify_rune_windows.py"
       - ".github/actions/neojac-check/**"
       - ".github/workflows/rune-check.yml"
@@ -39,3 +42,9 @@ jobs:
       - uses: ./.github/actions/neojac-check
         with:
           args: --rune
+      - name: Publish Rune API inventory
+        if: always() && hashFiles('libraries/rune_api/native/target/rune-api.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rune-api
+          path: libraries/rune_api/native/target/rune-api.json

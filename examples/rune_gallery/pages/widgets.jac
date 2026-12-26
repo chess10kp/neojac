@@ -12,6 +12,7 @@ import from rune_api.ui {
     use,
     text_of,
 }
+import from rune_api.kit { KitBadge }
 import from rune_api.widgets {
     Icon,
     SvgIcon,
