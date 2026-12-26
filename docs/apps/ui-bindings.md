@@ -367,38 +367,11 @@ plugin = "rune"
 ```
 
 A component is a function that returns a `View`; `with use(kind, id) as me` gives it state and
-effects. In the space's entry module:
+effects. Use a stable `id` for siblings that can change order. Without one, the component's
+position among siblings of the same kind determines its identity.
 
-<!-- example: not checked: a module of a native space, whose build compiles Rune -->
-```jac
-"""A counter in a window."""
-
-import from rune_api.ui { View, Column, Button, Text, use, run_app }
-
-def Counter -> View;
-
-with entry {
-    run_app(lambda -> View { return <Counter />; }, title="Counter");
-}
-```
-
-and in its impl annex:
-
-<!-- example: not checked: implementation annex of the module above -->
-```jac
-impl Counter -> View {
-    with use("Counter") as me {
-        count = me.state("count", 0);
-        return <Column>
-            <Text content={str(count.read())} />
-            <Button text="Add" on_press={lambda { count.write(count.read() + 1); }} />
-        </Column>;
-    }
-}
-```
-
-The library's `README.md` covers its components, hooks, effects, theme, and how to check a window
-with no display.
+See `libraries/rune_api/README.md` for the counter's entry module and implementation annex,
+the available hooks and how to check a window without a display.
 
 ## A project's own `ui` plugin
 

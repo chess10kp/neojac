@@ -40,7 +40,7 @@ import from rune_api.ui { View, Column, Button, Text, use, run_app }
 
 def Counter(id: str = "") -> View;
 
-with entry {
+with entry:__main__ {
     run_app(lambda -> View { return <Counter />; }, title="Counter");
 }
 ```
@@ -255,11 +255,18 @@ closes the window and comes out of `run_app`.
 App data can be a graph, and a walker can be an effect's work. A walk is one synchronous turn: an
 `async walker` is E5090. [rune_inbox](../../examples/rune_inbox) keeps its channels and posts as nodes.
 
-- **A handler redraws, an effect does not.** The screen redraws after every handler, so a handler can
-  walk the graph and write no cell. An effect runs after its revision commits, so a walk it starts
-  changes the graph and redraws nothing. When the walk changed something, write a state cell
-  (`revision.write(revision.read() + 1)`): the next revision shows it. Write it only on a change.
-  An effect or layout effect that writes a cell on every revision stops with `effect update limit` after 50.
+- **An effect can invalidate a view.** The inbox reads `Post.seen` while rendering. Its setter
+  checks that the write is allowed, then invalidates the source only when the value changes.
+  The mark-seen walk runs inside `update`, so a view sees the result of the whole walk. No
+  revision counter is needed. Unobserved fields do not cause a redraw on their own.
+- **Collection aliases.** With checkout stdjac, read a collection through `read_collection`
+  and run mutations inside `update`. The outermost update compares the observed collections
+  with shallow snapshots. This also works for `len`. Ordinary writes outside an update are
+  not intercepted on the stock runtime.
+- **Shared persistence.** Windows on one thread can each call `observe_graph()` while reading.
+  For threaded stores, create a `graph_feed()` on the window thread, call `feed.read()` in each
+  observation, and call `feed.deliver()` on that thread to dispatch pending changes. Close the
+  feed when the windows no longer need it. A committing thread never runs window callbacks.
 - **Cleanup can be a walk.** The cleanup of an old effect runs before the new effect enters, so a walk
   that closes what `enter` opened never closes the new effect's work.
 - **A walk cannot publish while a view renders.** A cell's `write` then raises `inactive write`. Start
