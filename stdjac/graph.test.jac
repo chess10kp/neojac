@@ -1,5 +1,5 @@
 import from common.contract { Secret }
-import from .reactive { Observation }
+import from .reactive { Observation, batch }
 
 node Note {
     has text: str = "";
@@ -10,7 +10,8 @@ obj MemoryStore(Store) {
         users: dict[str, str] = {},
         at: int = 0,
         changed: list[Row] = [],
-        refuses: bool = False;
+        refuses: bool = False,
+        down: bool = False;
 
     def open(host: dyn Host) {}
 
@@ -43,6 +44,9 @@ obj MemoryStore(Store) {
     }
 
     def mark -> int {
+        if self.down {
+            raise RuntimeError("the store is down");
+        }
         return self.at;
     }
 
@@ -155,4 +159,93 @@ test "an observer of the graph is told of writes, refreshes and rollbacks only" 
     assert note.text == "theirs";
     assert len(told) == 3, "a rollback tells once";
     seen.dispose();
+}
+
+def failing_observer -> Observation {
+    seen = Observation(notify=lambda { raise RuntimeError("the observer failed"); });
+    seen.begin();
+    observe_graph();
+    seen.end();
+    seen.commit();
+    return seen;
+}
+
+test "a failing observer of the graph changes neither a commit nor its errors" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("bea");
+    note = Note(text="first");
+    mine ++> note;
+    commit();
+    seen = failing_observer();
+
+    note.text = "second";
+    batch(lambda { commit(); });
+    assert "second" in store.kept[jid(note)].data;
+
+    note.text = "refused";
+    store.refuses = True;
+    lost = False;
+    try {
+        commit();
+    } except StoreConflict {
+        lost = True;
+    }
+    assert lost;
+    assert note.text == "second";
+
+    def fails -> any {
+        note.text = "unkept";
+        raise ValueError("the work failed");
+    }
+
+    said = "";
+    try {
+        kept_call("bea", fails);
+    } except ValueError as e {
+        said = str(e);
+    }
+    assert said == "the work failed";
+    assert note.text == "second";
+    assert len(_gate.running) == 0;
+    seen.dispose();
+}
+
+test "a call that fails to enter or enter again holds no place at the gate" {
+    keep_node[Note]("Note");
+    store = MemoryStore();
+    graph_open(store, StoreCodec(), NoHost());
+    mine = root_for("cam");
+    ran: list[bool] = [];
+
+    def adds -> any {
+        ran.append(True);
+        mine ++> Note(text="lost");
+        store.refuses = True;
+        store.down = True;
+        return None;
+    }
+
+    store.down = True;
+    failed = False;
+    try {
+        kept_call("cam", adds);
+    } except RuntimeError {
+        failed = True;
+    }
+    assert failed;
+    assert len(ran) == 0;
+    assert len(_gate.running) == 0;
+
+    store.down = False;
+    failed = False;
+    try {
+        kept_call("cam", adds);
+    } except RuntimeError {
+        failed = True;
+    }
+    assert failed;
+    assert len(ran) == 1;
+    assert len(_gate.running) == 0;
 }

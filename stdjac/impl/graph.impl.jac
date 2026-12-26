@@ -648,6 +648,10 @@ impl in_turn(work: Callable[[], None]) {
     }
 }
 
+impl observer_failed(error: Exception) {
+    sys.stderr.write(f"an observer of the graph failed: {error}\n");
+}
+
 impl StoreGate.refusal -> StoreConflict {
     return StoreConflict(ids=list(self.refused));
 }
@@ -656,9 +660,21 @@ impl begun(user: str) -> Flight {
     f = Flight();
     in_turn(lambda { _gate.pass_gate(f) });
     if not f.within {
-        enter_caller(user, f.call);
+        enter_flight(user, f);
     }
     return f;
+}
+
+impl enter_flight(user: str, f: Flight) {
+    entered = False;
+    try {
+        enter_caller(user, f.call);
+        entered = True;
+    } finally {
+        if not entered {
+            in_turn(lambda { _gate.leave(f) });
+        }
+    }
 }
 
 impl StoreGate.pass_gate(f: Flight) {
@@ -777,7 +793,7 @@ impl kept_call(user: str, work: Callable[[], any]) -> any {
             raise lost[0];
         }
         in_turn(lambda { _gate.rejoin(f) });
-        enter_caller(user, f.call);
+        enter_flight(user, f);
     }
 }
 

@@ -2,6 +2,7 @@
 root, a call's changes kept or refused."""
 
 import json;
+import sys;
 import from jaclang.comptime { holds }
 import from common.contract { DataError, Host }
 import from store.contract { Changed, Row, Store, StoreConflict, Writing }
@@ -102,7 +103,7 @@ glob _store: dyn Store | None = None,
      _shapes: dict[str, str] = {},
      _new_shapes: dict[str, str] = {},
      _home: Root = root,
-     _changes: Source = Source(),
+     _changes: Source = Source(on_error=observer_failed),
      _changed: list[bool] = [False];
 
 glob TRIES: int = 4;
@@ -177,7 +178,9 @@ obj StoreGate {
 glob _gate: StoreGate = StoreGate();
 def:pub store_in_turn(turns: dyn Turns);
 def in_turn(work: Callable[[], None]);
+def observer_failed(error: Exception);
 def begun(user: str) -> Flight;
+def enter_flight(user: str, f: Flight);
 def:pub kept_call(user: str, work: Callable[[], any]) -> any;
 def:pub stream_begun(user: str) -> Flight;
 def:pub stream_paused(f: Flight);

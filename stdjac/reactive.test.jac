@@ -205,3 +205,110 @@ test "a query over a query is told when the inner result changes" {
     outer.dispose();
     inner.dispose();
 }
+
+test "a subscribed query read inside a batch is current at every level" {
+    a = Cell(held=1);
+    seen: list[int] = [];
+    inner = observe(lambda -> int { return a.get(); });
+    middle = observe(lambda -> int { return inner.value() * 10; });
+    outer = observe(lambda -> int { return middle.value() + 1; });
+    inner.subscribe(lambda (value: int) {});
+    middle.subscribe(lambda (value: int) {});
+    outer.subscribe(lambda (value: int) { seen.append(value); });
+
+    batch(
+        lambda {
+            a.put(2);
+            assert outer.value() == 21;
+            a.put(3);
+            assert outer.value() == 31;
+            assert seen == [];
+        },
+    );
+    assert seen == [31];
+    batch(
+        lambda {
+            a.put(4);
+            assert outer.value() == 41;
+            a.put(3);
+        },
+    );
+    assert seen == [31];
+    outer.dispose();
+    middle.dispose();
+    inner.dispose();
+}
+
+test "a read during a flush is current before the queries it depends on are notified" {
+    a = Cell(held=1);
+    read: list[int] = [];
+    seen: list[int] = [];
+    held: list[Query[int]] = [];
+    first = Observation(notify=lambda { read.append(held[0].value()); });
+    watch(first, [a]);
+    inner = observe(lambda -> int { return a.get() * 10; });
+    inner.subscribe(lambda (value: int) {});
+    outer = observe(lambda -> int { return inner.value() + a.get(); });
+    outer.subscribe(lambda (value: int) { seen.append(value); });
+    held.append(outer);
+
+    a.put(2);
+    assert read == [22];
+    assert seen == [22];
+    outer.dispose();
+    inner.dispose();
+}
+
+test "reading through a scheduled query keeps delivery on its schedule" {
+    a = Cell(held=1);
+    tasks: list[Callable[[], None]] = [];
+    seen: list[int] = [];
+    inner = observe(
+        lambda -> int { return a.get(); },
+        schedule=lambda (task: Callable[[], None]) { tasks.append(task); },
+    );
+    inner.subscribe(lambda (value: int) { seen.append(value); });
+    outer = observe(lambda -> int { return inner.value() * 10; });
+    outer.subscribe(lambda (value: int) {});
+
+    batch(
+        lambda {
+            a.put(2);
+            assert outer.value() == 20;
+        },
+    );
+    assert seen == [] and len(tasks) == 1;
+    tasks[0]();
+    assert seen == [2] and len(tasks) == 1;
+    outer.dispose();
+    inner.dispose();
+}
+
+test "a query recovers after its comparator raises" {
+    a = Cell(held=1);
+    broken = Cell(held=0);
+    seen: list[int] = [];
+    def same(left: int, right: int) -> bool {
+        if broken.held == 1 {
+            raise ValueError("no");
+        }
+        return left == right;
+    }
+    query = observe(lambda -> int { return a.get(); }, same=same);
+    query.subscribe(lambda (value: int) { seen.append(value); });
+
+    broken.held = 1;
+    raised = False;
+    try {
+        a.put(2);
+    } except ValueError {
+        raised = True;
+    }
+    assert raised and seen == [];
+    broken.held = 0;
+    assert query.value() == 2;
+    assert seen == [2];
+    a.put(3);
+    assert seen == [2, 3];
+    query.dispose();
+}

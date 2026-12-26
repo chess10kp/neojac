@@ -3,8 +3,11 @@ impl next_key -> int {
     return _runtime.keys;
 }
 
-impl enqueue(observation: Observation) {
+impl enqueue(
+    observation: Observation, on_error: Callable[[Exception], None] | None = None
+) {
     if not observation.queued {
+        observation.on_error = on_error if on_error is not None else _runtime.on_error;
         observation.queued = True;
         _runtime.queue.append(observation);
     }
@@ -37,16 +40,24 @@ impl flush {
                 observation.notified = 0;
             }
             observation.notified += 1;
-            if observation.notified > 100 {
-                errors.append(
-                    RuntimeError("reactive: an observation keeps invalidating itself")
-                );
-                continue;
-            }
+            _runtime.on_error = observation.on_error;
+            observation.on_error = None;
             try {
+                if observation.notified > 100 {
+                    raise RuntimeError(
+                        "reactive: an observation keeps invalidating itself"
+                    );
+                }
                 observation.notify();
             } except Exception as e {
-                errors.append(e);
+                handler = _runtime.on_error;
+                if handler is None {
+                    errors.append(e);
+                } else {
+                    handler(e);
+                }
+            } finally {
+                _runtime.on_error = None;
             }
         }
     } finally {
@@ -106,8 +117,11 @@ impl Source.read {
 
 impl Source.invalidate {
     self.version += 1;
+    if self.refresh is None {
+        _runtime.epoch += 1;
+    }
     for observation in self.watchers.values() {
-        enqueue(observation);
+        enqueue(observation, self.on_error);
     }
     flush();
 }
@@ -182,7 +196,7 @@ impl Observation.abort {
     self.drafted = False;
     if self.missed {
         self.missed = False;
-        enqueue(self);
+        enqueue(self, self.on_error);
         flush();
     }
 }
@@ -238,8 +252,13 @@ impl Query.value -> T {
             self.evaluating = False;
         }
     }
-    if self.stale {
-        batch(lambda { self.evaluate(); });
+    observation = self.observation;
+    if (
+        self.stale
+        or self.checked != _runtime.epoch
+        or (observation is not None and observation.queued)
+    ) {
+        batch(lambda { self.pull(); });
     }
     self.source.read();
     return self.kept[0];
@@ -252,9 +271,7 @@ impl Query.subscribe(on_change: Callable[[T], None]) -> Subscription {
     subscription = Subscription(query=self, on_change=on_change);
     batch(
         lambda {
-            if self.stale {
-                self.evaluate();
-            }
+            self.pull();
             self.subscribers.append(subscription);
         },
     );
@@ -263,6 +280,10 @@ impl Query.subscribe(on_change: Callable[[T], None]) -> Subscription {
 
 impl Query.invalidated {
     self.stale = True;
+    self.dispatch();
+}
+
+impl Query.dispatch {
     if self.scheduled or len(self.subscribers) == 0 {
         return;
     }
@@ -276,9 +297,53 @@ impl Query.invalidated {
 
 impl Query.run {
     self.scheduled = False;
-    if self.stale and len(self.subscribers) > 0 {
-        batch(lambda { self.evaluate(); });
+    if len(self.subscribers) > 0 {
+        batch(
+            lambda {
+                self.refresh();
+                if self.kept is not self.delivered {
+                    untracked(lambda { self.publish(); });
+                }
+            },
+        );
     }
+}
+
+impl Query.refresh {
+    observation = self.observation;
+    if (
+        observation is not None
+        and not self.stale
+        and not observation.queued
+        and self.checked != _runtime.epoch
+    ) {
+        for source in observation.live.values() {
+            if source.refresh is not None {
+                source.refresh();
+            }
+            if self.stale or observation.queued {
+                break;
+            }
+        }
+        self.checked = _runtime.epoch;
+    }
+    if self.stale or (observation is not None and observation.queued) {
+        self.evaluate();
+    }
+}
+
+impl Query.pull {
+    self.refresh();
+    if self.kept is not self.delivered {
+        if self.delivery is None {
+            self.delivery = Observation(notify=lambda { self.dispatch(); });
+        }
+        enqueue(self.delivery);
+    }
+}
+
+impl Query.equals(left: T, right: T) -> bool {
+    return left == right if self.same is None else self.same(left, right);
 }
 
 impl Query.evaluate {
@@ -287,6 +352,11 @@ impl Query.evaluate {
     }
     if self.observation is None {
         self.observation = Observation(notify=lambda { self.invalidated(); });
+        self.source.refresh = lambda {
+            if len(self.subscribers) > 0 and not self.evaluating {
+                self.pull();
+            }
+        };
     }
     observation: Observation = self.observation;
     self.evaluating = True;
@@ -296,6 +366,14 @@ impl Query.evaluate {
         observation.begin();
         result: T = snapshot(self.compute());
         observation.end();
+        first = len(self.kept) == 0;
+        changed = first or not self.equals(self.kept[0], result);
+        reverted = (
+            changed
+            and not first
+            and self.kept is not self.delivered
+            and self.equals(self.delivered[0], result)
+        );
         done = True;
     } finally {
         self.evaluating = False;
@@ -304,24 +382,21 @@ impl Query.evaluate {
             observation.abort();
         }
     }
-    first = len(self.kept) == 0;
-    changed = first
-        or not (
-            self.kept[0] == result
-                if self.same is None
-                else self.same(self.kept[0], result)
-        );
     if changed {
-        self.kept = [result];
+        self.kept = self.delivered if reverted else [result];
+        if first {
+            self.delivered = self.kept;
+        }
     }
     observation.commit();
+    self.checked = _runtime.epoch;
     if changed and not first {
-        untracked(lambda { self.publish(); });
+        self.source.invalidate();
     }
 }
 
 impl Query.publish {
-    self.source.invalidate();
+    self.delivered = self.kept;
     result = self.kept[0];
     errors: list[Exception] = [];
     for subscription in list(self.subscribers) {
@@ -345,7 +420,13 @@ impl Query.unsubscribe(subscription: Subscription) {
             self.observation.dispose();
             self.observation = None;
         }
+        if self.delivery is not None {
+            self.delivery.dispose();
+            self.delivery = None;
+        }
         self.kept = [];
+        self.delivered = [];
+        self.checked = -1;
         self.stale = True;
         self.scheduled = False;
     }

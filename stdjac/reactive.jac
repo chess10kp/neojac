@@ -8,7 +8,9 @@ observes and invalidates on one execution context at a time."""
 obj:pub Source {
     has key: int = 0,
         version: int = 0,
-        watchers: dict[int, Observation] = {};
+        watchers: dict[int, Observation] = {},
+        refresh: Callable[[], None] | None = None,
+        on_error: Callable[[Exception], None] | None = None;
 
     def read;
 
@@ -27,7 +29,8 @@ obj:pub Observation {
         queued: bool = False,
         disposed: bool = False,
         drain: int = 0,
-        notified: int = 0;
+        notified: int = 0,
+        on_error: Callable[[Exception], None] | None = None;
 
     def begin;
     def end;
@@ -59,6 +62,9 @@ obj:pub Query[T] {
         source: Source = Source(),
         observation: Observation | None = None,
         kept: list[T] = [],
+        delivered: list[T] = [],
+        delivery: Observation | None = None,
+        checked: int = -1,
         subscribers: list[Subscription] = [],
         stale: bool = True,
         scheduled: bool = False,
@@ -72,7 +78,11 @@ obj:pub Query[T] {
     def dispose;
 
     def:priv invalidated;
+    def:priv dispatch;
     def:priv run;
+    def:priv refresh;
+    def:priv pull;
+    def:priv equals(left: T, right: T) -> bool;
     def:priv evaluate;
     def:priv publish;
     def:priv unsubscribe(subscription: Subscription);
@@ -92,13 +102,17 @@ obj Runtime {
         depth: int = 0,
         flushing: bool = False,
         drains: int = 0,
-        keys: int = 0;
+        keys: int = 0,
+        epoch: int = 0,
+        on_error: Callable[[Exception], None] | None = None;
 }
 
 glob _runtime: Runtime = Runtime();
 
 def next_key -> int;
-def enqueue(observation: Observation);
+def enqueue(
+    observation: Observation, on_error: Callable[[Exception], None] | None = None
+);
 def flush;
 def untracked(fn: Callable[[], None]);
 def stop_collecting(observation: Observation);
